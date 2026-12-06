@@ -129,7 +129,12 @@ async function chat(
         emit: (text) => send('token', { text }),
       });
       await send('meta', meta);
-      await send('done', {});
+      if (meta.generation?.interrupted) {
+        // The answer broke mid-stream (StreamInterruptedError): the site shows "incomplete answer" + retry.
+        await send('error', { error: 'stream_interrupted', partial: true, request_id: requestId });
+      } else {
+        await send('done', {});
+      }
       // Structured log without the visitor's text (ADR §3.2: what the recruiter types is personal data).
       console.log(
         JSON.stringify({
@@ -146,7 +151,7 @@ async function chat(
       );
     } catch (err) {
       console.error(JSON.stringify({ level: 'error', msg: 'chat failed', request_id: requestId, error: String(err) }));
-      await send('error', { error: 'internal_error', request_id: requestId }).catch(() => {});
+      await send('error', { error: 'internal_error', partial: false, request_id: requestId }).catch(() => {});
     } finally {
       await writer.close().catch(() => {});
     }

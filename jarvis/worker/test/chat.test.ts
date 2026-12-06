@@ -136,6 +136,25 @@ describe('runChat', () => {
     expect(text).toBe(fixedReply('busy', 'en', config.CONTACT_EMAIL));
   });
 
+  it('marks the answer as interrupted when the stream breaks after text was shown', async () => {
+    const { text, meta } = await run('Does he use Go?', {
+      retriever: retriever({ chunks: [chunk(1, 'Go')], sufficient: true }),
+      generationProviders: [new FakeProvider('groq', { kind: 'text', pieces: ['He uses ', 'Go ', '[1] and'], failAfter: 2 })],
+    });
+    expect(text).toBe('He uses Go ');
+    expect(meta.outcome).toBe('error');
+    expect(meta.generation).toMatchObject({ interrupted: true, provider: 'groq' });
+  });
+
+  it('answers "busy" instead of a partial when the break happens before any text was shown', async () => {
+    const { text, meta } = await run('Does he use Go?', {
+      retriever: retriever({ chunks: [chunk(1, 'Go')], sufficient: true }),
+      generationProviders: [new FakeProvider('groq', { kind: 'text', pieces: ['NOT_', 'DOC'], failAfter: 1 })],
+    });
+    expect(text).toBe(fixedReply('busy', 'en', config.CONTACT_EMAIL));
+    expect(meta.generation?.interrupted).toBe(false);
+  });
+
   it('flags invalid and missing citations', async () => {
     const { meta } = await run('Does he use Go?', {
       retriever: retriever({ chunks: [chunk(1, 'Go')], sufficient: true }),

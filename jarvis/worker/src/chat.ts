@@ -72,6 +72,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
   let retrieval: HybridResult | null = null;
   const chain = emptyChainResult();
   let generationRan = false;
+  let interrupted = false;
 
   const reply = async (kind: Parameters<typeof fixedReply>[0]) => emit(fixedReply(kind, lang, config.CONTACT_EMAIL));
 
@@ -101,7 +102,9 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     } else {
       generationRan = true;
       t = Date.now();
-      outcome = await generate({ ...req, message: question }, retrieval.chunks, lang, deps, chain, emit, reply);
+      const g = await generate({ ...req, message: question }, retrieval.chunks, lang, deps, chain, emit, reply);
+      outcome = g.outcome;
+      interrupted = g.interrupted;
       timings.generate = Date.now() - t;
     }
   }
@@ -122,6 +125,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     citations,
     invalid,
     chain: generationRan ? chain : null,
+    interrupted,
     timings,
   });
 }
@@ -149,7 +153,7 @@ async function generate(
   chain: ReturnType<typeof emptyChainResult>,
   emit: (t: string) => Promise<void>,
   reply: (k: 'not_documented' | 'busy') => Promise<void>,
-): Promise<Outcome> {
+): Promise<{ outcome: Outcome; interrupted: boolean }> {
   const { config } = deps;
   const messages = buildAnswerMessages(req.message, chunks, req.history, lang);
   // Hold back the first characters until we know the model is not answering NOT_DOCUMENTED.
@@ -179,17 +183,23 @@ async function generate(
   } catch (err) {
     if (err instanceof AllProvidersFailedError) {
       await reply('busy');
-      return 'error';
+      return { outcome: 'error', interrupted: false };
     }
-    if (err instanceof StreamInterruptedError) return 'error';
+    if (err instanceof StreamInterruptedError) {
+      // Text already reached the visitor: the caller sends an `error` event with partial: true.
+      if (decided) return { outcome: 'error', interrupted: true };
+      // Nothing was shown yet (only a held-back prefix): a clean "busy" reply instead.
+      await reply('busy');
+      return { outcome: 'error', interrupted: false };
+    }
     throw err;
   }
   if (!decided && !notDocumented) notDocumented = true; // empty or only a prefix of the token
   if (notDocumented) {
     await reply('not_documented');
-    return 'not_documented';
+    return { outcome: 'not_documented', interrupted: false };
   }
-  return 'answered';
+  return { outcome: 'answered', interrupted: false };
 }
 
 export function extractCitations(
@@ -224,6 +234,7 @@ function buildMeta(p: {
   citations: Meta['citations'];
   invalid: number[];
   chain: ReturnType<typeof emptyChainResult> | null;
+  interrupted: boolean;
   timings: Record<string, number>;
 }): Meta {
   const sum = (x: Tokens | null) => (x ? x.input + x.output : 0);
@@ -275,6 +286,7 @@ function buildMeta(p: {
           provider: p.chain.provider,
           model: p.chain.model,
           fallback_used: p.chain.attempts.length > 1,
+          interrupted: p.interrupted,
           attempts: p.chain.attempts,
         }
       : null,

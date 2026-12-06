@@ -124,6 +124,8 @@ export const Meta = z.object({
       provider: z.string().nullable(),
       model: z.string().nullable(),
       fallback_used: z.boolean(),
+      /** The stream broke after text reached the visitor: the answer is incomplete. */
+      interrupted: z.boolean(),
       attempts: z.array(Attempt),
     })
     .nullable(),
