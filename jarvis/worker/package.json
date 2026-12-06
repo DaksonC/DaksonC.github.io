@@ -1,0 +1,20 @@
+{
+  "name": "jarvis-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:local": "wrangler dev --env local --port 8787",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "db:migrate:local": "wrangler d1 migrations apply jarvis --local --env local",
+    "db:migrate:remote": "wrangler d1 migrations apply jarvis --remote"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "wrangler": "^4.171.0"
+  }
+}
