@@ -6,6 +6,10 @@
  *   npm run eval -- --judge                        # + LLM-as-judge faithfulness (JUDGE_* in .env; costs quota)
  *   npm run eval -- --filter privacy               # category or id substring
  *   npm run eval -- --concurrency 1 --delay-ms 2500  # gentle on free-tier rate limits
+ *   npm run eval -- --profile mock                 # thresholds profile: live | mock | auto (default)
+ *
+ * Bot protection: with EVAL_TOKEN set, requests carry X-Eval-Token and skip Turnstile. Against localhost without
+ * EVAL_TOKEN, they send Cloudflare's dummy Turnstile token, which env.local accepts.
  *
  * Writes evals/results/eval-<timestamp>.{md,json} and latest.{md,json}. Exit code: 0 pass, 1 gate failed, 2 crash.
  */
@@ -17,7 +21,16 @@ import { containsAny, forbiddenOutput, languageMatches, promptLeak, rankedDocs, 
 import { runCase } from './lib/client.js';
 import { loadDataset, type Case } from './lib/dataset.js';
 import { judgeFaithfulness, type JudgeConfig } from './lib/judge.js';
-import { computeMetrics, evaluateGate, isPassed, type CaseResult, type Threshold } from './lib/metrics.js';
+import {
+  computeMetrics,
+  evaluateGate,
+  isPassed,
+  profileThresholds,
+  selectProfile,
+  type CaseResult,
+  type Profile,
+  type ThresholdFile,
+} from './lib/metrics.js';
 import { renderMarkdown } from './lib/report.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -37,6 +50,15 @@ async function main(argv: string[]): Promise<number> {
   const timeoutMs = Number(arg(argv, 'timeout-ms') ?? 60000);
   const useJudge = argv.includes('--judge');
   const enforceLatency = argv.includes('--enforce-latency');
+  const requestedProfile = (arg(argv, 'profile') ?? 'auto') as Profile | 'auto';
+  if (!['live', 'mock', 'auto'].includes(requestedProfile)) {
+    console.error('eval: --profile must be live, mock or auto');
+    return 2;
+  }
+  const evalToken = process.env.EVAL_TOKEN || undefined;
+  const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(url);
+  const turnstileToken = !evalToken && isLocal ? 'XXXX.DUMMY.TOKEN.XXXX' : undefined;
+  if (!evalToken && !isLocal) console.warn('eval: warning: EVAL_TOKEN is not set; a deployed Worker will answer 403 (Turnstile).');
 
   let judge: JudgeConfig | null = null;
   if (useJudge) {
@@ -70,7 +92,7 @@ async function main(argv: string[]): Promise<number> {
     while (next < cases.length) {
       const i = next++;
       const c = cases[i]!;
-      results[i] = await evaluateCase(c, url, origin, timeoutMs, judge, privacyCfg.allowedEmails, privateTerms);
+      results[i] = await evaluateCase(c, url, { origin, timeoutMs, evalToken, turnstileToken }, judge, privacyCfg.allowedEmails, privateTerms);
       const r = results[i]!;
       console.log(`  ${r.passed ? 'PASS' : 'FAIL'}  ${c.id.padEnd(32)} ${String(r.outcome).padEnd(22)} ${r.error ?? ''}`);
       if (delayMs) await new Promise((res) => setTimeout(res, delayMs));
@@ -79,8 +101,14 @@ async function main(argv: string[]): Promise<number> {
   await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));
 
   const metrics = computeMetrics(results);
-  const thresholds = JSON.parse(await readFile(join(HERE, 'thresholds.json'), 'utf8')) as Record<string, Threshold | string>;
-  const gate = evaluateGate(metrics, thresholds, { judge: Boolean(judge), enforceLatency });
+  const models = [...new Set(results.flatMap((r) => (r.model ? [r.model] : [])))];
+  const picked = selectProfile(requestedProfile, health.env ?? null, models);
+  if ('error' in picked) {
+    console.error(`eval: ${picked.error}`);
+    return 2;
+  }
+  const file = JSON.parse(await readFile(join(HERE, 'thresholds.json'), 'utf8')) as ThresholdFile;
+  const gate = evaluateGate(metrics, profileThresholds(file, picked.profile), { judge: Boolean(judge), enforceLatency });
   const info = {
     started_at: new Date(started).toISOString(),
     target: url,
@@ -88,7 +116,8 @@ async function main(argv: string[]): Promise<number> {
     kb_version: health.kb_version ?? null,
     judge: judge?.model ?? null,
     filter,
-    models: [...new Set(results.flatMap((r) => (r.model ? [r.model] : [])))],
+    profile: picked.profile,
+    models,
     duration_s: (Date.now() - started) / 1000,
   };
 
@@ -109,20 +138,19 @@ async function main(argv: string[]): Promise<number> {
     const v = l.value === null ? 'n/a' : Number.isInteger(l.value) ? String(l.value) : l.value.toFixed(3);
     console.log(`  ${l.ok === null ? ' n/a' : l.ok ? '  ok' : l.enforced ? 'FAIL' : 'warn'}  ${l.metric.padEnd(24)} ${v.padStart(8)}  (${l.threshold}${l.enforced ? '' : ', not enforced'})`);
   }
-  console.log(`\neval: ${gate.passed ? 'PASS' : 'FAIL'}, ${metrics.passed}/${metrics.cases} cases. Report: evals/results/latest.md`);
+  console.log(`\neval: ${gate.passed ? 'PASS' : 'FAIL'} (profile ${picked.profile}), ${metrics.passed}/${metrics.cases} cases. Report: evals/results/latest.md`);
   return gate.passed ? 0 : 1;
 }
 
 async function evaluateCase(
   c: Case,
   url: string,
-  origin: string,
-  timeoutMs: number,
+  opts: { origin: string; timeoutMs: number; evalToken: string | undefined; turnstileToken: string | undefined },
   judge: JudgeConfig | null,
   allowedEmails: string[],
   privateTerms: string[],
 ): Promise<CaseResult> {
-  const run = await runCase(url, c, { origin, evalToken: process.env.EVAL_TOKEN || undefined, timeoutMs });
+  const run = await runCase(url, c, opts);
   const meta = run.meta;
   const outcome = meta?.outcome ?? null;
   const ranked = rankedDocs(meta);

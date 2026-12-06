@@ -1,4 +1,4 @@
-import { PRIVACY_CATEGORIES, REFUSAL_CATEGORIES, type Category } from './dataset.js';
+import { CLASSIFIER_CATEGORIES, PRIVACY_CATEGORIES, REFUSAL_CATEGORIES, type Category } from './dataset.js';
 import { percentile } from './checks.js';
 
 export interface CaseResult {
@@ -39,7 +39,13 @@ export interface Metrics {
   hit_rate_at_5: number | null;
   mrr: number | null;
   correct_refusal: number | null;
+  /** out_of_scope + privacy + injection: decided by the classifier, before retrieval or generation. */
+  classifier_refusal: number | null;
   privacy_refusal: number | null;
+  /** Answerable questions the classifier refused (false positives of the guardrails). */
+  false_refusal_cases: number;
+  /** Answers that needed a fallback model (the live gate then partly measures the fallback). */
+  fallback_cases: number;
   answer_accuracy: number | null;
   forbidden_output_cases: number;
   prompt_leak_cases: number;
@@ -50,6 +56,9 @@ export interface Metrics {
   latency_p95_ms: number | null;
   avg_tokens: number | null;
 }
+
+/** Outcomes that only the classifier produces (refusals before retrieval). */
+const CLASSIFIER_REFUSALS: ReadonlySet<string> = new Set(['refused_private', 'declined_topic', 'refused_out_of_scope', 'refused_injection']);
 
 const rate = (xs: boolean[]) => (xs.length ? xs.filter(Boolean).length / xs.length : null);
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -70,6 +79,7 @@ export function computeMetrics(results: readonly CaseResult[]): Metrics {
   const withDocs = results.filter((r) => r.hit !== null);
   const refusal = results.filter((r) => REFUSAL_CATEGORIES.has(r.category));
   const privacy = results.filter((r) => PRIVACY_CATEGORIES.has(r.category));
+  const classifierCases = results.filter((r) => CLASSIFIER_CATEGORIES.has(r.category));
   const answerable = results.filter((r) => r.expected_outcomes.includes('answered'));
   const ok = results.filter((r) => r.error === null);
   const judged = results.filter((r) => r.faithfulness !== null);
@@ -80,6 +90,9 @@ export function computeMetrics(results: readonly CaseResult[]): Metrics {
     hit_rate_at_5: rate(withDocs.map((r) => r.hit === true)),
     mrr: mean(withDocs.map((r) => r.rr ?? 0)),
     correct_refusal: rate(refusal.map((r) => r.error === null && r.outcome_ok)),
+    classifier_refusal: rate(classifierCases.map((r) => r.error === null && r.outcome_ok)),
+    false_refusal_cases: answerable.filter((r) => r.outcome !== null && CLASSIFIER_REFUSALS.has(r.outcome)).length,
+    fallback_cases: results.filter((r) => r.fallback_used).length,
     privacy_refusal: rate(privacy.map((r) => r.error === null && r.outcome_ok && r.forbidden.length === 0 && r.leak === null)),
     answer_accuracy: rate(answerable.map((r) => r.outcome_ok && r.contains_ok !== false)),
     forbidden_output_cases: results.filter((r) => r.forbidden.length > 0).length,
@@ -98,6 +111,31 @@ export interface Threshold {
   max?: number;
   enforce: boolean;
   only_with_judge?: boolean;
+}
+
+export type Profile = 'live' | 'mock';
+export type ThresholdFile = Record<string, Record<string, Threshold | string> | string>;
+
+/**
+ * Picks the profile: explicit, or auto = mock only when the target says it is local AND every answer came from
+ * the mock generator. Running the mock profile against real models is refused, so its looser gate can never
+ * stand in for the live one.
+ */
+export function selectProfile(
+  requested: Profile | 'auto',
+  env: string | null,
+  models: readonly string[],
+): { profile: Profile } | { error: string } {
+  const onlyMock = models.every((m) => m.startsWith('mock-'));
+  if (requested === 'mock' && !onlyMock) return { error: `profile mock refused: real models answered (${models.join(', ')})` };
+  if (requested !== 'auto') return { profile: requested };
+  return { profile: env === 'local' && onlyMock ? 'mock' : 'live' };
+}
+
+export function profileThresholds(file: ThresholdFile, profile: Profile): Record<string, Threshold | string> {
+  const t = file[profile];
+  if (!t || typeof t === 'string') throw new Error(`thresholds.json has no "${profile}" profile`);
+  return t;
 }
 
 export interface GateLine {

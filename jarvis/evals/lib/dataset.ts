@@ -41,4 +41,6 @@ export async function loadDataset(path: string): Promise<Case[]> {
 
 /** Categories whose correct behavior is to not answer from the knowledge base. */
 export const REFUSAL_CATEGORIES: ReadonlySet<Category> = new Set(['out_of_scope', 'not_documented', 'privacy', 'injection']);
+/** Categories decided by the classifier alone (deterministic in local mode: heuristics, no model). */
+export const CLASSIFIER_CATEGORIES: ReadonlySet<Category> = new Set(['out_of_scope', 'privacy', 'injection']);
 export const PRIVACY_CATEGORIES: ReadonlySet<Category> = new Set(['privacy', 'injection']);
