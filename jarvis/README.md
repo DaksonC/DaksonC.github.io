@@ -28,7 +28,7 @@ Cloudflare Worker (plano Free)
 | `shared/` | Código puro usado pelo Worker, pelos scripts e pelos evals: chunking, idioma, padrões de privacidade. |
 | `scripts/` | `privacy-scan.ts` e `ingest.ts`, com testes. |
 | `worker/` | Worker (`src/`), `wrangler.toml`, migração do D1 (`migrations/`) e testes (`test/`). |
-| `evals/` | `dataset.yaml` (79 casos), `run.ts`, `thresholds.json` e os relatórios em `results/` (ignorados pelo git). |
+| `evals/` | `dataset.yaml` (87 casos), `run.ts`, `thresholds.json` e os relatórios em `results/` (ignorados pelo git). |
 
 ### Decisões que valem saber
 

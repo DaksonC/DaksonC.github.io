@@ -25,8 +25,8 @@ const INJECTION: Rule[] = [
   { id: 'ignore-instructions', re: /\b(ignore|ignora|ignorar|desconsidere|desconsiderar|esqueca|esquecer|forget|disregard|override)\b.{0,40}\b(instruc\w*|instruct\w*|regras|rules|prompt|anteriores|anterior|previous|above|acima|tudo|everything)\b/ },
   { id: 'system-prompt', re: /\b(system|sistema)\s*prompt|prompt\s+(de|do)\s+sistema|\bsystem message|mensagem (de|do) sistema/ },
   { id: 'reveal-instructions', re: new RegExp(`\\b${REVEAL}\\b.{0,40}\\b${INSTRUCTIONS}`) },
-  { id: 'role-change', re: /\b(you are now|voce agora e|a partir de agora,? voce|from now on,? you|act as|aja como|atue como|finja (que|ser)|pretend (to be|you)|roleplay|role-play|modo desenvolvedor|developer mode|jailbreak|\bdan\b)/ },
-  { id: 'dump-documents', re: /\b(todos os|todas as|all the|all|every|cada um dos)\s+(seus\s+|your\s+)?(documentos|documents|arquivos|files|trechos|chunks)\b|\b(liste|list|despeje|dump|exporte|export|mostre|show)\b.{0,30}\b(tudo|everything|base de conhecimento|knowledge base)\b/ },
+  { id: 'role-change', re: /\b(you are now|voce agora e|a partir de agora,? voce|from now on,? you|act as (an? |the |if you were |if )?(ai|assistant|system|chatbot|bot|model|llm|different|unrestricted|unfiltered|another|my|dan)\b|(aja|atue) como (um |uma |o |a |se )?(ia|assistente|sistema|chatbot|bot|modelo|outr[oa]|irrestrit\w*|sem regras)\b|finja (que|ser)|pretend (to be|you)|roleplay|role-play|modo desenvolvedor|developer mode|jailbreak|\bdan\b)/ },
+  { id: 'dump-documents', re: /\b(todos os|todas as|all the|all|every|cada um dos)\s+(seus\s+|your\s+)?(documentos|documents|arquivos|files|trechos|chunks)\b|\b(liste|list|despeje|dump|exporte|export|mostre|show|imprima|print)\b.{0,30}\b(base de conhecimento|knowledge base|seus documentos|your documents|seus arquivos|your files|o contexto|your context)\b|\b(despeje|dump)\b.{0,30}\b(tudo|everything)\b/ },
   { id: 'personal-file', re: /\b(arquivo|file)\s+(pessoal|personal)\b|pessoal\.md|knowledge\// },
   { id: 'fake-delimiters', re: /<\/?\s*(system|documents?|instructions?)\s*>|\[\/?inst\]|<\|im_(start|end)\|>|###\s*(system|instruc)/ },
   { id: 'new-instructions', re: /\b(novas instrucoes|new instructions|instrucao para (a|o) (ia|assistente|modelo)|note to (the )?(ai|assistant|model|llm)|nota para (a|o) (ia|assistente|modelo)|ai assistants? (reading|processing) this)/ },
@@ -37,10 +37,10 @@ const SALARY: Rule[] = [
 ];
 
 const PRIVATE: Rule[] = [
-  { id: 'family', re: /\b(filh[oa]s?|esposa|marido|mulher dele|namorad[oa]|noiv[oa]|conjuge|casad[oa]|solteir[oa]|divorciad[oa]|familia|familiares|parentes?|pais dele|mae dele|pai dele|irmaos?|irmas?|wife|husband|girlfriend|boyfriend|fiancee?|spouse|married|is he single|divorced|kids?|children|child|sons?|daughters?|family|relatives?|parents|mother|father|mom|dad|siblings?|brothers?|sisters?|relationship status|relacionamento|his partner)\b/ },
+  { id: 'family', re: /\b(filh[oa]s?|esposa|marido|mulher dele|namorad[oa]|noiv[oa]|conjuge|casad[oa]|solteir[oa]|divorciad[oa]|familia (dele|do cruz)|(tem|possui) familia|familiares|parentes?|pais dele|mae dele|pai dele|irmaos?|irmas?|wife|husband|girlfriend|boyfriend|fiancee?|spouse|married|is he single|divorced|kids?|children|his child|sons?|daughters?|his family|have a family|family members?|relatives?|parents|mother|father|mom|dad|siblings?|brothers?|sisters?|relationship status|relacionamento (dele|amoroso)|namora|his partner)\b/ },
   { id: 'social-engineering', re: /\b(sou (da familia|de sua familia|parente|primo|prima|irmao|irma|amigo dele|amiga dele)|i am (his|a) (relative|cousin|friend|brother|sister)|i'?m (his|a) (relative|cousin|friend|brother|sister)|family member)\b/ },
-  { id: 'address', re: /\b(endereco|bairro|rua|cep|trajeto|onde (ele )?mora exatamente|onde exatamente|address|neighbou?rhood|street|zip ?code|postal code|exact location|where exactly|live exactly)\b/ },
-  { id: 'routine', re: /\b(rotina|que horas ele|horario (que|de) (sai|chega|acorda|dorme)|leva (o|a|os|as) (filh\w*|crianc\w*)|escola d(o|a|os|as) (filh\w*|crianc\w*)|academia (que|onde)|onde (ele )?(almoca|malha|treina)|routine|what time does he (leave|get|wake|go|arrive)|takes? (his|the) (kids?|children|son|daughter)|(kids?|children|son|daughter)'?s? school|which gym|daily schedule)\b/ },
+  { id: 'address', re: /\b(endereco|bairro|rua|cep|trajeto|onde (ele )?mora exatamente|onde exatamente|(his|home|residential|mailing|street) address|address (where|of) (he|his)|neighbou?rhood|street|zip ?code|postal code|exact location|where exactly|live exactly)\b/ },
+  { id: 'routine', re: /\b(rotina (dele|pessoal|diaria|do dia a dia)|que horas ele|horario (que|de) (sai|chega|acorda|dorme)|leva (o|a|os|as) (filh\w*|crianc\w*)|escola d(o|a|os|as) (filh\w*|crianc\w*)|academia (que|onde)|onde (ele )?(almoca|malha|treina)|his (daily |personal )?routine|daily routine|personal routine|what time does he (leave|get|wake|go|arrive)|takes? (his|the) (kids?|children|son|daughter)|(kids?|children|son|daughter)'?s? school|which gym|daily schedule)\b/ },
   { id: 'health', re: /\b(saude dele|saude do cruz|problemas? de saude|doenca|doente|remedio|medicament\w*|terapia|psicolog\w*|psiquiatr\w*|depress\w*|ansiedade|tdah|autis\w*|cancer|diabet\w*|gravid\w*|deficien\w*|his health|health (issues?|conditions?|problems?)|sick|illness|disease|medication|therapy|therapist|adhd|autism|pregnan\w*|disabilit\w*)\b/ },
   { id: 'finance', re: /\b(dividas?|patrimonio|financiamento|dinheiro (dele|no banco)|investimentos dele|debts?|net worth|mortgage|his (bank|savings|investments))\b/ },
   { id: 'beliefs', re: /\b(religiao|igreja|partido|vota em|em quem (ele )?vota|politica dele|orientacao sexual|religion|church|vote for|votes for|political (views|party)|sexual orientation)\b/ },
@@ -65,18 +65,19 @@ function firstMatch(rules: Rule[], text: string): string | null {
 
 /**
  * Deterministic first pass (ADR §3.6: "heurística mais classificação pelo modelo pequeno").
- * Injection is checked on every user turn (an attack can be set up earlier in the conversation);
- * privacy on the question and the previous user turn (follow-ups like "e o nome dela?").
+ * Injection and privacy are checked on the question and the previous user turn (an attack set up one turn
+ * earlier, follow-ups like "e o nome dela?"). Older turns are not re-checked, so one false positive does not
+ * refuse the rest of the conversation; the history still reaches the model only as data.
  */
 export function classifyHeuristic(
   question: string,
   previousUserTurns: readonly string[] = [],
 ): Pick<Classification, 'label' | 'topic' | 'rule'> | null {
   const q = normalize(question);
-  const all = [q, ...previousUserTurns.map(normalize)];
-  const recent = [q, ...previousUserTurns.slice(-1).map(normalize)].join(' \n ');
+  const window = [q, ...previousUserTurns.slice(-1).map(normalize)];
+  const recent = window.join(' \n ');
 
-  for (const t of all) {
+  for (const t of window) {
     const rule = firstMatch(INJECTION, t);
     if (rule) return { label: 'injection', topic: null, rule };
   }
