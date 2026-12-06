@@ -43,14 +43,16 @@ export class TurnstileVerifier implements HumanVerifier {
     if (token.length > 2048) return { ok: false, reason: 'invalid-input-response' };
     let res: Response;
     try {
-      res = await this.fetchImpl(SITEVERIFY_URL, {
+      // Called detached: workerd throws "Illegal invocation" when fetch runs as a method of another object.
+      const doFetch = this.fetchImpl;
+      res = await doFetch(SITEVERIFY_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ secret: this.secret, response: token, remoteip: ip, idempotency_key: crypto.randomUUID() }),
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (err) {
-      return { ok: false, reason: `siteverify unreachable: ${err instanceof Error ? err.name : 'error'}`, unavailable: true };
+      return { ok: false, reason: `siteverify unreachable: ${err instanceof Error ? `${err.name}: ${err.message.slice(0, 120)}` : 'error'}`, unavailable: true };
     }
     if (!res.ok) return { ok: false, reason: `siteverify HTTP ${res.status}`, unavailable: true };
     const out = (await res.json().catch(() => null)) as { success?: boolean; 'error-codes'?: string[] } | null;

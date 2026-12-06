@@ -45,6 +45,15 @@ describe('TurnstileVerifier', () => {
     expect(await bad.verify({ token: undefined, ip: 'i' })).toMatchObject({ ok: false });
   });
 
+  it('calls fetch detached, as workerd requires (regression: "Illegal invocation")', async () => {
+    const strictFetch = async function (this: unknown) {
+      if (this !== undefined) throw new TypeError('Illegal invocation: function called with incorrect `this` reference');
+      return Response.json({ success: true });
+    };
+    const v = new TurnstileVerifier('s', 1000, strictFetch as unknown as typeof fetch);
+    expect(await v.verify({ token: 't', ip: 'i' })).toEqual({ ok: true });
+  });
+
   it('knows the public dummy secrets', () => {
     expect(isTurnstileTestSecret('1x0000000000000000000000000000000AA')).toBe(true);
     expect(isTurnstileTestSecret('2x0000000000000000000000000000000AA')).toBe(true);
