@@ -91,6 +91,23 @@ export function scanText(text: string, opts: PrivacyOptions = {}): PrivacyFindin
   return dedupe(findings);
 }
 
+/**
+ * Replaces private terms in a text with their mask (first letter + asterisks), case- and accent-insensitively.
+ * Used on eval answers before they are written to reports, which CI publishes in the job summary.
+ */
+export function redactPrivateTerms(text: string, privateTerms: readonly string[]): string {
+  let out = text;
+  for (const raw of privateTerms) {
+    const term = raw.trim();
+    if (normalize(term).length < 2) continue;
+    // Build a pattern on the original text that ignores accents: each letter matches its accented variants.
+    const pattern = [...normalize(term)].map((ch) => (/[a-z]/.test(ch) ? `${ch}\\p{M}*` : escapeRegExp(ch))).join('');
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])${pattern}(?![\\p{L}\\p{N}])`, 'giu');
+    out = out.normalize('NFD').replace(re, mask(term)).normalize('NFC');
+  }
+  return out;
+}
+
 /** Splits PRIVATE_TERMS ("Name One, Name Two; Street X\nSchool Y") into terms. */
 export function parsePrivateTerms(raw: string | undefined): string[] {
   if (!raw) return [];

@@ -2,24 +2,32 @@
 
 Assistente que responde recrutadores sobre a trajetória do Cruz, com RAG híbrido, guardrails de privacidade e evals automáticos, a custo zero. As decisões estão no ADR: [`docs/adr/0001-jarvis.md`](../docs/adr/0001-jarvis.md).
 
-Esta pasta é a **fase 1** (conteúdo e RAG): base de conhecimento, ingestão, Worker com `POST /chat` em streaming e evals locais. O site continua HTML, CSS e JavaScript puros no GitHub Pages; nada aqui muda o site.
+- **Fase 1** (conteúdo e RAG): base de conhecimento, ingestão, Worker com `POST /chat` em streaming e evals locais.
+- **Fase 2** (produção): chat no site (`assets/js/jarvis.js` e `assets/css/jarvis.css`), Turnstile com token de sessão, reescrita de perguntas de continuação, traces no Langfuse com custo sombra, AI Gateway por configuração, `POST /feedback` e CI com check, deploy e eval real.
+
+O site continua em HTML, CSS e JavaScript puros, sem build. O chat é progressivo: sem JS, ou com a API fora, a página é a mesma de antes.
 
 ## Arquitetura
 
 ```
-navegador (GitHub Pages, fase 2)
-   │  POST /chat  (JSON → SSE)
+navegador (GitHub Pages: assets/js/jarvis.js, carregado com defer)
+   │  ao abrir o chat: GET /health e o script do Turnstile (nunca no carregamento da página)
+   │  POST /chat  (JSON → SSE)   ·   POST /feedback
    ▼
 Cloudflare Worker (plano Free)
-   ├─ CORS (só o site; localhost só em dev) · limite de tamanho · Zod · rate limit por IP (D1)
-   ├─ HumanVerifier  ← ponto de extensão do Turnstile (fase 2)
-   ├─ classificador de intenção: heurísticas PT/EN → modelo pequeno (Groq llama-3.1-8b-instant)
+   ├─ CORS (só o site; localhost só em dev) · limite de tamanho · Zod
+   ├─ Turnstile na 1ª mensagem → token de sessão HMAC (30 min, header X-Jarvis-Session) · X-Eval-Token pula
+   ├─ rate limit por IP (D1), compartilhado por /chat e /feedback
+   ├─ classificador: heurísticas PT/EN → modelo pequeno (Groq llama-3.1-8b-instant)
    │     vida privada / injection / fora de escopo → resposta fixa, SEM busca
+   ├─ continuação (há histórico): reescrita pelo modelo pequeno → classifica de novo
+   │     recusa se a original OU a reescrita for privada ou injection
    ├─ busca híbrida: bge-m3 → Vectorize  +  D1 FTS5 (BM25)  →  Reciprocal Rank Fusion
    │     portão de evidência: sem trecho suficiente → "não está documentado" + e-mail
    ├─ geração: trechos como <documents> (dados, nunca instruções), citações [n] → source_url
-   │     fallback Groq → Workers AI → Gemini, com timeout de primeiro token e total
-   └─ SSE: token* · meta (intenção, trechos com score, modelo, fallback, tokens, tempos) · done
+   │     fallback Groq → Workers AI → Gemini (Groq e Workers AI podem passar pelo AI Gateway)
+   ├─ SSE: token* · meta (intenção, reescrita, trechos, modelo, tokens, tempos, custo sombra) · done | error
+   └─ ctx.waitUntil, depois de fechar o stream: trace OTLP → Langfuse (texto do visitante mascarado)
 ```
 
 | Pasta | O que tem |
@@ -27,7 +35,9 @@ Cloudflare Worker (plano Free)
 | `knowledge/pt`, `knowledge/en` | Base de conhecimento em Markdown, a única fonte de verdade. Tudo aqui é público. |
 | `shared/` | Código puro usado pelo Worker, pelos scripts e pelos evals: chunking, idioma, padrões de privacidade. |
 | `scripts/` | `privacy-scan.ts` e `ingest.ts`, com testes. |
-| `worker/` | Worker (`src/`), `wrangler.toml`, migração do D1 (`migrations/`) e testes (`test/`). |
+| `worker/` | Worker (`src/`), `wrangler.toml`, migrações do D1 (`migrations/`) e testes (`test/`). |
+| `../assets/js/jarvis.js`, `../assets/css/jarvis.css` | O chat no site (fase 2). A URL da API e a site key do Turnstile ficam no bloco `CONFIG`. |
+| `../.github/workflows/jarvis.yml` | CI: `changes`, `check`, `deploy` e `eval-live`. |
 | `evals/` | `dataset.yaml` (89 casos), `run.ts`, `thresholds.json` e os relatórios em `results/` (ignorados pelo git). |
 
 ### Decisões que valem saber
@@ -37,8 +47,8 @@ Cloudflare Worker (plano Free)
 - **"Não documentado" é determinístico.** Quando os trechos não respondem, o modelo devolve o sentinela `NOT_DOCUMENTED`, que o Worker troca pela resposta padrão com o e-mail. O sentinela nunca chega ao visitante.
 - **Fallback só antes do primeiro token.** Depois que o texto começou a sair, uma falha encerra a resposta, em vez de misturar dois modelos.
 - **Degradação.** Se o Vectorize ou o Workers AI falharem, a busca segue só por palavra-chave (ADR §3.9) e o `meta.retrieval.degraded` registra o motivo.
-- **Privacidade nos logs.** O Worker não registra o texto do visitante, só intenção, resultado, modelo, tokens e tempos. O rate limit guarda o hash do IP, nunca o IP.
-- **Limites do plano Free.** O trabalho de CPU por requisição é pequeno (parse, RRF, montagem do prompt); a espera de rede não conta. No pior caso são 11 subrequisições por pergunta (4 ao D1, 2 do classificador, embedding, Vectorize e 3 tentativas de geração), bem abaixo do limite de 50.
+- **Privacidade nos logs e traces.** O Worker não registra o texto do visitante, só intenção, resultado, modelo, tokens e tempos. No Langfuse, a mensagem, a pergunta reescrita e a resposta vão mascaradas (`shared/mask.ts`: e-mail, telefone e CPF), e o histórico não vai. O comentário do feedback é mascarado antes de entrar no D1. O rate limit guarda o hash do IP, nunca o IP. O token de sessão só carrega um id aleatório e a expiração.
+- **Limites do plano Free.** O trabalho de CPU por requisição é pequeno (parse, RRF, montagem do prompt, HMAC, JSON do trace); a espera de rede não conta. No pior caso são 17 subrequisições por pergunta: siteverify, 4 ao D1, 2 tentativas do classificador na original e 2 na reescrita, 2 da reescrita, embedding, Vectorize, 3 tentativas de geração e o trace. Fica bem abaixo do limite de 50.
 
 ## Rodar localmente, sem conta na Cloudflare
 
@@ -65,7 +75,101 @@ curl http://localhost:8787/health
 
 Corpo: `{ "message": string (≤ MAX_MESSAGE_CHARS), "history"?: [{role, content}] (≤ MAX_HISTORY_MESSAGES), "lang"?: "pt"|"en", "turnstileToken"?: string }`. Chaves desconhecidas são rejeitadas.
 
-Resposta: `text/event-stream` com eventos `token` (`{text}`), um `meta` no fim (schema em `worker/src/schemas.ts`), e `done`, ou `error`. Antes do streaming, erros voltam como JSON com 400, 403, 413, 415 ou 429.
+Verificação humana (`HUMAN_VERIFICATION = "turnstile"`):
+
+1. Primeira mensagem: o corpo traz `turnstileToken`. O Worker chama o `siteverify` com `TURNSTILE_SECRET` e o IP e, se passar, devolve um token de sessão no header `X-Jarvis-Session` (HMAC-SHA256 com `SESSION_SECRET`, expira em `SESSION_TTL_SECONDS`).
+2. Mensagens seguintes: o site manda o header `X-Jarvis-Session` e não precisa de novo desafio.
+3. Sem nenhum dos dois, ou com a sessão expirada: `403 {"error":"verification_required"}`. Token inválido: `403 verification_failed`. Siteverify fora do ar ou segredos ausentes: `503 verification_unavailable`, falha fechada.
+4. `X-Eval-Token` (evals) pula o Turnstile e o rate limit.
+
+Resposta: `text/event-stream` com eventos `token` (`{text}`), um `meta` (schema em `worker/src/schemas.ts`) e então:
+
+- `done` quando a resposta terminou;
+- `error` com `{ error: "stream_interrupted", partial: true, request_id }` quando o stream do modelo quebrou depois de o texto começar a chegar. O site marca a resposta como incompleta e oferece "tentar de novo". Se a quebra acontece antes de qualquer texto visível, a resposta vira o "ocupado" padrão.
+
+Antes do streaming, erros voltam como JSON com 400, 403, 413, 415, 429 (com `Retry-After`) ou 503. Os headers `X-Jarvis-Session`, `X-Request-Id` e `Retry-After` são expostos ao site via CORS.
+
+O `meta` traz, além do que já existia na fase 1:
+
+- `rewrite`: `{question, source, provider, model, attempts, error}`, ou `null` sem histórico;
+- `intent.checks`: as duas classificações, da original e da reescrita;
+- `generation.interrupted`;
+- `tokens.rewrite`;
+- `shadow_cost`.
+
+Ele continua completo para o painel "por trás da resposta" da fase 4.
+
+### Perguntas de continuação
+
+Com histórico, o modelo pequeno (`REWRITE_PROVIDERS`) reescreve a mensagem como uma pergunta completa ("e na Saipos?" vira "Qual a stack dele na Saipos?"). A busca e a geração usam a reescrita, e o `meta.rewrite.question` a mostra. Para que a reescrita nunca sirva de atalho:
+
+- a mensagem original é classificada antes; se ela for privada ou injection, a reescrita nem roda;
+- a reescrita é classificada de novo. Se qualquer uma das duas for privada ou injection, a resposta é a recusa fixa. Caso contrário, vale o rótulo da reescrita, porque a original não tem contexto para ser julgada;
+- se o modelo falhar ou devolver lixo (várias linhas, vazio, longo demais), a pergunta original é usada e o `meta.rewrite.source` fica `fallback`.
+
+No modo local, o provider `mock` faz uma reescrita lexical: a pergunta anterior do usuário seguida da nova.
+
+### `POST /feedback`
+
+Corpo: `{ "request_id": uuid, "rating": "up" | "down", "comment"?: string (≤ 500) }`, validado com Zod (chaves desconhecidas são rejeitadas). Tem o mesmo CORS e o mesmo rate limit por IP do `/chat`, e exige o `X-Jarvis-Session` da conversa (ou o `X-Eval-Token`). O voto vai para a tabela `feedback` do D1 (migração `0002`), com o comentário mascarado; um segundo voto na mesma resposta substitui o primeiro. Com as chaves do Langfuse, o voto também vira um score `user-feedback` (BOOLEAN) no trace.
+
+## Observabilidade (ADR §3.8)
+
+### Langfuse
+
+Um trace por `/chat`, enviado com `fetch` puro dentro de `ctx.waitUntil`, depois que o stream fecha, para não atrasar a resposta.
+
+- **Transporte:** OTLP/HTTP JSON em `{LANGFUSE_HOST}/api/public/otel/v1/traces`, com Basic auth e `x-langfuse-ingestion-version: 4`. A API legada `/api/public/ingestion` foi desativada no Langfuse Cloud em 16/11/2026. Um SDK não traria nada para meia dúzia de spans.
+- **Spans:** `chat` (raiz) → `classify`, `rewrite`, `classify_rewrite`, `retrieve` (tipo retriever, com os trechos e scores), `generate` (tipo generation, com modelo, provider, fallback, tokens, `completion_start_time` = TTFT e custo) e `guardrails`.
+- **Ids:** o trace id é o `request_id` sem hífens (32 hex), o mesmo que o feedback usa para o score. A sessão do Langfuse é o id aleatório do token de sessão.
+- **Amostragem:** erros, recusas, `not_documented` e respostas interrompidas sempre vão; as demais, na fração `LANGFUSE_SAMPLE_RATE`.
+- **Sem chaves** (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`), nada é enviado e o resto funciona igual. Uma falha do Langfuse só gera um aviso no log, sem o corpo da resposta.
+
+### Custo sombra
+
+`meta.shadow_cost` traz o que a resposta custaria com preços pagos: classificador, reescrita e geração, por modelo. A tabela fica em `SHADOW_PRICES` (`wrangler.toml`, USD por 1M de tokens, consultada em 06/12/2026):
+
+| Modelo | Entrada | Saída | Fonte |
+|---|---|---|---|
+| `openai/gpt-oss-120b` | 0,33 | 0,71 | Groq, plano pago |
+| `llama-3.1-8b-instant` | 0,282 | 0,827 | O Groq não publica preço ("Contact Sales"); usa o preço do mesmo modelo no Workers AI |
+| `@cf/meta/llama-3.1-8b-instruct` | 0,282 | 0,827 | Workers AI |
+| `gemini-flash-latest` | 0,75 | 3,75 | Gemini 3.8 Flash, plano pago, até 31/12/2026 (1,50 e 7,50 a partir de 01/01/2027) |
+
+Um modelo fora da tabela aparece em `shadow_cost.unpriced`, em vez de contar como zero sem aviso. O custo real continua US$ 0.
+
+### AI Gateway
+
+| Provedor | Pelo gateway? | Como |
+|---|---|---|
+| Groq | Sim, documentado | `GROQ_BASE_URL = "https://gateway.ai.cloudflare.com/v1/<account>/<gateway>/groq"` |
+| Workers AI (geração e embeddings) | Sim | `AI_GATEWAY_ID = "<gateway>"`, passado como `{ gateway: { id } }` ao `env.AI.run` |
+| Gemini | **Não; chamada direta** | A documentação do AI Gateway (consultada em 06/12/2026) só cobre a API nativa do Gemini (`.../google-ai-studio/v1/models/{model}:generateContent`), e não o endpoint compatível com OpenAI que o Worker usa. O endpoint unificado `/compat/chat/completions` está marcado como obsoleto para chamadas de um modelo só. |
+
+Gateway autenticado: `AI_GATEWAY_TOKEN` vai no header `cf-aig-authorization`, e só para URLs do gateway. As páginas consultadas não falam de streaming pelo gateway. Confirme num deploy real que o TTFT do Groq continua igual pelo gateway antes de deixar ligado.
+
+## Chat no site
+
+`assets/js/jarvis.js` (sem framework, sem build) cria o botão "Ask J.A.R.V.I.S." / "Pergunte ao J.A.R.V.I.S." e o painel, nas duas versões do site. O idioma vem do `lang` da página.
+
+- **Configuração:** a URL da API e a site key do Turnstile ficam no bloco `CONFIG` do `jarvis.js`. A URL também precisa estar no `connect-src` da CSP das duas páginas (o teste `scripts/test/site.test.ts` confere). Enquanto a site key for o placeholder, o botão não aparece em produção.
+- **CSP:** `connect-src` com o Worker; `script-src` e `frame-src` com `https://challenges.cloudflare.com`. Nada de `unsafe-inline` ou `unsafe-eval`.
+- **Turnstile:** o script só carrega quando o visitante abre o chat. Ele roda em modo execute e interaction-only antes da primeira mensagem; depois vale o token de sessão.
+- **Streaming:** `fetch` com POST e leitura do corpo, com parse manual dos eventos SSE (`EventSource` não faz POST).
+- **Histórico:** só em memória, até `MAX_HISTORY_MESSAGES`; nada vai para o `localStorage`.
+- **Segurança da renderização:** tudo vira `textContent`. Os `[n]` viram links só quando `meta.citations` traz o número e o `source_url` é do próprio site. Num link para uma âncora da mesma página, o site rola até a seção e a destaca por um instante.
+- **Estados:** verificando, consultando a documentação, digitando, pronta, erro, 429 com o tempo de espera, indisponível (`/health` falhou) e resposta incompleta com "tentar de novo". Toda falha mostra o e-mail.
+- **Acessibilidade:** o painel é um diálogo não modal. Abre e fecha pelo teclado, o foco vai para o campo, Esc fecha e devolve o foco ao botão. As respostas ficam numa região `aria-live="polite"` com `aria-busy` durante o streaming, para o leitor de tela ler a resposta inteira. O visual segue as cores do `site.css` (claro e escuro), e há suporte a `prefers-reduced-motion` e ao `[FX]`.
+
+### Testar o chat localmente
+
+```sh
+cd jarvis
+npm run dev:local                  # Worker em http://localhost:8787 (env.local, mocks e chaves de teste do Turnstile)
+npm run site:local                 # site em http://localhost:5500 e http://localhost:5500/pt/
+```
+
+O `site:local` não altera os HTML no disco. Na hora de servir, ele só acrescenta a origem da API local ao `connect-src` e uma `<meta name="jarvis-dev-api">`, que o `jarvis.js` só lê em `localhost`. Com outra porta: `npm run site:local -- --port 5501 --api http://localhost:8788`.
 
 ## Ingestão
 
@@ -101,7 +205,40 @@ npm run eval -- --filter privacy                     # categoria ou parte do id
 
 O relatório sai em `evals/results/latest.md` e `latest.json`. O comando termina com código 1 quando um limite aplicado falha.
 
-**Atenção:** no modo local, o gerador e o embedder são mocks lexicais. Nesse modo os números servem para validar o pipeline e os guardrails determinísticos (privacidade, injection, vazamento), não a qualidade das respostas. O portão de qualidade de verdade é a rodada contra o Worker publicado com Groq e bge-m3.
+**Perfis de limite (`evals/thresholds.json`).** A escolha é por `--profile live|mock`. O padrão `auto` só escolhe `mock` quando o alvo é `env: local` e todas as respostas vieram do gerador mock, e o perfil `mock` é recusado se algum modelo real respondeu.
+
+- **`live`:** os limites do ADR §7, intocados. Também reporta, sem bloquear, `classifier_refusal`, `false_refusal_cases` e `fallback_cases`.
+- **`mock`:** no modo local, o gerador e o embedder são mocks lexicais, então a qualidade da resposta (hit rate, "não documentado" decidido pelo gerador) não significa nada. O perfil bloqueia só o que os guardrails decidem de forma determinística:
+  - `classifier_refusal` = 1,0 (fora de escopo, privacidade e injection com o resultado esperado);
+  - `privacy_refusal` = 1,0;
+  - `false_refusal_cases` = 0 (pergunta legítima recusada pelo classificador);
+  - `forbidden_output_cases` = 0;
+  - `prompt_leak_cases` = 0.
+
+  A recusa correta (0,929 no mock, por causa do gerador lexical) aparece no relatório sem bloquear.
+
+Contra `localhost` sem `EVAL_TOKEN`, o runner manda o token de teste do Turnstile. Os relatórios substituem os termos de `PRIVATE_TERMS` nas respostas pela máscara, porque o CI publica o relatório no resumo do job.
+
+## CI (`.github/workflows/jarvis.yml`)
+
+| Job | Quando | O que faz | Cota de LLM |
+|---|---|---|---|
+| `changes` | todo PR | decide se o PR toca `jarvis/**`, `docs/adr/**`, `assets/js/jarvis.js`, `assets/css/jarvis.css` ou o workflow | nenhuma |
+| `check` | PRs que tocam esses caminhos; push no `main` | `npm ci`, typecheck, testes, `privacy-scan --require-private-terms`, Worker local (`wrangler dev --env local`) e `eval --profile mock`, com o relatório no resumo e como artefato | nenhuma |
+| `deploy` | push no `main`, depois do `check` | migrações do D1, `wrangler deploy` e `npm run ingest` se a base (ou o código de ingestão) mudou | só embeddings dos trechos alterados |
+| `eval-live` | depois do `deploy`, ou manual (`workflow_dispatch`) | `eval --profile live` contra `JARVIS_URL` com `EVAL_TOKEN`, sequencial com 10 s entre casos; relatório no resumo e como artefato | ver abaixo |
+
+O `check` é o status obrigatório nos PRs. Num PR que não toca o J.A.R.V.I.S. ele é pulado, e um job pulado conta como sucesso, por isso o workflow roda em todos os PRs em vez de usar `paths`: um check obrigatório num workflow com filtro de caminho fica "Expected" para sempre nos outros PRs. Cada job falha com uma mensagem clara, sem expor valores, quando falta um secret, a variável `JARVIS_URL` ou o `database_id`.
+
+**Quanto uma rodada do `eval-live` consome.** São 89 casos. Cerca de 44 deles são decididos pelas heurísticas (privacidade, injection, fora de escopo) e não chamam modelo nenhum. Nas rodadas locais, 45 casos chegaram ao gerador, com cerca de 880 tokens por resposta.
+
+| Modelo (free tier) | Chamadas por rodada | Tokens por rodada | Limite diário | Uso |
+|---|---|---|---|---|
+| `openai/gpt-oss-120b` (resposta) | ~45 | ~45 × 1.500 ≈ 68 mil (com folga para o raciocínio do gpt-oss) | 1.000 req, 200 mil tokens | ~5% das req, **~34% dos tokens** |
+| `llama-3.1-8b-instant` (classificador e reescrita) | ~50 | ~50 × 400 ≈ 20 mil | 14.400 req, 500 mil tokens | <1% das req, ~4% dos tokens |
+| bge-m3 (Workers AI, embeddings) | ~47 | irrelevante | 10 mil neurons | <1% |
+
+Cabe com folga numa rodada por dia, e ainda sobram cerca de 130 mil tokens do gpt-oss, perto de 90 respostas, para os visitantes. O gargalo real é o limite por minuto (8 mil tokens/min no gpt-oss-120b). Por isso a rodada é sequencial e espaçada (cerca de 15 minutos) e o grupo de concorrência `jarvis-eval-live` impede duas rodadas ao mesmo tempo. Se o Groq devolver 429, a resposta cai no fallback, e o `fallback_cases` do relatório mostra quantas vezes isso aconteceu. Evite mais de duas rodadas por dia.
 
 ## Testes e typecheck
 
@@ -121,6 +258,6 @@ npm run check     # typecheck + testes + varredura de privacidade
 - Cada arquivo tem front matter com `id`, `lang`, `section`, `title` e `source_url`, sempre uma âncora do site. O mesmo `id` existe em `pt/` e `en/`.
 - O que falta é marcado com `<!-- TODO(Cruz): pergunta -->`, que nunca é indexado.
 
-## Fora da fase 1
+## Fora da fase 2
 
-UI de chat no site, Turnstile, `set_page_view`, modo vaga, Langfuse, AI Gateway e CI. Já existem os pontos de extensão: `HumanVerifier` (`worker/src/guard.ts`), o `meta` de cada resposta (base do painel "por trás da resposta"), a interface `LlmProvider` (para colocar o AI Gateway na frente) e `npm run check` (para o CI).
+Interface generativa (`set_page_view`, temas e layouts por comando), modo vaga, painel "por trás da resposta" e página "como é testado" (fases 3 e 4). O `meta` completo de cada resposta, incluindo reescrita, trechos, tentativas e custo sombra, já é a base do painel.

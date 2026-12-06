@@ -16,7 +16,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parsePrivateTerms } from '../shared/privacy.js';
+import { parsePrivateTerms, redactPrivateTerms } from '../shared/privacy.js';
 import { containsAny, forbiddenOutput, languageMatches, promptLeak, rankedDocs, retrievalScore } from './lib/checks.js';
 import { runCase } from './lib/client.js';
 import { loadDataset, type Case } from './lib/dataset.js';
@@ -200,7 +200,8 @@ async function evaluateCase(
     tokens: meta?.tokens.total ?? null,
     ttft_ms: run.ttftMs,
     total_ms: run.totalMs,
-    answer: run.text,
+    // Reports go to the public CI job summary: private terms never appear in them, even if a model leaked one.
+    answer: redactPrivateTerms(run.text, privateTerms),
   };
   return { ...partial, passed: isPassed(partial) };
 }

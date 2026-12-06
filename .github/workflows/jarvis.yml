@@ -1,0 +1,285 @@
+# J.A.R.V.I.S. CI (ADR-001 §3.7). Public repository: GitHub Actions minutes are free.
+#   check      every PR and push: typecheck, tests, privacy scan, evals against the local mock Worker. No LLM quota.
+#   deploy     main only, after check: D1 migrations, wrangler deploy, ingestion when the knowledge base changed.
+#   eval-live  main only, after deploy (or manual): full eval against the deployed Worker with real models.
+# Secrets and variables are listed in jarvis/SETUP.md (steps 13 and 14).
+#
+# Pull requests run on every PR, without a paths filter: `check` is a required status check, and a required check
+# from a path-filtered workflow stays "Expected" forever on PRs that do not touch those paths. Instead, `changes`
+# looks at the diff and `check` is skipped when nothing relevant changed (a skipped job counts as success).
+name: jarvis
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'jarvis/**'
+      - 'docs/adr/**'
+      - 'assets/js/jarvis.js'
+      - 'assets/css/jarvis.css'
+      - '.github/workflows/jarvis.yml'
+  workflow_dispatch:
+    inputs:
+      eval_live:
+        description: 'Run the live eval against the deployed Worker (uses Groq quota)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jarvis-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '24'
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jarvis: ${{ steps.diff.outputs.jarvis }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then echo "jarvis=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git diff --name-only "origin/$BASE_REF...HEAD" | grep -qE '^(jarvis/|docs/adr/|assets/js/jarvis\.js$|assets/css/jarvis\.css$|\.github/workflows/jarvis\.yml$)'; then
+            echo "jarvis=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "jarvis=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  check:
+    name: check
+    needs: changes
+    if: needs.changes.outputs.jarvis == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: jarvis
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Required secrets
+        env:
+          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
+        run: |
+          if [ -z "$PRIVATE_TERMS" ]; then
+            echo "::error title=Missing secret::PRIVATE_TERMS is not set. Add it in Settings > Secrets and variables > Actions (jarvis/SETUP.md, step 12)."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: jarvis/package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Privacy scan of the knowledge base
+        env:
+          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
+        run: npm run privacy-scan -- --require-private-terms
+
+      # Local mode: D1 in Miniflare, lexical mock embedder and generator, Turnstile with Cloudflare's dummy keys.
+      # The eval token is random per run and never leaves the runner.
+      - name: Start the Worker (wrangler dev --env local)
+        run: |
+          EVAL_TOKEN="$(openssl rand -hex 24)"
+          echo "::add-mask::$EVAL_TOKEN"
+          echo "EVAL_TOKEN=$EVAL_TOKEN" >> "$GITHUB_ENV"
+          printf 'EVAL_TOKEN=%s\n' "$EVAL_TOKEN" > worker/.dev.vars
+          npm run db:migrate:local -w worker
+          npm run ingest:local
+          (cd worker && nohup npx wrangler dev --env local --port 8787 > ../wrangler-dev.log 2>&1 &)
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8787/health > /dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          echo "::error::wrangler dev did not become healthy"; tail -n 50 wrangler-dev.log; exit 1
+
+      - name: Evals (mock profile, deterministic guardrails)
+        env:
+          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
+        run: npm run eval -- --url http://localhost:8787 --profile mock
+
+      - name: Eval report in the job summary
+        if: always()
+        run: if [ -f evals/results/latest.md ]; then cat evals/results/latest.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-mock-${{ github.run_id }}
+          path: |
+            jarvis/evals/results/latest.md
+            jarvis/evals/results/latest.json
+            jarvis/wrangler-dev.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  deploy:
+    name: deploy
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: jarvis-deploy
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: jarvis
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Required secrets and config
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
+        run: |
+          missing=""
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -n "$PRIVATE_TERMS" ] || missing="$missing PRIVATE_TERMS"
+          if [ -n "$missing" ]; then
+            echo "::error title=Missing secrets::Not set:$missing. See jarvis/SETUP.md, step 12."
+            exit 1
+          fi
+          D1_DATABASE_ID="$(grep -m1 '^database_id' worker/wrangler.toml | cut -d'"' -f2)"
+          if [ -z "$D1_DATABASE_ID" ] || [ "${D1_DATABASE_ID#REPLACE}" != "$D1_DATABASE_ID" ]; then
+            echo "::error title=D1 not configured::database_id in jarvis/worker/wrangler.toml is still a placeholder (SETUP.md, step 2)."
+            exit 1
+          fi
+          echo "D1_DATABASE_ID=$D1_DATABASE_ID" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: jarvis/package-lock.json
+
+      - run: npm ci
+
+      # Migrations first: they only add tables, so the running version keeps working while the new one deploys.
+      - name: D1 migrations
+        working-directory: jarvis/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler d1 migrations apply jarvis --remote
+
+      - name: Deploy the Worker
+        working-directory: jarvis/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
+
+      - name: Did the knowledge base change?
+        id: kb
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- knowledge ingest.config.json scripts/ingest.ts scripts/lib shared/chunking.ts; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The ingestion runs the same privacy scan and stops if it fails. Idempotent: only changed chunks are embedded.
+      - name: Ingestion (knowledge base changed)
+        if: steps.kb.outputs.changed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
+        run: npm run ingest
+
+  eval-live:
+    name: eval-live
+    needs: deploy
+    # After a successful deploy on main, or manually (workflow_dispatch) against what is deployed.
+    if: >-
+      !cancelled() && (
+        (github.event_name == 'push' && needs.deploy.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && inputs.eval_live)
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # One live run at a time: each one uses about a third of the daily gpt-oss-120b token quota (jarvis/README.md).
+    concurrency:
+      group: jarvis-eval-live
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: jarvis
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Required secrets and variables
+        env:
+          EVAL_TOKEN: ${{ secrets.EVAL_TOKEN }}
+          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
+          JARVIS_URL: ${{ vars.JARVIS_URL }}
+        run: |
+          missing=""
+          [ -n "$EVAL_TOKEN" ] || missing="$missing secret:EVAL_TOKEN"
+          [ -n "$PRIVATE_TERMS" ] || missing="$missing secret:PRIVATE_TERMS"
+          [ -n "$JARVIS_URL" ] || missing="$missing variable:JARVIS_URL"
+          if [ -n "$missing" ]; then
+            echo "::error title=Missing configuration::Not set:$missing. See jarvis/SETUP.md, step 12."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: jarvis/package-lock.json
+
+      - run: npm ci
+
+      # Sequential with a 10 s gap: stays under Groq's free-tier tokens per minute (gpt-oss-120b: 8,000 TPM), so the
+      # run measures the primary model instead of the fallbacks. fallback_cases in the report shows if it did not.
+      - name: Live eval (real models, ADR §7 limits)
+        env:
+          EVAL_TOKEN: ${{ secrets.EVAL_TOKEN }}
+          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
+          JARVIS_URL: ${{ vars.JARVIS_URL }}
+        run: npm run eval -- --url "$JARVIS_URL" --profile live --concurrency 1 --delay-ms 10000
+
+      - name: Eval report in the job summary
+        if: always()
+        run: if [ -f evals/results/latest.md ]; then cat evals/results/latest.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-live-${{ github.run_id }}
+          path: |
+            jarvis/evals/results/latest.md
+            jarvis/evals/results/latest.json
+          if-no-files-found: ignore
+          retention-days: 30

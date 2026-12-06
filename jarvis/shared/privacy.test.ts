@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePrivateTerms, scanText } from './privacy.js';
+import { parsePrivateTerms, redactPrivateTerms, scanText } from './privacy.js';
 
 describe('scanText', () => {
   it('matches private terms ignoring case and accents, whole words only', () => {
@@ -35,5 +35,13 @@ describe('parsePrivateTerms', () => {
   it('splits on comma, semicolon and newline', () => {
     expect(parsePrivateTerms('A Name, B; C Street\nD')).toEqual(['A Name', 'C Street']);
     expect(parsePrivateTerms(undefined)).toEqual([]);
+  });
+});
+
+describe('redactPrivateTerms', () => {
+  it('masks private terms ignoring case and accents, whole words only', () => {
+    expect(redactPrivateTerms('A JOÃO e o joao foram; joaozinho não', ['João'])).toBe('A J*** e o J*** foram; joaozinho não');
+    expect(redactPrivateTerms('Rua das Flores, perto', ['rua das flores'])).toBe('r*************, perto');
+    expect(redactPrivateTerms('nada aqui', [])).toBe('nada aqui');
   });
 });
