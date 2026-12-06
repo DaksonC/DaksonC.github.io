@@ -160,7 +160,7 @@
       ['npm test', 'all tests passed'],
       ['git push', 'done.'],
       ['docker compose up', 'api ready'],
-      ['python train.py', 'model saved'],
+      ['python eval.py', 'evals passed'],
     ];
     const STILL = el.textContent; // the static frame from the HTML
     const KEY_MS = 120; // one keystroke per tick

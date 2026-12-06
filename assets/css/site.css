@@ -383,6 +383,11 @@ button {
   font-size: clamp(1.375rem, 1.25rem + 0.5vw, 1.5rem);
 }
 
+/* Headline groups never split: lines break only after a " · " separator. */
+.nowrap {
+  white-space: nowrap;
+}
+
 /* ---------- Experience ---------- */
 
 .job {
