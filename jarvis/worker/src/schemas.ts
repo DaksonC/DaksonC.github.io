@@ -21,6 +21,14 @@ export function chatRequestSchema(config: Pick<Config, 'MAX_MESSAGE_CHARS' | 'MA
 }
 export type ChatRequest = z.infer<ReturnType<typeof chatRequestSchema>>;
 
+/** POST /feedback body. A second vote on the same answer replaces the first. */
+export const FeedbackRequest = z.strictObject({
+  request_id: z.uuid(),
+  rating: z.enum(['up', 'down']),
+  comment: z.string().trim().max(500).optional(),
+});
+export type FeedbackRequest = z.infer<typeof FeedbackRequest>;
+
 export const Intent = z.enum(['career', 'personal', 'private', 'out_of_scope', 'injection']);
 export type Intent = z.infer<typeof Intent>;
 

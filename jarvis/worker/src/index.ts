@@ -6,12 +6,13 @@ import { checkHuman, isTurnstileTestSecret, TurnstileVerifier, type HumanCheck }
 import { corsHeaders, isAllowedOrigin, json, sseEvent, sseHeaders } from './http.js';
 import { buildProviders, workersAiRunOptions } from './llm/registry.js';
 import { D1RateLimiter } from './ratelimit.js';
-import { exportTrace, shouldTrace, type LangfuseOptions } from './observability/langfuse.js';
+import { maskPii } from '../../shared/mask.js';
+import { exportFeedbackScore, exportTrace, shouldTrace, type LangfuseOptions } from './observability/langfuse.js';
 import { MockEmbedder, WorkersAiEmbedder, type QueryEmbedder } from './retrieval/embeddings.js';
 import { HybridRetriever } from './retrieval/hybrid.js';
 import { getKbMeta } from './retrieval/store.js';
 import { MemoryIndex, VectorizeIndex, type VectorIndex } from './retrieval/vector.js';
-import { chatRequestSchema, type Meta } from './schemas.js';
+import { chatRequestSchema, FeedbackRequest, type Meta } from './schemas.js';
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -38,6 +39,11 @@ export default {
       if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors);
       if (!allowed) return json({ error: 'origin_not_allowed' }, 403);
       return chat(request, env, ctx, config, cors);
+    }
+    if (url.pathname === '/feedback') {
+      if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors);
+      if (!allowed) return json({ error: 'origin_not_allowed' }, 403);
+      return feedback(request, env, ctx, config, cors);
     }
     return json({ error: 'not_found' }, 404, cors);
   },
@@ -71,21 +77,9 @@ async function chat(
 ): Promise<Response> {
   const startedAt = Date.now();
   let cors = corsIn;
-  if (!(request.headers.get('Content-Type') ?? '').toLowerCase().startsWith('application/json')) {
-    return json({ error: 'unsupported_media_type' }, 415, cors);
-  }
-  const declared = Number(request.headers.get('Content-Length') ?? '0');
-  if (declared > config.MAX_BODY_BYTES) return json({ error: 'payload_too_large' }, 413, cors);
-  const raw = await request.arrayBuffer();
-  if (raw.byteLength > config.MAX_BODY_BYTES) return json({ error: 'payload_too_large' }, 413, cors);
-
-  let body: unknown;
-  try {
-    body = JSON.parse(new TextDecoder().decode(raw));
-  } catch {
-    return json({ error: 'invalid_json' }, 400, cors);
-  }
-  const parsed = chatRequestSchema(config).safeParse(body);
+  const body = await readJson(request, config, cors);
+  if (body instanceof Response) return body;
+  const parsed = chatRequestSchema(config).safeParse(body.value);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
     return json({ error: 'invalid_request', issues }, 400, cors);
@@ -196,6 +190,79 @@ async function chat(
   );
 
   return new Response(readable, { status: 200, headers: sseHeaders({ ...cors, 'X-Request-Id': requestId }) });
+}
+
+/** Content type, size limit and JSON parsing shared by the POST endpoints. */
+async function readJson(request: Request, config: Config, cors: Record<string, string>): Promise<{ value: unknown } | Response> {
+  if (!(request.headers.get('Content-Type') ?? '').toLowerCase().startsWith('application/json')) {
+    return json({ error: 'unsupported_media_type' }, 415, cors);
+  }
+  const declared = Number(request.headers.get('Content-Length') ?? '0');
+  if (declared > config.MAX_BODY_BYTES) return json({ error: 'payload_too_large' }, 413, cors);
+  const raw = await request.arrayBuffer();
+  if (raw.byteLength > config.MAX_BODY_BYTES) return json({ error: 'payload_too_large' }, 413, cors);
+  try {
+    return { value: JSON.parse(new TextDecoder().decode(raw)) };
+  } catch {
+    return json({ error: 'invalid_json' }, 400, cors);
+  }
+}
+
+/**
+ * POST /feedback { request_id, rating: "up" | "down", comment? } (ADR §3.8). Same CORS and rate limit as /chat, and
+ * it needs the chat session (X-Jarvis-Session), so only someone who got an answer can vote. Stored in D1 with the
+ * comment masked; also sent to Langfuse as a score on the trace when the keys exist.
+ */
+async function feedback(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  config: Config,
+  cors: Record<string, string>,
+): Promise<Response> {
+  const body = await readJson(request, config, cors);
+  if (body instanceof Response) return body;
+  const parsed = FeedbackRequest.safeParse(body.value);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
+    return json({ error: 'invalid_request', issues }, 400, cors);
+  }
+
+  const ip = request.headers.get('CF-Connecting-IP') ?? '127.0.0.1';
+  const isEval = await sameSecret(request.headers.get('X-Eval-Token'), config.EVAL_TOKEN);
+  const human = await verifyHuman(config, {
+    isEval,
+    sessionToken: request.headers.get('X-Jarvis-Session'),
+    turnstileToken: undefined,
+    ip,
+  });
+  if (!human.ok) return json({ error: human.error }, human.status, cors);
+
+  if (!isEval) {
+    const limiter = new D1RateLimiter(env.DB, config.RATE_LIMIT_MAX, config.RATE_LIMIT_WINDOW_SECONDS, config.IP_HASH_SALT ?? '');
+    const rate = await limiter.check(ip);
+    if (!rate.allowed) return json({ error: 'rate_limited' }, 429, { ...cors, 'Retry-After': String(rate.retryAfter) });
+  }
+
+  const { request_id, rating } = parsed.data;
+  const comment = parsed.data.comment ? maskPii(parsed.data.comment) : null;
+  const now = new Date().toISOString();
+  try {
+    await env.DB.prepare(
+      'INSERT INTO feedback (request_id, session_id, rating, comment, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5) ' +
+        'ON CONFLICT(request_id) DO UPDATE SET rating = excluded.rating, comment = excluded.comment, updated_at = excluded.updated_at',
+    )
+      .bind(request_id, human.session?.sid ?? null, rating, comment, now)
+      .run();
+  } catch (err) {
+    console.error(JSON.stringify({ level: 'error', msg: 'feedback write failed', request_id, error: String(err) }));
+    return json({ error: 'unavailable' }, 503, cors);
+  }
+
+  const langfuse = langfuseOptions(config);
+  if (langfuse) ctx.waitUntil(exportFeedbackScore(langfuse, { requestId: request_id, rating, comment, env: config.JARVIS_ENV }));
+  console.log(JSON.stringify({ level: 'info', msg: 'feedback', request_id, rating, has_comment: comment !== null }));
+  return json({ ok: true }, 200, cors);
 }
 
 /** Langfuse is optional: without both keys nothing is traced and the chat works the same. */

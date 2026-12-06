@@ -122,3 +122,67 @@ describe('Langfuse wiring', () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe('POST /feedback', () => {
+  const RID = '0b6f3f2e-1c2d-4e5f-8a9b-0c1d2e3f4a5b';
+
+  async function session(e: ReturnType<typeof env>) {
+    const ctx = fakeCtx();
+    const res = await worker.fetch(post('/chat', { message: 'oi', turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX' }), e, ctx);
+    await readSse(res);
+    await ctx.settle();
+    return res.headers.get('X-Jarvis-Session')!;
+  }
+
+  it('stores the vote in D1 with the comment masked, and sends a Langfuse score', async () => {
+    const scores: string[] = [];
+    vi.stubGlobal('fetch', async (url: string | URL | Request, init?: RequestInit) => {
+      if (String(url).endsWith('/api/public/scores')) scores.push(String(init?.body));
+      return Response.json({ success: true });
+    });
+    const e = env({ LANGFUSE_PUBLIC_KEY: 'pk', LANGFUSE_SECRET_KEY: 'sk' });
+    const token = await session(e);
+    const ctx = fakeCtx();
+    const res = await worker.fetch(
+      post('/feedback', { request_id: RID, rating: 'down', comment: 'Errou. Me liga: (48) 99999-1234' }, { 'X-Jarvis-Session': token }),
+      e,
+      ctx,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    await ctx.settle();
+    const write = (e.DB as unknown as FakeD1).writes.find((w) => w.sql.includes('INSERT INTO feedback'))!;
+    expect(write.values.slice(0, 4)).toEqual([RID, expect.any(String), 'down', 'Errou. Me liga: [phone]']);
+    expect(scores).toHaveLength(1);
+    expect(scores[0]).toContain('"value":0');
+  });
+
+  it('needs the chat session, a valid body and the allowed origin', async () => {
+    stubSiteverify();
+    const e = env();
+    expect((await worker.fetch(post('/feedback', { request_id: RID, rating: 'up' }), e, fakeCtx())).status).toBe(403);
+    const token = await session(e);
+    const bad = await worker.fetch(post('/feedback', { request_id: 'x', rating: 'meh' }, { 'X-Jarvis-Session': token }), e, fakeCtx());
+    expect(bad.status).toBe(400);
+    const extra = await worker.fetch(post('/feedback', { request_id: RID, rating: 'up', model: 'x' }, { 'X-Jarvis-Session': token }), e, fakeCtx());
+    expect(extra.status).toBe(400);
+    const foreign = await worker.fetch(
+      post('/feedback', { request_id: RID, rating: 'up' }, { 'X-Jarvis-Session': token, Origin: 'https://evil.example' }),
+      e,
+      fakeCtx(),
+    );
+    expect(foreign.status).toBe(403);
+    expect(foreign.headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
+
+  it('shares the per-IP rate limit', async () => {
+    stubSiteverify();
+    const e = env({ RATE_LIMIT_MAX: '2' });
+    const token = await session(e); // 1st hit
+    const vote = () => worker.fetch(post('/feedback', { request_id: RID, rating: 'up' }, { 'X-Jarvis-Session': token, 'CF-Connecting-IP': '127.0.0.1' }), e, fakeCtx());
+    expect((await vote()).status).toBe(200); // 2nd
+    const limited = await vote(); // 3rd
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get('Retry-After'))).toBeGreaterThan(0);
+  });
+});
