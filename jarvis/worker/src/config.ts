@@ -64,6 +64,8 @@ export const ConfigSchema = z.object({
   MIN_TERM_OVERLAP: z.coerce.number().min(0).max(1),
 
   CLASSIFIER_PROVIDERS: providers,
+  /** Small model that rewrites follow-ups into standalone questions (only when there is history). */
+  REWRITE_PROVIDERS: providers,
   GENERATION_PROVIDERS: providers,
   GROQ_BASE_URL: z.url(),
   GROQ_MODEL_SMALL: z.string().min(1),
@@ -81,6 +83,7 @@ export const ConfigSchema = z.object({
   MAX_OUTPUT_TOKENS: posInt,
   TEMPERATURE: z.coerce.number().min(0).max(2),
   CLASSIFIER_TIMEOUT_MS: posInt,
+  REWRITE_TIMEOUT_MS: posInt,
   FIRST_TOKEN_TIMEOUT_MS: posInt,
   TOTAL_TIMEOUT_MS: posInt,
 

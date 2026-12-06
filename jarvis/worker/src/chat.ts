@@ -5,6 +5,7 @@ import { AllProvidersFailedError, emptyChainResult, streamWithFallback, StreamIn
 import type { LlmProvider } from './llm/types.js';
 import { buildAnswerMessages, fixedReply, NOT_DOCUMENTED_TOKEN } from './prompt.js';
 import type { HybridResult, Retriever } from './retrieval/hybrid.js';
+import { rewriteFollowUp, type Rewrite } from './rewrite.js';
 import type { ChatRequest, Meta, Outcome, RetrievedChunk, Tokens } from './schemas.js';
 
 export interface ChatDeps {
@@ -12,6 +13,8 @@ export interface ChatDeps {
   kbVersion: string | null;
   retriever: Retriever;
   classifierProviders: LlmProvider[];
+  /** Small model for follow-up rewriting. Empty: follow-ups are searched as typed. */
+  rewriteProviders?: LlmProvider[];
   generationProviders: LlmProvider[];
 }
 
@@ -42,8 +45,28 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
 
   let t = Date.now();
   const previousUserTurns = req.history.filter((h) => h.role === 'user').map((h) => h.content);
-  const intent = await classify(req.message, previousUserTurns, deps.classifierProviders, config.CLASSIFIER_TIMEOUT_MS);
+  const original = await classify(req.message, previousUserTurns, deps.classifierProviders, config.CLASSIFIER_TIMEOUT_MS);
   timings.classify = Date.now() - t;
+
+  // Follow-ups: rewrite into a standalone question, then classify the rewrite too. Refuse when EITHER the original
+  // or the rewrite is injection or private, so the rewrite can never launder a refused question.
+  let rewrite: Rewrite | null = null;
+  let rewritten: Classification | null = null;
+  if (!isBlocking(original.label)) {
+    t = Date.now();
+    rewrite = await rewriteFollowUp(req.message, req.history, deps.rewriteProviders ?? [], {
+      timeoutMs: config.REWRITE_TIMEOUT_MS,
+      maxChars: config.MAX_MESSAGE_CHARS,
+    });
+    if (rewrite) timings.rewrite = Date.now() - t;
+    if (rewrite?.source === 'llm' && rewrite.question !== req.message) {
+      t = Date.now();
+      rewritten = await classify(rewrite.question, previousUserTurns, deps.classifierProviders, config.CLASSIFIER_TIMEOUT_MS);
+      timings.classify_rewrite = Date.now() - t;
+    }
+  }
+  const intent = decideIntent(original, rewritten);
+  const question = rewrite?.source === 'llm' ? rewrite.question : req.message;
 
   let outcome: Outcome;
   let retrieval: HybridResult | null = null;
@@ -63,7 +86,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     await reply('out_of_scope');
   } else {
     try {
-      retrieval = await deps.retriever.retrieve(req.message, lang);
+      retrieval = await deps.retriever.retrieve(question, lang);
       Object.assign(timings, retrieval.timings);
     } catch (err) {
       console.error(JSON.stringify({ level: 'error', msg: 'retrieval failed', request_id: ctx.requestId, error: String(err) }));
@@ -78,7 +101,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     } else {
       generationRan = true;
       t = Date.now();
-      outcome = await generate(req, retrieval.chunks, lang, deps, chain, emit, reply);
+      outcome = await generate({ ...req, message: question }, retrieval.chunks, lang, deps, chain, emit, reply);
       timings.generate = Date.now() - t;
     }
   }
@@ -92,6 +115,8 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     deps,
     lang,
     intent,
+    checks: { original, rewritten },
+    rewrite,
     outcome,
     retrieval,
     citations,
@@ -99,6 +124,21 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     chain: generationRan ? chain : null,
     timings,
   });
+}
+
+const isBlocking = (label: Classification['label']) => label === 'injection' || label === 'private';
+
+/**
+ * Final intent: injection beats private, and either one on the original or the rewrite blocks. Otherwise the
+ * rewrite decides (the original "e na Saipos?" lacks the context to be judged), or the original when there is none.
+ */
+export function decideIntent(original: Classification, rewritten: Classification | null): Classification {
+  if (!rewritten) return original;
+  for (const label of ['injection', 'private'] as const) {
+    if (original.label === label) return original;
+    if (rewritten.label === label) return rewritten;
+  }
+  return rewritten;
 }
 
 async function generate(
@@ -177,6 +217,8 @@ function buildMeta(p: {
   deps: ChatDeps;
   lang: Lang;
   intent: Classification;
+  checks: { original: Classification; rewritten: Classification | null };
+  rewrite: Rewrite | null;
   outcome: Outcome;
   retrieval: HybridResult | null;
   citations: Meta['citations'];
@@ -185,7 +227,12 @@ function buildMeta(p: {
   timings: Record<string, number>;
 }): Meta {
   const sum = (x: Tokens | null) => (x ? x.input + x.output : 0);
+  const add = (a: Tokens | null, b: Tokens | null): Tokens | null =>
+    a && b ? { input: a.input + b.input, output: a.output + b.output, estimated: a.estimated || b.estimated } : (a ?? b);
   const generationTokens = p.chain?.usage ?? null;
+  const classifierTokens = add(p.checks.original.usage, p.checks.rewritten?.usage ?? null);
+  const rewriteTokens = p.rewrite?.usage ?? null;
+  const check = (c: Classification) => ({ label: c.label, topic: c.topic, source: c.source, rule: c.rule });
   return {
     request_id: p.ctx.requestId,
     kb_version: p.deps.kbVersion,
@@ -198,7 +245,21 @@ function buildMeta(p: {
       provider: p.intent.provider,
       model: p.intent.model,
       attempts: p.intent.attempts,
+      checks: {
+        original: check(p.checks.original),
+        rewritten: p.checks.rewritten ? check(p.checks.rewritten) : null,
+      },
     },
+    rewrite: p.rewrite
+      ? {
+          question: p.rewrite.question,
+          source: p.rewrite.source,
+          provider: p.rewrite.provider,
+          model: p.rewrite.model,
+          attempts: p.rewrite.attempts,
+          error: p.rewrite.error,
+        }
+      : null,
     outcome: p.outcome,
     retrieval: p.retrieval
       ? {
@@ -218,9 +279,10 @@ function buildMeta(p: {
         }
       : null,
     tokens: {
-      classifier: p.intent.usage,
+      classifier: classifierTokens,
+      rewrite: rewriteTokens,
       generation: generationTokens,
-      total: sum(p.intent.usage) + sum(generationTokens),
+      total: sum(classifierTokens) + sum(rewriteTokens) + sum(generationTokens),
     },
     timings_ms: p.timings,
     guardrails: {

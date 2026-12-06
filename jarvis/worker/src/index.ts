@@ -212,8 +212,9 @@ function buildDeps(env: Env, config: Config, kbVersion: string | null): ChatDeps
         : unavailable('VECTORIZE');
 
   const classifier = buildProviders(config.CLASSIFIER_PROVIDERS, 'small', config, env.AI);
+  const rewrite = buildProviders(config.REWRITE_PROVIDERS, 'small', config, env.AI);
   const generation = buildProviders(config.GENERATION_PROVIDERS, 'large', config, env.AI);
-  for (const s of [...classifier.skipped, ...generation.skipped]) {
+  for (const s of [...classifier.skipped, ...rewrite.skipped, ...generation.skipped]) {
     console.warn(JSON.stringify({ level: 'warn', msg: 'provider skipped', reason: s }));
   }
 
@@ -228,6 +229,7 @@ function buildDeps(env: Env, config: Config, kbVersion: string | null): ChatDeps
       minTermOverlap: config.MIN_TERM_OVERLAP,
     }),
     classifierProviders: classifier.providers,
+    rewriteProviders: rewrite.providers,
     generationProviders: generation.providers,
   };
 }
