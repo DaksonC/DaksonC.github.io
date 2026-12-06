@@ -8,24 +8,19 @@ source_url: https://daksonc.github.io/#job-saipos
 
 # Software Developer at Saipos
 
-Period: January 2026 to present. Location: Rio Grande do Sul, Brazil.
+Period: January 2026 to present. Work model: remote (the company is based in Rio Grande do Sul).
 
-<!-- TODO(Cruz): Is the Saipos job remote, hybrid or on-site? -->
+## Context
 
-## Situation
+Saipos builds a management system for restaurants, running as a distributed platform with more than 25,000 restaurants, more than 30 million orders processed and more than 100 integrations. Stack: Node.js, Go and PHP on AWS.
 
-Saipos builds a management system for restaurants, running as a distributed platform with more than 30 million orders, more than 25,000 restaurants and more than 100 integrations.
+## Teams and role
 
-## Task
+He has worked on the support (sustaining) and franchise teams. He is now on the CRM team, where he builds features and fixes production issues, takes part in the technical design of deliveries and monitors service health after each deploy.
 
-<!-- TODO(Cruz): What was the concrete problem or goal of your team (sustaining, franchise, CRM)? Describe one specific case in 2 or 3 sentences. -->
+## Case: permissions and MFA in the CRM
 
-## Action
-
-With Node.js, Go, PHP and AWS, he has worked on the sustaining and franchise teams and is now on the CRM team. He builds new features and fixes production issues with unit tests and monitoring, takes part in architecture decisions and follows production deploys.
-
-## Result
-
-Features shipped to production with tests and monitoring in place, and a voice in how the architecture evolves.
-
-<!-- TODO(Cruz): Any measurable result? E.g. latency, test coverage, incidents avoided, orders served, time to fix bugs. Only numbers you can confirm. -->
+- **Situation:** the CRM needed better control over who can access what, and stronger login security, on a platform used by more than 25,000 restaurants.
+- **Task:** he worked on implementing user permissions and multi-factor authentication (MFA).
+- **Action:** he took part in the technical design with the team, implemented it with unit tests and followed the deploy and monitoring after release.
+- **Result:** the CRM gained permission-based access control and MFA at login, reducing the risk of unauthorized access to the data of restaurants and their customers.

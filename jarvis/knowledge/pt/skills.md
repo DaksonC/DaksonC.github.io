@@ -8,32 +8,32 @@ source_url: https://daksonc.github.io/pt/#skills
 
 # Competências técnicas
 
-## Backend
+## Linguagens de backend
 
-Go, Python e Node.js.
+Node.js com TypeScript, Go e Python no backend. PHP na Saipos, junto com Node.js e Go.
 
-## IA
+## IA aplicada
 
-OpenAI, LangChain, RAG e agentes. Na Dataside, construiu em time chatbots com RAG e automações com LLM usando OpenAI, LangChain, Node.js, Python e Azure.
+RAG, chatbots e automações com LLM (OpenAI, LangChain) desde 2023. Na Dataside, construiu em time chatbots com RAG e automações com LLM usando OpenAI, LangChain, Node.js, Python e Azure. Também construiu o J.A.R.V.I.S., o assistente deste site.
 
 ## Cloud
 
 AWS e Azure. Usou AWS na Saipos e na Delivery Much, e Azure na Dataside.
 
-## Dados e infraestrutura
+## Redis, RabbitMQ e Kubernetes
 
-Redis, Kafka, RabbitMQ, Docker e Kubernetes.
+Usa Redis, RabbitMQ e Kubernetes há mais de 3 anos no trabalho como backend. Um exemplo com Redis: um cache com TTL de 24 horas para um endpoint que consultava um data lake, na Delivery Much.
 
-<!-- TODO(Cruz): Em quais experiências você usou Redis, Kafka, RabbitMQ e Kubernetes, e em que nível (produção, estudo, projeto pessoal)? O site lista essas tecnologias, mas não diz onde foram usadas. -->
+## Kafka
+
+Estudou Kafka numa disciplina da pós-graduação em Engenharia de Software (USP/ESALQ). Ainda não usou Kafka em produção, mas conhece os conceitos de streaming de eventos e, na prática, já trabalhou com mensageria via RabbitMQ.
+
+<!-- Kafka: mantido no currículo e no site, identificado como estudo na pós-graduação (decisão do Cruz em 06/12/2026). -->
+
+## Docker
+
+Usa Docker e o incluiu nos templates da quicknode-cli (Docker com PostgreSQL).
 
 ## Frontend
 
 React, Next.js e Angular. Começou a carreira como Frontend Developer na Dataside.
-
-## Outras tecnologias citadas nas experiências
-
-PHP, usado na Saipos junto com Node.js, Go e AWS.
-
-## Nível de proficiência
-
-<!-- TODO(Cruz): Como você classifica seu nível em cada tecnologia (ex.: Go avançado, Python intermediário) e há quantos anos usa cada uma? Sem essa informação, o assistente não vai afirmar nível nem tempo de experiência. -->

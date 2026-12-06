@@ -12,24 +12,22 @@ Period: March 2022 to July 2024. Location: São Paulo state, Brazil.
 
 ## Roles
 
-- Frontend Developer Trainee, from March 2022 to March 2023.
-- Frontend Developer, from March 2023 to October 2023.
-- Backend Developer, from October 2023 to July 2024.
+Three roles in a little over two years:
 
-## Situation
+- Frontend Developer Trainee, March 2022 to March 2023.
+- Frontend Developer, March 2023 to October 2023.
+- Backend Developer, October 2023 to July 2024.
 
-Client projects for medical clinics, hydroelectric plants and law firms.
+## Work
 
-## Task
+As part of a team, he built RAG chatbots and LLM automations (OpenAI and LangChain) in Node.js and Python on Azure, for clients in healthcare, energy and legal. He also worked on APIs, database modeling, authentication and security.
 
-<!-- TODO(Cruz): Which client problem did the RAG chatbot or the LLM automation solve? Describe one case, without confidential client data. -->
+## Case: RAG for an energy company (hydroelectric)
 
-## Action
+The client's name is not disclosed for confidentiality.
 
-Working as part of a team, he built RAG chatbots and LLM automations with OpenAI, LangChain, Node.js, Python and Azure, along with APIs, database design, authentication and security.
-
-## Result
-
-Three roles in just over two years, growing from frontend trainee to backend developer.
-
-<!-- TODO(Cruz): Any measurable result from the RAG and LLM projects? E.g. number of users, time saved, accuracy, number of documents indexed. Did you measure answer quality in any way? -->
+- **Situation:** the client wanted an assistant that answered from its internal documents, but some subjects could not be made public.
+- **Task:** build the RAG so that those subjects never appeared in answers, and measure whether the answers were good.
+- **Action:** restricted subjects were kept from reaching the answers: sensitive content stayed out of what the assistant could use, and it refused questions on those topics. He evaluated answer quality with test questions, comparing the assistant's answers with the expected ones, paying special attention to voice interactions, where transcription can distort the question.
+- **Result:** the assistant was delivered to the client without exposing the restricted subjects, and the evaluation gave the team an objective criterion to decide whether a change made the answers better or worse.
+- **What he would do differently today:** automate that evaluation to run on every change, which is what he did in J.A.R.V.I.S.

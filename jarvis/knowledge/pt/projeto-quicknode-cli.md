@@ -12,13 +12,19 @@ Projeto de código aberto, licença MIT, publicado no npm como `@10565/quicknode
 
 ## O que faz
 
-CLI que gera APIs Node.js com Arquitetura Limpa em um comando. Traz templates em TypeScript e JavaScript, Docker com PostgreSQL, Swagger, testes e lint prontos.
+CLI que gera APIs Node.js com Arquitetura Limpa em um único comando. Traz templates em TypeScript ou JavaScript, Docker com PostgreSQL, Swagger, testes e lint prontos.
 
-## Decisões técnicas
+## Por que criou
 
-Zero dependências de runtime, padrões seguros e procedência (provenance) no npm, publicada via GitHub Actions.
+A quicknode-cli nasceu do TCC dele, "Análise Comparativa de Ferramentas de Scaffolding Node.js: Tempo de Configuração e Produtividade". Ele comparou ferramentas existentes e construiu a própria para atacar o tempo de configuração inicial de um projeto.
 
-<!-- TODO(Cruz): Por que você criou a quicknode-cli e qual decisão técnica você mais gostaria de explicar numa entrevista? Há números de uso (downloads, estrelas) que você queira citar? -->
+## Decisão técnica em destaque
+
+Zero dependências de runtime e publicação com procedência (provenance) no npm via GitHub Actions. Assim a ferramenta fica leve, e quem instala pode verificar que o pacote saiu do repositório oficial.
+
+## Uso
+
+Cerca de 1,7 mil downloads no npm (dezembro de 2026).
 
 ## Links
 

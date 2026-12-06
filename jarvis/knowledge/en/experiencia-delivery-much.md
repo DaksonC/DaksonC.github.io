@@ -8,22 +8,19 @@ source_url: https://daksonc.github.io/#job-dm
 
 # Backend Developer at Delivery Much
 
-Period: July 2024 to January 2026. Location: Santa Catarina, Brazil.
+Period: July 2024 to January 2026. Location: Florianópolis, SC, Brazil.
 
-## Situation
+## Context
 
-Delivery Much is a food delivery platform in Brazil serving more than 200 cities, more than 3.5 million users and more than 10,000 stores, where APIs handle orders and sensitive customer data.
+Delivery Much is a food delivery platform focused on Brazil's inland cities, with more than 200 cities, more than 3.5 million users and more than 10,000 stores. He built and maintained order and customer APIs in Node.js and Go on AWS, implemented business rules from product requirements and worked on testing, debugging, bug fixing and performance.
 
-## Task
+## Main challenge: caching an endpoint that queried the data lake
 
-<!-- TODO(Cruz): What was the main challenge or project you owned at Delivery Much? Describe one specific case. -->
+- **Situation:** an endpoint queried a data lake directly, an expensive and slow operation for the volume of calls it received.
+- **Task:** reduce latency and load without changing the API contract.
+- **Action:** he added a Redis cache with a 24-hour TTL, since the data did not need to be refreshed more than once a day.
+- **Result:** repeated queries were served from the cache, reducing response time and load on the data lake.
 
-## Action
+## Security
 
-With Node.js, Go and AWS, he built and maintained robust, scalable APIs, implemented business rules from product requirements, applied security measures to protect sensitive data and worked on testing, debugging, bug fixing and performance.
-
-## Result
-
-More robust APIs, better protection of sensitive data, and input into technical decisions and product evolution.
-
-<!-- TODO(Cruz): Any measurable result? E.g. performance gain, bugs fixed, volume handled, fewer incidents. Which concrete security measures did you apply (without revealing anything confidential)? -->
+He implemented measures to protect sensitive customer data in the APIs.

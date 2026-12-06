@@ -8,20 +8,26 @@ source_url: https://daksonc.github.io/#proj-quicknode
 
 # quicknode-cli
 
-Open source project, MIT license, published on npm as `@10565/quicknode-cli`.
+Open-source project, MIT license, published on npm as `@10565/quicknode-cli`.
 
 ## What it does
 
-A CLI that scaffolds Node.js APIs with Clean Architecture in one command. It ships TypeScript and JavaScript templates, Docker with PostgreSQL, Swagger, and tests and lint wired in.
+A CLI that generates Node.js APIs with Clean Architecture in a single command. It ships TypeScript or JavaScript templates, Docker with PostgreSQL, Swagger, tests and linting.
 
-## Technical decisions
+## Why he built it
 
-Zero runtime dependencies, secure defaults and npm provenance, published through GitHub Actions.
+quicknode-cli came out of his undergraduate thesis, "A Comparative Analysis of Node.js Scaffolding Tools: Setup Time and Productivity". He compared existing tools and built his own to cut the initial setup time of a project.
 
-<!-- TODO(Cruz): Why did you create quicknode-cli, and which technical decision would you most like to explain in an interview? Any usage numbers (downloads, stars) you want to mention? -->
+## Key technical decision
+
+Zero runtime dependencies and publishing with npm provenance through GitHub Actions. The tool stays lightweight, and anyone who installs it can verify that the package was built from the official repository.
+
+## Usage
+
+About 1,700 downloads on npm (December 2026).
 
 ## Links
 
-- Docs: https://daksonc.github.io/QuickNode/
+- Documentation: https://daksonc.github.io/QuickNode/
 - npm package: https://www.npmjs.com/package/@10565/quicknode-cli
 - Source code: https://github.com/DaksonC/QuickNode

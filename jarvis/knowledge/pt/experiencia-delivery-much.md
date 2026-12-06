@@ -8,22 +8,19 @@ source_url: https://daksonc.github.io/pt/#job-dm
 
 # Backend Developer na Delivery Much
 
-Período: julho de 2024 a janeiro de 2026. Local: Santa Catarina.
+Período: julho de 2024 a janeiro de 2026. Local: Florianópolis, SC.
 
-## Situação
+## Contexto
 
-A Delivery Much é uma plataforma de delivery de comida que atende mais de 200 cidades, mais de 3,5 milhões de usuários e mais de 10 mil lojas, com APIs que lidam com pedidos e dados sensíveis de clientes.
+A Delivery Much é uma plataforma de delivery focada no interior do Brasil, com mais de 200 cidades, mais de 3,5 milhões de usuários e mais de 10 mil lojas. Ele desenvolveu e manteve APIs de pedidos e de clientes em Node.js e Go na AWS, implementou regras de negócio a partir dos requisitos de produto e atuou em testes, depuração, correção de bugs e desempenho.
 
-## Tarefa
+## Principal desafio: cache para um endpoint que consultava o data lake
 
-<!-- TODO(Cruz): Qual foi o principal desafio ou projeto que você assumiu na Delivery Much? Descreva um caso específico. -->
+- **Situação:** um endpoint consultava diretamente um data lake, uma operação cara e lenta para o volume de chamadas que recebia.
+- **Tarefa:** reduzir latência e carga sem mudar o contrato da API.
+- **Ação:** colocou um cache no Redis com TTL de 24 horas, já que os dados consultados não precisavam ser atualizados mais de uma vez por dia.
+- **Resultado:** as consultas repetidas passaram a ser respondidas pelo cache, reduzindo o tempo de resposta e a carga no data lake.
 
-## Ação
+## Segurança
 
-Com Node.js, Go e AWS, desenvolveu e manteve APIs robustas e escaláveis, implementou regras de negócio a partir dos requisitos de produto, aplicou medidas de segurança para proteger dados sensíveis e atuou em testes, depuração, correção de bugs e desempenho.
-
-## Resultado
-
-APIs mais robustas, melhor proteção de dados sensíveis e contribuição nas decisões técnicas e na evolução dos produtos.
-
-<!-- TODO(Cruz): Algum resultado mensurável? Ex.: ganho de desempenho, bugs corrigidos, volume atendido, redução de incidentes. Quais medidas de segurança concretas você aplicou (sem revelar nada confidencial da empresa)? -->
+Implementou medidas de proteção de dados sensíveis de clientes nas APIs.

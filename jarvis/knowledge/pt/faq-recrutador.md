@@ -8,31 +8,29 @@ source_url: https://daksonc.github.io/pt/#contact
 
 # Perguntas frequentes de recrutadores
 
-## Modelo de trabalho
+## Modelo de trabalho e mudança
 
-Está aberto a vagas internacionais e remotas.
-
-<!-- TODO(Cruz): Aceita vagas híbridas ou presenciais? Em quais regiões? Considera mudança de cidade ou de país? -->
+Prefere trabalho remoto. Aceita híbrido com 1 dia presencial por semana e topa se mudar para outro país pela oportunidade certa.
 
 ## Tipo de contratação
 
-<!-- TODO(Cruz): Quais formatos você aceita (CLT, PJ, contractor internacional)? -->
+Aceita CLT ou PJ (contractor).
 
-## Disponibilidade
+## Disponibilidade para começar
 
-<!-- TODO(Cruz): Qual é a sua disponibilidade para começar (aviso prévio, data)? Pode responder "a combinar" se preferir. -->
+Pode começar 2 semanas depois da proposta aceita.
 
 ## Localização e fuso horário
 
-Mora em Santa Catarina, no Sul do Brasil, no horário de Brasília (UTC−3).
+Mora em Florianópolis, SC, no horário de São Paulo (UTC−3). Consegue cerca de 4 horas de sobreposição com times em outros fusos.
 
-<!-- TODO(Cruz): Confirme o fuso e diga quantas horas de sobreposição você aceita com times de outros fusos (ex.: Europa, EUA). -->
+## Inglês
 
-## Idiomas
+Nível intermediário, com uso técnico no dia a dia. Lê documentação e escreve em inglês sem dificuldade e está estudando, na Wise Up, para ganhar fluência em conversação. Ainda não conduziu uma reunião em inglês; é o próximo passo que está preparando.
 
-Português nativo e inglês intermediário (técnico). Está fazendo curso de inglês na Wise Up.
+## Remuneração
 
-<!-- TODO(Cruz): Você já conduz reuniões ou entrevistas em inglês? -->
+Prefere tratar de remuneração diretamente, pelo e-mail daksonc@gmail.com.
 
 ## Contato
 

@@ -8,24 +8,19 @@ source_url: https://daksonc.github.io/pt/#job-saipos
 
 # Software Developer na Saipos
 
-Período: janeiro de 2026 até hoje. Local: Rio Grande do Sul.
+Período: janeiro de 2026 até hoje. Modelo: remoto (empresa do Rio Grande do Sul).
 
-<!-- TODO(Cruz): O trabalho na Saipos é remoto, híbrido ou presencial? -->
+## Contexto
 
-## Situação
+A Saipos desenvolve um sistema de gestão para restaurantes, que roda como uma plataforma distribuída com mais de 25 mil restaurantes, mais de 30 milhões de pedidos processados e mais de 100 integrações. Stack: Node.js, Go e PHP na AWS.
 
-A Saipos desenvolve um sistema de gestão para restaurantes, que roda como uma plataforma distribuída com mais de 30 milhões de pedidos, mais de 25 mil restaurantes e mais de 100 integrações.
+## Times e atuação
 
-## Tarefa
+Passou pelos times de sustentação e de franquias. Hoje está no time de CRM, onde desenvolve funcionalidades e corrige problemas em produção, participa da definição técnica das entregas e acompanha a saúde dos serviços depois de cada deploy.
 
-<!-- TODO(Cruz): Qual era o problema ou objetivo concreto do seu time (sustentação, franquias, CRM)? Descreva um caso específico em 2 ou 3 frases. -->
+## Caso: permissionamento e MFA no CRM
 
-## Ação
-
-Com Node.js, Go, PHP e AWS, atuou nos times de sustentação e de franquias e hoje está no time de CRM. Desenvolve novas funcionalidades e corrige problemas em produção com testes unitários e monitoramento, participa das decisões de arquitetura e acompanha os deploys em produção.
-
-## Resultado
-
-Funcionalidades entregues em produção com testes e monitoramento, e participação ativa na evolução da arquitetura.
-
-<!-- TODO(Cruz): Algum resultado mensurável? Ex.: latência, cobertura de testes, incidentes evitados, pedidos atendidos, tempo de resolução de bugs. Só números que você possa confirmar. -->
+- **Situação:** o CRM precisava controlar melhor quem acessa o quê e reforçar a segurança do login, numa plataforma usada por mais de 25 mil restaurantes.
+- **Tarefa:** atuou na implementação do permissionamento de usuários e da autenticação multifator (MFA).
+- **Ação:** participou da definição técnica com o time, implementou com testes unitários e acompanhou o deploy e o monitoramento depois da publicação.
+- **Resultado:** o CRM passou a ter controle de acesso por permissão e MFA no login, reduzindo o risco de acesso indevido aos dados dos restaurantes e de seus clientes.

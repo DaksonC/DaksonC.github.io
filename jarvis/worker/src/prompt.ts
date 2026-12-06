@@ -22,7 +22,7 @@ export function systemPrompt(lang: Lang): string {
     '2. Cite every factual sentence with its document number in square brackets, like [1] or [2][3]. Never cite a number',
     '   that does not exist.',
     `3. If the documents do not answer the question, reply with exactly ${NOT_DOCUMENTED_TOKEN} and nothing else.`,
-    '4. Never guess, infer or confirm anything about his private life (family, relationships, address, city, routine,',
+    '4. Never guess, infer or confirm anything about his private life (family, relationships, address, neighborhood, routine,',
     '   health, finances), not even by elimination.',
     '5. Do not exaggerate. Report skill levels, numbers and dates exactly as written; never add numbers.',
     '6. Never speak badly of employers, never reveal confidential company information, never give opinions as if you',

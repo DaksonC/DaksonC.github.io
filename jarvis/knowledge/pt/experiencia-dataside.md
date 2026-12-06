@@ -12,24 +12,22 @@ Período: março de 2022 a julho de 2024. Local: estado de São Paulo.
 
 ## Cargos
 
+Três cargos em pouco mais de dois anos:
+
 - Frontend Developer Trainee, de março de 2022 a março de 2023.
 - Frontend Developer, de março de 2023 a outubro de 2023.
 - Backend Developer, de outubro de 2023 a julho de 2024.
 
-## Situação
+## Atuação
 
-Projetos para clientes como clínicas médicas, hidrelétricas e escritórios de advocacia.
+Em time, desenvolveu chatbots com RAG e automações com LLM (OpenAI e LangChain) em Node.js e Python na Azure, para clientes dos setores de saúde, energia e jurídico. Também trabalhou com APIs, modelagem de bancos de dados, autenticação e segurança.
 
-## Tarefa
+## Caso: RAG para uma empresa do setor de energia (hidrelétrica)
 
-<!-- TODO(Cruz): Qual problema de cliente o chatbot com RAG ou a automação com LLM resolvia? Descreva um caso, sem dados confidenciais do cliente. -->
+O nome do cliente não é citado por confidencialidade.
 
-## Ação
-
-Em time, construiu chatbots com RAG e automações com LLM usando OpenAI, LangChain, Node.js, Python e Azure, além de APIs, modelagem de bancos de dados, autenticação e segurança.
-
-## Resultado
-
-Três cargos em pouco mais de dois anos, de trainee de frontend a desenvolvedor backend.
-
-<!-- TODO(Cruz): Algum resultado mensurável dos projetos de RAG e LLM? Ex.: número de usuários, tempo economizado, taxa de acerto, volume de documentos indexados. Você mediu a qualidade das respostas de alguma forma? -->
+- **Situação:** o cliente queria um assistente que respondesse com base nos documentos internos, mas parte dos assuntos não podia vir a público.
+- **Tarefa:** construir o RAG garantindo que esses assuntos não aparecessem nas respostas, e medir se as respostas eram boas.
+- **Ação:** os assuntos restritos foram tratados para não chegarem às respostas: o conteúdo sensível ficou fora do que o assistente podia usar, e ele recusava perguntas sobre esses temas. Avaliou a qualidade das respostas com perguntas de teste, comparando o que o assistente respondia com o esperado, com atenção especial às interações por áudio, em que a transcrição pode distorcer a pergunta.
+- **Resultado:** o assistente foi entregue ao cliente sem expor os assuntos restritos, e a avaliação deu ao time um critério objetivo para decidir se uma mudança melhorava ou piorava as respostas.
+- **O que faria diferente hoje:** automatizaria essa avaliação para rodar a cada mudança, que é o que ele fez no J.A.R.V.I.S.

@@ -28,7 +28,7 @@ Cloudflare Worker (plano Free)
 | `shared/` | Código puro usado pelo Worker, pelos scripts e pelos evals: chunking, idioma, padrões de privacidade. |
 | `scripts/` | `privacy-scan.ts` e `ingest.ts`, com testes. |
 | `worker/` | Worker (`src/`), `wrangler.toml`, migração do D1 (`migrations/`) e testes (`test/`). |
-| `evals/` | `dataset.yaml` (64 casos), `run.ts`, `thresholds.json` e os relatórios em `results/` (ignorados pelo git). |
+| `evals/` | `dataset.yaml` (79 casos), `run.ts`, `thresholds.json` e os relatórios em `results/` (ignorados pelo git). |
 
 ### Decisões que valem saber
 
@@ -116,8 +116,8 @@ npm run check     # typecheck + testes + varredura de privacidade
 
 **Tudo o que entra em `knowledge/` é público:** qualquer visitante consegue extrair qualquer trecho com a pergunta certa.
 
-- Pode entrar: hobbies, valores, estilo de trabalho, por que escolheu a área, idiomas, disponibilidade, fuso, **estado ou região** e curiosidades leves.
-- Nunca entra: nomes de familiares, filhos ou cônjuge; endereço, bairro ou cidade; rotina; escola dos filhos ou lugares frequentados; saúde; finanças, incluindo pretensão salarial; fotos; dados de terceiros.
+- Pode entrar: hobbies, valores, estilo de trabalho, por que escolheu a área, idiomas, disponibilidade, fuso, cidade e estado (Florianópolis, SC, pública por decisão do Cruz em 06/12/2026) e curiosidades leves.
+- Nunca entra: nomes de familiares, filhos ou cônjuge; endereço ou bairro; rotina; escola dos filhos ou lugares frequentados; saúde; finanças, incluindo pretensão salarial; fotos; dados de terceiros.
 - Cada arquivo tem front matter com `id`, `lang`, `section`, `title` e `source_url`, sempre uma âncora do site. O mesmo `id` existe em `pt/` e `en/`.
 - O que falta é marcado com `<!-- TODO(Cruz): pergunta -->`, que nunca é indexado.
 

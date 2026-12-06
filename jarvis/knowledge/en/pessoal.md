@@ -8,25 +8,30 @@ source_url: https://daksonc.github.io/#whoami
 
 # Personal side
 
+## Where he comes from
+
+He grew up in São Bernardo do Campo, São Paulo. Before tech, he studied Business Logistics and worked for more than 8 years as a sales manager and logistics supervisor.
+
+## What he brings from his previous career
+
+Leading people, negotiating with customers and handling operations that cannot stop. When he writes a system, he thinks about who is on the other side: the customer waiting for an order, the team that depends on the process working. It is no coincidence that he ended up on delivery platforms.
 
 ## How he got into tech
 
-He started his career in March 2022 as a Frontend Developer Trainee at Dataside and became a Backend Developer in October 2023. At the same time, he studied Information Technology at Univesp.
-
-<!-- TODO(Cruz): Why did you choose tech and, later, backend and LLM-powered systems? Tell it in your own words. -->
+After logistics, he started a Civil Engineering degree. In an integrative project with the computer science students, he found out that what he really enjoyed was programming. Some time later he switched programs and moved into software engineering. To this day he enjoys what he felt on that project: watching an idea become something that works.
 
 ## Hobbies and interests
 
-<!-- TODO(Cruz): What are your hobbies and interests outside work? -->
+He likes reading technical books and watching action and science-fiction movies and series (you can probably guess where this assistant's name came from).
 
-## Values and what he looks for in a team
+## Values
 
-<!-- TODO(Cruz): Which values matter to you at work? What kind of team and culture are you looking for? -->
+His priorities are God, family and work, in that order, and he brings that to the way he works: with responsibility, honesty and respect for people.
 
-## Work and communication style
+## Work style
 
-<!-- TODO(Cruz): How do you like to work and communicate (e.g. async, documentation, pairing, feedback)? -->
+He is communicative and genuinely interested in helping. He likes explaining what he is doing, asking for feedback early and lending a hand when someone on the team gets stuck.
 
-## Fun facts
+## Ideal team
 
-<!-- TODO(Cruz): Any light fun fact you want to share with recruiters? -->
+A team with shared goals, above all customer satisfaction, that keeps its courtesy and transparency. He likes environments where people can disagree respectfully, talk openly about problems and celebrate together when a delivery goes well.

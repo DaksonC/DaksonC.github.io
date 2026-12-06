@@ -73,7 +73,7 @@ Restrições:
 | Pode entrar (arquivo `knowledge/pessoal.md`) | Fica de fora (nunca entra na base) |
 |---|---|
 | Hobbies e interesses | Nomes de familiares, filhos e cônjuge |
-| Valores e o que busca num time | Endereço, bairro ou cidade exata |
+| Valores e o que busca num time | Endereço e bairro (a cidade, Florianópolis, SC, é pública por decisão do Cruz em 06/12/2026) |
 | Estilo de trabalho e de comunicação | Rotina e horários pessoais |
 | Por que escolheu a área e como chegou nela | Escola de filhos ou locais frequentados |
 | Idiomas | Saúde |
@@ -198,7 +198,7 @@ Navegador (GitHub Pages) → Turnstile → Worker (rate limit, CORS, guardrails 
 **Negativas e riscos:**
 
 - Uma resposta errada sobre o próprio Cruz é grave: mitigado com base curada, fidelidade alta como portão de merge e recusa quando não há fonte.
-- Exposição pessoal: um visitante pode tentar extrair dados privados. Mitigado em três camadas: o que é privado nunca entra na base (e o CI bloqueia), o classificador de privacidade recusa antes do retrieval e os evals adversariais precisam passar em 100%. A cidade exata hoje aparece no site; vale decidir se troca por estado ou região, para ficar coerente com esta regra.
+- Exposição pessoal: um visitante pode tentar extrair dados privados. Mitigado em três camadas: o que é privado nunca entra na base (e o CI bloqueia), o classificador de privacidade recusa antes do retrieval e os evals adversariais precisam passar em 100%. Decidido em 06/12/2026: a cidade (Florianópolis, SC) fica pública, no site e na base; endereço e bairro continuam fora.
 - Abuso para gastar a cota: Turnstile, rate limit e limites por sessão; no pior caso o chat fica fora até o dia seguinte.
 - Free tiers mudam sem aviso: três provedores de LLM em cadeia e limites em configuração.
 - O assistente expõe o nível real de inglês e de skills: isso é intencional; honestidade vira ponto a favor.

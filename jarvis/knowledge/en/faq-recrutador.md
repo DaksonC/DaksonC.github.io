@@ -8,31 +8,29 @@ source_url: https://daksonc.github.io/#contact
 
 # Recruiter FAQ
 
-## Work model
+## Work model and relocation
 
-He is open to international and remote roles.
-
-<!-- TODO(Cruz): Do you accept hybrid or on-site roles? In which regions? Would you relocate to another city or country? -->
+He prefers remote work. He accepts hybrid with 1 day per week in the office and is willing to relocate to another country for the right opportunity.
 
 ## Contract type
 
-<!-- TODO(Cruz): Which contract types do you accept (CLT, PJ, international contractor)? -->
+He accepts Brazilian CLT employment or a contractor (PJ) arrangement.
 
-## Availability
+## Availability to start
 
-<!-- TODO(Cruz): When can you start (notice period, date)? You can answer "to be agreed" if you prefer. -->
+He can start 2 weeks after an accepted offer.
 
 ## Location and time zone
 
-He lives in Santa Catarina, in southern Brazil, on Brasília time (UTC−3).
+He lives in Florianópolis, SC, Brazil, on São Paulo time (UTC−3). He can offer about 4 hours of overlap with teams in other time zones.
 
-<!-- TODO(Cruz): Confirm the time zone and say how many hours of overlap you accept with teams in other time zones (e.g. Europe, US). -->
+## English
 
-## Languages
+Intermediate level, used technically every day. He reads documentation and writes in English without difficulty and is studying at Wise Up to gain conversational fluency. He has not led a meeting in English yet; it is the next step he is preparing for.
 
-Native Portuguese and intermediate (technical) English. He is taking an English course at Wise Up.
+## Compensation
 
-<!-- TODO(Cruz): Do you already lead meetings or interviews in English? -->
+He prefers to discuss compensation directly, by email at daksonc@gmail.com.
 
 ## Contact
 

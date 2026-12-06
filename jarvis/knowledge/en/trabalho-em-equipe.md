@@ -8,16 +8,25 @@ source_url: https://daksonc.github.io/#teamwork
 
 # Working in multidisciplinary teams
 
-## Product
+He turns product requirements into business rules and APIs, helps define the technical solution before coding, builds accessible and responsive interfaces with designers, takes part in architecture decisions and follows deploys.
 
-He turns product requirements into business rules and APIs, and helps shape the technical solution before coding starts.
+## Delivering RAG as a team for different clients (Dataside)
 
-## Design
+- **Situation:** the team had to deliver RAG chatbots to clients in very different fields (healthcare, energy and legal), each with its own documents, rules and restrictions.
+- **Task:** his part was the backend: APIs, integration with the clients' APIs and the RAG pipeline.
+- **Action:** the team aligned decisions together and reused what worked for one client in the next, adapting only what was specific to each domain.
+- **Result:** the chatbots were delivered to all three kinds of client, and what the team learned on one project shortened the path for the next.
 
-He builds accessible, responsive interfaces together with designers.
+## From support to the definitive fix (Saipos)
 
-## Engineering
+- **Situation:** on the support team, some production problems kept recurring and generating similar tickets.
+- **Task:** beyond closing the ticket, understand why it kept coming back.
+- **Action:** he investigated the cause with the team that owned the code and helped push the fix to the root cause, instead of handling it case by case.
+- **Result:** that kind of ticket stopped coming back, freeing the support team for other problems.
 
-He takes part in architecture decisions, follows deploys and spreads agile practices across the team.
+## Turning product requirements into business rules (Delivery Much)
 
-<!-- TODO(Cruz): The site ADR asks for 2 or 3 concrete stories with product, design, data or business. Describe each one: the context, what you did and the result. -->
+- **Situation:** product requests arrived with rules that left edge cases open.
+- **Task:** turn the requirement into a business rule that could be implemented in the order and customer APIs.
+- **Action:** before coding, he settled open questions with product, listing the edge cases and agreeing on the expected behavior.
+- **Result:** deliveries with less rework and clear rules for whoever maintains the code later.

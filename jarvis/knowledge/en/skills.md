@@ -8,32 +8,32 @@ source_url: https://daksonc.github.io/#skills
 
 # Tech stack
 
-## Backend
+## Backend languages
 
-Go, Python and Node.js.
+Node.js with TypeScript, Go and Python on the backend. PHP at Saipos, alongside Node.js and Go.
 
-## AI
+## Applied AI
 
-OpenAI, LangChain, RAG and agents. At Dataside, working as part of a team, he built RAG chatbots and LLM automations with OpenAI, LangChain, Node.js, Python and Azure.
+RAG, chatbots and LLM automations (OpenAI, LangChain) since 2023. At Dataside, he built RAG chatbots and LLM automations as part of a team, using OpenAI, LangChain, Node.js, Python and Azure. He also built J.A.R.V.I.S., the assistant on this site.
 
 ## Cloud
 
 AWS and Azure. He used AWS at Saipos and Delivery Much, and Azure at Dataside.
 
-## Data and infrastructure
+## Redis, RabbitMQ and Kubernetes
 
-Redis, Kafka, RabbitMQ, Docker and Kubernetes.
+He has used Redis, RabbitMQ and Kubernetes for more than 3 years at work as a backend developer. One Redis example: a cache with a 24-hour TTL for an endpoint that queried a data lake, at Delivery Much.
 
-<!-- TODO(Cruz): In which jobs did you use Redis, Kafka, RabbitMQ and Kubernetes, and at what level (production, study, side project)? The site lists them but does not say where they were used. -->
+## Kafka
+
+He studied Kafka in a course of his graduate program in Software Engineering (USP/ESALQ). He has not used Kafka in production yet, but he knows the concepts of event streaming and, in practice, has worked with messaging through RabbitMQ.
+
+<!-- Kafka: kept on the résumé and the site, identified as graduate-program study (Cruz's decision on 2026-12-06). -->
+
+## Docker
+
+He uses Docker and included it in the quicknode-cli templates (Docker with PostgreSQL).
 
 ## Frontend
 
 React, Next.js and Angular. He started his career as a Frontend Developer at Dataside.
-
-## Other technologies mentioned in his experience
-
-PHP, used at Saipos together with Node.js, Go and AWS.
-
-## Proficiency level
-
-<!-- TODO(Cruz): How do you rate your level in each technology (e.g. Go advanced, Python intermediate) and for how many years have you used each one? Without this, the assistant will not state levels or years of experience. -->
