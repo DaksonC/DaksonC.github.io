@@ -1,0 +1,635 @@
+/*
+ * J.A.R.V.I.S. chat (ADR-001, phase 2): progressive enhancement only.
+ * Without JS, or with the API down, the page is exactly the same; the chat just does not appear or says it is
+ * unavailable. Rules: no third-party code until the visitor opens the chat (then only Cloudflare Turnstile),
+ * no innerHTML, no eval. Model and visitor text only ever become text nodes; citation links are built here from
+ * the `meta` event, never from model output.
+ */
+(() => {
+  'use strict';
+
+  /* ---------- Configuration: the one place to edit after deploying the Worker (see jarvis/SETUP.md) ---------- */
+
+  const CONFIG = {
+    // The Worker URL. Must also be in connect-src of the CSP in index.html and pt/index.html.
+    apiUrl: 'https://jarvis.daksonc.workers.dev',
+    // Turnstile site key (public). While it is a placeholder, the chat stays hidden in production.
+    turnstileSiteKey: 'REPLACE_WITH_TURNSTILE_SITE_KEY',
+    contactEmail: 'daksonc@gmail.com',
+    // Same limits as the Worker (MAX_HISTORY_MESSAGES, MAX_MESSAGE_CHARS in wrangler.toml).
+    maxHistoryMessages: 6,
+    maxMessageChars: 1000,
+  };
+
+  // Local development (http://localhost or 127.0.0.1): `wrangler dev --env local` and Cloudflare's dummy
+  // invisible site key, which always passes. A <meta name="jarvis-dev-api"> (set by jarvis/scripts/serve-site.ts)
+  // can point to another port. Never used on the real site.
+  const isLocal = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+  if (isLocal) {
+    const devApi = document.querySelector('meta[name="jarvis-dev-api"]');
+    CONFIG.apiUrl = devApi ? devApi.getAttribute('content') : 'http://localhost:8787';
+    CONFIG.turnstileSiteKey = '1x00000000000000000000BB';
+  }
+  if (!window.fetch || !window.ReadableStream || !window.TextDecoder || /^REPLACE/.test(CONFIG.turnstileSiteKey)) return;
+
+  const SITE_ORIGIN = 'https://daksonc.github.io';
+  const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  const root = document.documentElement;
+  const lang = root.lang.startsWith('pt') ? 'pt' : 'en';
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const T = {
+    en: {
+      launcher: 'Ask J.A.R.V.I.S.',
+      title: 'J.A.R.V.I.S.',
+      subtitle: "AI assistant about Cruz's career. Answers come only from this site, with sources.",
+      privacy: "Don't type personal data. Messages are used only to answer you.",
+      close: 'Close',
+      closeLabel: 'Close the assistant',
+      input: 'Your question',
+      placeholder: 'Ask about his experience, skills, projects…',
+      send: 'Send',
+      suggestions: 'Suggested questions',
+      suggested: [
+        'What is his experience with LLMs in production?',
+        'Where does he work now, and with what stack?',
+        'What kind of team is he looking for?',
+      ],
+      you: 'You',
+      bot: 'J.A.R.V.I.S.',
+      checking: 'Connecting…',
+      verifying: 'Checking that you are human…',
+      waiting: 'Searching the documentation…',
+      typing: 'J.A.R.V.I.S. is typing…',
+      done: 'Answer ready.',
+      sources: 'Sources:',
+      source: (n, title) => `Source ${n}: ${title}`,
+      rewritten: (q) => `Understood as: “${q}”`,
+      useful: 'Useful answer',
+      notUseful: 'Not a useful answer',
+      thanks: 'Thanks for the feedback.',
+      feedbackFailed: 'Could not save the feedback.',
+      incomplete: 'The answer was cut off and is incomplete.',
+      retry: 'Try again',
+      unavailable: 'The assistant is unavailable right now.',
+      busy: 'Something went wrong with this answer.',
+      rateLimited: (s) => `Too many questions in a short time. Try again in ${formatWait(s)}.`,
+      verifyFailed: 'The human check failed. Try again.',
+      contact: 'You can write to Cruz directly: ',
+      counter: (n, max) => `${n}/${max}`,
+      showing: (label) => `Showing: ${label}`,
+    },
+    pt: {
+      launcher: 'Pergunte ao J.A.R.V.I.S.',
+      title: 'J.A.R.V.I.S.',
+      subtitle: 'Assistente de IA sobre a carreira do Cruz. Responde só com o que está neste site, com fontes.',
+      privacy: 'Não digite dados pessoais. As mensagens servem só para responder você.',
+      close: 'Fechar',
+      closeLabel: 'Fechar o assistente',
+      input: 'Sua pergunta',
+      placeholder: 'Pergunte sobre experiência, skills, projetos…',
+      send: 'Enviar',
+      suggestions: 'Sugestões de perguntas',
+      suggested: [
+        'Qual a experiência dele com LLMs em produção?',
+        'Onde ele trabalha hoje e com qual stack?',
+        'Que tipo de time ele procura?',
+      ],
+      you: 'Você',
+      bot: 'J.A.R.V.I.S.',
+      checking: 'Conectando…',
+      verifying: 'Verificando que você é humano…',
+      waiting: 'Consultando a documentação…',
+      typing: 'J.A.R.V.I.S. está digitando…',
+      done: 'Resposta pronta.',
+      sources: 'Fontes:',
+      source: (n, title) => `Fonte ${n}: ${title}`,
+      rewritten: (q) => `Entendi como: “${q}”`,
+      useful: 'Resposta útil',
+      notUseful: 'Resposta não útil',
+      thanks: 'Obrigado pelo retorno.',
+      feedbackFailed: 'Não foi possível registrar o retorno.',
+      incomplete: 'A resposta foi interrompida e está incompleta.',
+      retry: 'Tentar de novo',
+      unavailable: 'O assistente está indisponível agora.',
+      busy: 'Algo deu errado com esta resposta.',
+      rateLimited: (s) => `Muitas perguntas em pouco tempo. Tente de novo em ${formatWait(s)}.`,
+      verifyFailed: 'A verificação anti-robô falhou. Tente de novo.',
+      contact: 'Você pode escrever direto para o Cruz: ',
+      counter: (n, max) => `${n}/${max}`,
+      showing: (label) => `Mostrando: ${label}`,
+    },
+  }[lang];
+
+  function formatWait(seconds) {
+    const s = Math.max(1, Math.round(seconds));
+    return s < 60 ? `${s} s` : `${Math.ceil(s / 60)} min`;
+  }
+
+  /* ---------- Small DOM helper: elements and text nodes only ---------- */
+
+  function el(tag, props = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') node.className = v;
+      else if (k === 'text') node.textContent = v;
+      else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v === true ? '' : String(v));
+    }
+    for (const c of [].concat(children)) if (c !== null && c !== undefined) node.append(c);
+    return node;
+  }
+
+  /* ---------- State (memory only: the conversation is never persisted) ---------- */
+
+  const state = {
+    open: false,
+    health: 'unknown', // unknown | ok | down
+    busy: false,
+    session: null, // X-Jarvis-Session token from the Worker
+    history: [], // [{ role, content }], oldest first, at most maxHistoryMessages
+  };
+
+  /* ---------- UI ---------- */
+
+  const ids = { panel: 'jarvis-panel', title: 'jarvis-title', input: 'jarvis-input', hint: 'jarvis-hint', counter: 'jarvis-counter' };
+
+  const launcher = el('button', {
+    type: 'button',
+    class: 'jarvis-launcher',
+    'aria-expanded': 'false',
+    'aria-controls': ids.panel,
+    onclick: () => (state.open ? close() : open()),
+  }, [el('span', { 'aria-hidden': 'true', text: '> ' }), T.launcher]);
+
+  const log = el('div', { class: 'jarvis-log', role: 'log', 'aria-live': 'polite', 'aria-relevant': 'additions text', 'aria-label': T.title });
+  const status = el('p', { class: 'jarvis-status', role: 'status' });
+  const suggestionList = el('ul', { class: 'jarvis-suggestions', role: 'list', 'aria-label': T.suggestions },
+    T.suggested.map((q) => el('li', {}, el('button', { type: 'button', onclick: () => ask(q) }, q))));
+  const input = el('textarea', {
+    id: ids.input,
+    rows: 2,
+    maxlength: CONFIG.maxMessageChars,
+    placeholder: T.placeholder,
+    autocomplete: 'off',
+    'aria-describedby': `${ids.hint} ${ids.counter}`,
+  });
+  const counter = el('span', { id: ids.counter, class: 'jarvis-counter', 'aria-live': 'off', text: T.counter(0, CONFIG.maxMessageChars) });
+  const sendButton = el('button', { type: 'submit', class: 'jarvis-send' }, `[${T.send}]`);
+  const form = el('form', { class: 'jarvis-form', onsubmit: onSubmit }, [
+    el('label', { for: ids.input, class: 'sr-only', text: T.input }),
+    input,
+    el('div', { class: 'jarvis-form-row' }, [counter, sendButton]),
+  ]);
+  const turnstileBox = el('div', { class: 'jarvis-turnstile' });
+
+  const panel = el('section', {
+    id: ids.panel,
+    class: 'jarvis-panel',
+    role: 'dialog',
+    'aria-modal': 'false',
+    'aria-labelledby': ids.title,
+    hidden: true,
+  }, [
+    el('header', { class: 'jarvis-head' }, [
+      el('h2', { id: ids.title, class: 'jarvis-title' }, [el('span', { class: 'prompt', 'aria-hidden': 'true', text: 'C:\\> ' }), T.title]),
+      el('button', { type: 'button', class: 'jarvis-close', 'aria-label': T.closeLabel, onclick: () => close() }, `[${T.close}]`),
+    ]),
+    el('p', { class: 'jarvis-sub', id: ids.hint, text: `${T.subtitle} ${T.privacy}` }),
+    log,
+    suggestionList,
+    status,
+    form,
+    turnstileBox,
+  ]);
+
+  input.addEventListener('input', () => {
+    counter.textContent = T.counter(input.value.length, CONFIG.maxMessageChars);
+  });
+  input.addEventListener('keydown', (event) => {
+    // Enter sends, Shift+Enter breaks the line.
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      form.requestSubmit ? form.requestSubmit() : onSubmit(event);
+    }
+  });
+  panel.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      close();
+    }
+  });
+
+  document.body.append(launcher, panel); // launcher first: Tab from it goes into the open panel
+  root.classList.add('has-jarvis');
+
+  function open() {
+    state.open = true;
+    panel.hidden = false;
+    launcher.setAttribute('aria-expanded', 'true');
+    input.focus();
+    loadTurnstile().catch(() => {}); // only now, never on page load
+    if (state.health !== 'ok') checkHealth();
+  }
+
+  function close() {
+    state.open = false;
+    panel.hidden = true;
+    launcher.setAttribute('aria-expanded', 'false');
+    launcher.focus();
+  }
+
+  function setStatus(text) {
+    status.textContent = text || '';
+  }
+
+  function setBusy(busy) {
+    state.busy = busy;
+    sendButton.disabled = busy || state.health === 'down';
+    log.setAttribute('aria-busy', String(busy)); // screen readers read the answer once it is complete
+    for (const b of suggestionList.querySelectorAll('button')) b.disabled = busy || state.health === 'down';
+  }
+
+  function scrollLog() {
+    log.scrollTop = log.scrollHeight;
+  }
+
+  /** Error line with the contact e-mail, always (ADR §4: any failure offers the contact). */
+  function contactLine() {
+    return el('span', { class: 'jarvis-contact' }, [
+      T.contact,
+      el('a', { href: `mailto:${CONFIG.contactEmail}`, text: CONFIG.contactEmail }),
+    ]);
+  }
+
+  function errorBlock(message, retry) {
+    const block = el('div', { class: 'jarvis-msg jarvis-msg--error' }, [
+      el('p', { text: message }),
+      el('p', {}, contactLine()),
+    ]);
+    if (retry) {
+      block.append(el('p', {}, el('button', {
+        type: 'button',
+        class: 'jarvis-retry',
+        onclick: (event) => {
+          event.currentTarget.disabled = true;
+          retry();
+        },
+      }, `[${T.retry}]`)));
+    }
+    log.append(block);
+    scrollLog();
+    return block;
+  }
+
+  /* ---------- Health check on open: decides between the chat and "unavailable" ---------- */
+
+  let unavailableBlock = null;
+
+  async function checkHealth() {
+    setStatus(T.checking);
+    try {
+      const res = await fetch(`${CONFIG.apiUrl}/health`, { signal: timeoutSignal(5000) });
+      state.health = res.ok ? 'ok' : 'down';
+    } catch {
+      state.health = 'down';
+    }
+    setStatus('');
+    if (state.health === 'ok') {
+      if (unavailableBlock) unavailableBlock.remove();
+      unavailableBlock = null;
+    } else if (!unavailableBlock) {
+      unavailableBlock = errorBlock(T.unavailable, () => {
+        unavailableBlock.remove();
+        unavailableBlock = null;
+        checkHealth();
+      });
+    }
+    setBusy(state.busy);
+  }
+
+  function timeoutSignal(ms) {
+    if (window.AbortSignal && AbortSignal.timeout) return AbortSignal.timeout(ms);
+    const c = new AbortController();
+    window.setTimeout(() => c.abort(), ms);
+    return c.signal;
+  }
+
+  /* ---------- Turnstile: loaded on first open, run before the first message of a session ---------- */
+
+  let turnstilePromise = null;
+  let widgetId = null;
+  let pendingToken = null;
+
+  function loadTurnstile() {
+    if (turnstilePromise) return turnstilePromise;
+    turnstilePromise = new Promise((resolve, reject) => {
+      const script = el('script', { src: TURNSTILE_SRC, async: true });
+      script.addEventListener('load', () => (window.turnstile ? resolve(window.turnstile) : reject(new Error('turnstile missing'))));
+      script.addEventListener('error', () => {
+        turnstilePromise = null; // allow a retry on the next open
+        reject(new Error('turnstile blocked'));
+      });
+      document.head.append(script);
+    });
+    return turnstilePromise;
+  }
+
+  /** Resolves with a fresh, single-use Turnstile token. Invisible/managed: only asks for interaction if needed. */
+  async function turnstileToken() {
+    const ts = await loadTurnstile();
+    return new Promise((resolve, reject) => {
+      const timer = window.setTimeout(() => reject(new Error('turnstile timeout')), 30000);
+      pendingToken = {
+        resolve: (t) => { window.clearTimeout(timer); resolve(t); },
+        reject: (e) => { window.clearTimeout(timer); reject(e); },
+      };
+      if (widgetId === null) {
+        widgetId = ts.render(turnstileBox, {
+          sitekey: CONFIG.turnstileSiteKey,
+          execution: 'execute',
+          appearance: 'interaction-only',
+          language: lang === 'pt' ? 'pt-br' : 'en',
+          theme: root.dataset.theme === 'light' ? 'light' : 'dark',
+          callback: (token) => pendingToken && pendingToken.resolve(token),
+          'error-callback': () => {
+            if (pendingToken) pendingToken.reject(new Error('turnstile error'));
+            return true; // handled here
+          },
+          'expired-callback': () => ts.reset(widgetId),
+        });
+      } else {
+        ts.reset(widgetId); // tokens are single use
+      }
+      ts.execute(turnstileBox);
+    });
+  }
+
+  /* ---------- Sending a question ---------- */
+
+  function onSubmit(event) {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text || state.busy) return;
+    input.value = '';
+    counter.textContent = T.counter(0, CONFIG.maxMessageChars);
+    ask(text);
+  }
+
+  function ask(question) {
+    if (state.busy || state.health === 'down') return;
+    suggestionList.hidden = true;
+    log.append(el('div', { class: 'jarvis-msg jarvis-msg--user' }, [
+      el('p', {}, [el('span', { class: 'jarvis-who', text: `${T.you}: ` }), question]),
+    ]));
+    scrollLog();
+    send(question, state.history.slice());
+  }
+
+  /** One request. `history` is the snapshot to send, so a retry sends exactly the same conversation. */
+  async function send(question, history, attempt = 0) {
+    setBusy(true);
+    const msg = el('div', { class: 'jarvis-msg jarvis-msg--bot' });
+    const who = el('span', { class: 'jarvis-who', text: `${T.bot}: ` });
+    const body = el('span', { class: 'jarvis-text' });
+    const cursor = el('span', { class: 'cursor jarvis-cursor', 'aria-hidden': 'true', text: '_' });
+    const para = el('p', {}, [who, body, cursor]);
+    msg.append(para);
+
+    let response;
+    try {
+      let turnstile;
+      if (!state.session) {
+        setStatus(T.verifying);
+        turnstile = await turnstileToken();
+      }
+      setStatus(T.waiting);
+      response = await fetch(`${CONFIG.apiUrl}/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(state.session ? { 'X-Jarvis-Session': state.session } : {}),
+        },
+        body: JSON.stringify({ message: question, history, lang, ...(turnstile ? { turnstileToken: turnstile } : {}) }),
+      });
+    } catch {
+      return fail(T.unavailable, () => send(question, history));
+    }
+
+    const issued = response.headers.get('X-Jarvis-Session');
+    if (issued) state.session = issued;
+
+    if (!response.ok) {
+      const info = await response.json().catch(() => ({}));
+      if (response.status === 403 && (info.error === 'verification_required' || info.error === 'verification_failed') && attempt === 0) {
+        state.session = null; // expired or rejected: one new challenge, then give up
+        setBusy(false);
+        return send(question, history, 1);
+      }
+      if (response.status === 429) {
+        const wait = Number(response.headers.get('Retry-After')) || 60;
+        return fail(T.rateLimited(wait), null);
+      }
+      if (response.status === 403) return fail(T.verifyFailed, () => send(question, history));
+      return fail(response.status >= 500 ? T.unavailable : T.busy, () => send(question, history));
+    }
+
+    log.append(msg);
+    scrollLog();
+    let answer = '';
+    let meta = null;
+    let streamError = null;
+    try {
+      for await (const { event, data } of readSse(response.body)) {
+        if (event === 'token' && typeof data.text === 'string') {
+          if (!answer) setStatus(T.typing);
+          answer += data.text;
+          body.textContent = answer;
+          scrollLog();
+        } else if (event === 'meta') {
+          meta = data;
+        } else if (event === 'error') {
+          streamError = data;
+        }
+      }
+    } catch {
+      streamError = { error: 'network', partial: answer.length > 0 };
+    }
+    cursor.remove();
+
+    if (meta) renderAnswer(msg, body, answer, meta);
+    if (streamError) {
+      if (streamError.partial || answer) {
+        msg.classList.add('jarvis-msg--partial');
+        msg.append(el('p', { class: 'jarvis-warn', text: T.incomplete }));
+        setStatus('');
+        errorBlock(T.busy, () => send(question, history));
+        setBusy(false);
+        return;
+      }
+      msg.remove();
+      return fail(T.busy, () => send(question, history));
+    }
+    if (!meta) {
+      msg.remove();
+      return fail(T.busy, () => send(question, history));
+    }
+
+    remember(question, answer);
+    setStatus(T.done);
+    setBusy(false);
+  }
+
+  function fail(message, retry) {
+    setStatus('');
+    errorBlock(message, retry);
+    setBusy(false);
+  }
+
+  /** Keeps the last maxHistoryMessages turns, each within the Worker's message limit. */
+  function remember(question, answer) {
+    const cut = (s) => (s.length > CONFIG.maxMessageChars ? s.slice(0, CONFIG.maxMessageChars) : s);
+    state.history.push({ role: 'user', content: cut(question) }, { role: 'assistant', content: cut(answer) });
+    while (state.history.length > CONFIG.maxHistoryMessages) state.history.shift();
+    if (state.history[0] && state.history[0].role === 'assistant') state.history.shift();
+  }
+
+  /* ---------- SSE over fetch (EventSource cannot POST) ---------- */
+
+  async function* readSse(stream) {
+    const reader = stream.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    const parse = (block) => {
+      let event = 'message';
+      const data = [];
+      for (const line of block.split(/\r?\n/)) {
+        if (line.startsWith('event:')) event = line.slice(6).trim();
+        else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
+      }
+      if (!data.length) return null;
+      try {
+        return { event, data: JSON.parse(data.join('\n')) };
+      } catch {
+        return null;
+      }
+    };
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let match;
+        while ((match = /\r?\n\r?\n/.exec(buffer))) {
+          const ev = parse(buffer.slice(0, match.index));
+          buffer = buffer.slice(match.index + match[0].length);
+          if (ev) yield ev;
+        }
+      }
+      buffer += decoder.decode();
+      const last = buffer.trim() && parse(buffer);
+      if (last) yield last;
+    } finally {
+      reader.releaseLock();
+    }
+  }
+
+  /* ---------- Final rendering: citations as links built from meta, feedback ---------- */
+
+  /** Only links to this site; anything else stays plain text. */
+  function safeUrl(raw) {
+    try {
+      const url = new URL(raw);
+      if (url.origin === SITE_ORIGIN) return url;
+    } catch { /* ignore */ }
+    return null;
+  }
+
+  /** Pages of the site: EN at /, PT at /pt/. */
+  const pagePath = (pathname) => (/^\/pt(\/|$)/.test(pathname) ? '/pt/' : '/');
+
+  function renderAnswer(msg, body, answer, meta) {
+    const byN = new Map();
+    for (const c of meta.citations || []) {
+      const url = safeUrl(c.source_url);
+      if (url && Number.isInteger(c.n)) byN.set(c.n, { ...c, url });
+    }
+
+    // Rebuild the text with [n] as links; anything that is not a known citation stays text.
+    const parts = [];
+    let last = 0;
+    for (const m of answer.matchAll(/\[(\d{1,2})\]/g)) {
+      const c = byN.get(Number(m[1]));
+      if (!c) continue;
+      parts.push(answer.slice(last, m.index));
+      parts.push(citationLink(c, `[${c.n}]`));
+      last = m.index + m[0].length;
+    }
+    parts.push(answer.slice(last));
+    body.replaceChildren(...parts);
+
+    if (meta.rewrite && meta.rewrite.source === 'llm' && typeof meta.rewrite.question === 'string') {
+      msg.prepend(el('p', { class: 'jarvis-rewrite', text: T.rewritten(meta.rewrite.question) }));
+    }
+    if (byN.size) {
+      msg.append(el('p', { class: 'jarvis-sources' }, [
+        el('span', { class: 'jarvis-who', text: `${T.sources} ` }),
+        ...[...byN.values()].flatMap((c, i) => [i ? ' ' : '', citationLink(c, `[${c.n}] ${c.title}`)]),
+      ]));
+    }
+    if (typeof meta.request_id === 'string') msg.append(feedbackRow(meta.request_id));
+  }
+
+  function citationLink(c, label) {
+    return el('a', {
+      href: c.url.href,
+      class: 'jarvis-cite',
+      'aria-label': T.source(c.n, c.title),
+      onclick: (event) => jumpTo(event, c),
+    }, label);
+  }
+
+  /** Same-page anchor: scroll to the section and highlight it for a moment instead of reloading. */
+  function jumpTo(event, c) {
+    const id = decodeURIComponent(c.url.hash.slice(1));
+    const target = id && document.getElementById(id);
+    const samePage = isLocal || pagePath(c.url.pathname) === pagePath(window.location.pathname);
+    if (!target || !samePage) return; // normal navigation (e.g. the other language)
+    event.preventDefault();
+    const box = target.closest('article, section') || target;
+    box.scrollIntoView({ behavior: reducedMotion.matches || !root.classList.contains('motion') ? 'auto' : 'smooth', block: 'start' });
+    box.classList.remove('jarvis-highlight');
+    void box.offsetWidth; // restart the animation
+    box.classList.add('jarvis-highlight');
+    window.setTimeout(() => box.classList.remove('jarvis-highlight'), 2600);
+    window.history.replaceState(null, '', `#${id}`);
+    setStatus(T.showing(c.title));
+    if (window.matchMedia('(max-width: 40rem)').matches) close(); // the panel covers the page on phones
+  }
+
+  function feedbackRow(requestId) {
+    const note = el('span', { class: 'jarvis-feedback-note', role: 'status' });
+    const vote = async (rating, button, other) => {
+      button.setAttribute('aria-pressed', 'true');
+      other.setAttribute('aria-pressed', 'false');
+      try {
+        const res = await fetch(`${CONFIG.apiUrl}/feedback`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(state.session ? { 'X-Jarvis-Session': state.session } : {}) },
+          body: JSON.stringify({ request_id: requestId, rating }),
+        });
+        note.textContent = res.ok ? T.thanks : T.feedbackFailed;
+      } catch {
+        note.textContent = T.feedbackFailed;
+      }
+    };
+    const up = el('button', { type: 'button', class: 'jarvis-vote', 'aria-label': T.useful, 'aria-pressed': 'false' }, '👍');
+    const down = el('button', { type: 'button', class: 'jarvis-vote', 'aria-label': T.notUseful, 'aria-pressed': 'false' }, '👎');
+    up.addEventListener('click', () => vote('up', up, down));
+    down.addEventListener('click', () => vote('down', down, up));
+    return el('p', { class: 'jarvis-feedback' }, [up, ' ', down, ' ', note]);
+  }
+
+  setBusy(false);
+})();
