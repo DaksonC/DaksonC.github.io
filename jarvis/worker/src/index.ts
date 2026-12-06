@@ -2,7 +2,7 @@ import { sha256Hex } from '../../shared/hash.js';
 import { runChat, type ChatDeps } from './chat.js';
 import { loadConfig, type Config } from './config.js';
 import type { Env } from './env.js';
-import { allowAllVerifier, type HumanVerifier } from './guard.js';
+import { checkHuman, isTurnstileTestSecret, TurnstileVerifier, type HumanCheck } from './guard.js';
 import { corsHeaders, isAllowedOrigin, json, sseEvent, sseHeaders } from './http.js';
 import { buildProviders } from './llm/registry.js';
 import { D1RateLimiter } from './ratelimit.js';
@@ -11,9 +11,6 @@ import { HybridRetriever } from './retrieval/hybrid.js';
 import { getKbMeta } from './retrieval/store.js';
 import { MemoryIndex, VectorizeIndex, type VectorIndex } from './retrieval/vector.js';
 import { chatRequestSchema } from './schemas.js';
-
-/** Phase 2 replaces this with a Turnstile verifier. */
-const verifier: HumanVerifier = allowAllVerifier;
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -69,9 +66,10 @@ async function chat(
   env: Env,
   ctx: ExecutionContext,
   config: Config,
-  cors: Record<string, string>,
+  corsIn: Record<string, string>,
 ): Promise<Response> {
   const startedAt = Date.now();
+  let cors = corsIn;
   if (!(request.headers.get('Content-Type') ?? '').toLowerCase().startsWith('application/json')) {
     return json({ error: 'unsupported_media_type' }, 415, cors);
   }
@@ -93,11 +91,20 @@ async function chat(
   }
 
   const ip = request.headers.get('CF-Connecting-IP') ?? '127.0.0.1';
-  const human = await verifier.verify({ token: parsed.data.turnstileToken, ip });
-  if (!human.ok) return json({ error: 'verification_failed' }, 403, cors);
+  const isEval = await sameSecret(request.headers.get('X-Eval-Token'), config.EVAL_TOKEN);
+  const human = await verifyHuman(config, {
+    isEval,
+    sessionToken: request.headers.get('X-Jarvis-Session'),
+    turnstileToken: parsed.data.turnstileToken,
+    ip,
+  });
+  if (!human.ok) {
+    console.warn(JSON.stringify({ level: 'warn', msg: 'verification', error: human.error, reason: human.reason }));
+    return json({ error: human.error }, human.status, cors);
+  }
+  if (human.issuedToken) cors = { ...cors, 'X-Jarvis-Session': human.issuedToken };
 
   const limiter = new D1RateLimiter(env.DB, config.RATE_LIMIT_MAX, config.RATE_LIMIT_WINDOW_SECONDS, config.IP_HASH_SALT ?? '');
-  const isEval = await sameSecret(request.headers.get('X-Eval-Token'), config.EVAL_TOKEN);
   const rate = isEval ? { allowed: true, remaining: config.RATE_LIMIT_MAX, retryAfter: 0 } : await limiter.check(ip);
   if (Math.random() < 0.02) ctx.waitUntil(limiter.cleanup().catch(() => {}));
   if (!rate.allowed) {
@@ -147,6 +154,28 @@ async function chat(
   ctx.waitUntil(pipeline);
 
   return new Response(readable, { status: 200, headers: sseHeaders({ ...cors, 'X-Request-Id': requestId }) });
+}
+
+/**
+ * Turnstile + session token (ADR §3.6). Production refuses Cloudflare's dummy secrets, so a copy of the local
+ * config can never switch the protection off by accident.
+ */
+export async function verifyHuman(
+  config: Config,
+  input: Parameters<typeof checkHuman>[0],
+  fetchImpl: typeof fetch = fetch,
+): Promise<HumanCheck> {
+  if (config.HUMAN_VERIFICATION === 'off') return checkHuman(input, { verifier: null, sessionSecret: null, sessionTtlSeconds: 0 });
+  const secret = config.TURNSTILE_SECRET;
+  const usable = secret && !(config.JARVIS_ENV === 'production' && isTurnstileTestSecret(secret));
+  if (!usable && !input.isEval) {
+    return { ok: false, status: 503, error: 'verification_unavailable', reason: secret ? 'test secret in production' : 'TURNSTILE_SECRET not set' };
+  }
+  return checkHuman(input, {
+    verifier: new TurnstileVerifier(secret ?? '', config.TURNSTILE_TIMEOUT_MS, fetchImpl),
+    sessionSecret: config.SESSION_SECRET ?? null,
+    sessionTtlSeconds: config.SESSION_TTL_SECONDS,
+  });
 }
 
 /** Compares a presented secret with the configured one through their hashes (no early exit on the first byte). */

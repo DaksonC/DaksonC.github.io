@@ -39,6 +39,12 @@ MAX_HISTORY_MESSAGES = "6"
 RATE_LIMIT_MAX = "20"
 RATE_LIMIT_WINDOW_SECONDS = "600"
 
+# Bot protection (ADR §3.6): Turnstile on the first message, then a signed session token (HMAC, 30 min).
+# Secrets: TURNSTILE_SECRET and SESSION_SECRET (wrangler secret put). Without them /chat answers 503.
+HUMAN_VERIFICATION = "turnstile"
+SESSION_TTL_SECONDS = "1800"
+TURNSTILE_TIMEOUT_MS = "3000"
+
 # Retrieval (ADR §3.4)
 EMBEDDINGS_BACKEND = "workers-ai"     # workers-ai | mock
 EMBEDDING_MODEL = "@cf/baai/bge-m3"
@@ -99,6 +105,14 @@ MAX_MESSAGE_CHARS = "1000"
 MAX_HISTORY_MESSAGES = "6"
 RATE_LIMIT_MAX = "1000"
 RATE_LIMIT_WINDOW_SECONDS = "600"
+# Local: Turnstile on, with Cloudflare's public dummy keys (site key 1x00000000000000000000BB in the site,
+# secret 1x0000000000000000000000000000000AA here). They always pass and production rejects them.
+# SESSION_SECRET below is a fixed, non-secret value for local runs only; production uses `wrangler secret put`.
+HUMAN_VERIFICATION = "turnstile"
+SESSION_TTL_SECONDS = "1800"
+TURNSTILE_TIMEOUT_MS = "3000"
+TURNSTILE_SECRET = "1x0000000000000000000000000000000AA"
+SESSION_SECRET = "local-only-session-secret-not-used-in-production"
 EMBEDDINGS_BACKEND = "mock"
 EMBEDDING_MODEL = "mock-hash-1024"
 VECTOR_BACKEND = "memory"

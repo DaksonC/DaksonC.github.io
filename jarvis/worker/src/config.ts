@@ -49,6 +49,11 @@ export const ConfigSchema = z.object({
   RATE_LIMIT_MAX: posInt,
   RATE_LIMIT_WINDOW_SECONDS: posInt,
 
+  // Bot protection (ADR §3.6). "turnstile": first message needs a Turnstile token, then a signed session token.
+  HUMAN_VERIFICATION: z.enum(['turnstile', 'off']),
+  SESSION_TTL_SECONDS: posInt,
+  TURNSTILE_TIMEOUT_MS: posInt,
+
   EMBEDDINGS_BACKEND: z.enum(['workers-ai', 'mock']),
   EMBEDDING_MODEL: z.string().min(1),
   VECTOR_BACKEND: z.enum(['vectorize', 'memory']),
@@ -85,6 +90,10 @@ export const ConfigSchema = z.object({
   IP_HASH_SALT: secret(z.string()),
   /** Lets the eval runner skip the per-IP rate limit (header X-Eval-Token). Unset = no bypass. */
   EVAL_TOKEN: secret(z.string().min(16, 'EVAL_TOKEN must have at least 16 characters')),
+  /** Turnstile secret key. Locally, Cloudflare's public dummy key that always passes. */
+  TURNSTILE_SECRET: secret(z.string()),
+  /** HMAC key of the session token. */
+  SESSION_SECRET: secret(z.string().min(32, 'SESSION_SECRET must have at least 32 characters')),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

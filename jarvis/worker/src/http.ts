@@ -11,7 +11,9 @@ export function corsHeaders(origin: string): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Jarvis-Session',
+    // fetch() only exposes these to the site when listed here.
+    'Access-Control-Expose-Headers': 'X-Jarvis-Session, X-Request-Id, Retry-After',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
