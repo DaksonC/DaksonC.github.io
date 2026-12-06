@@ -27,14 +27,14 @@ export class MockProvider implements LlmProvider {
 
   private answer(prompt: string): string {
     const question = /<question>([\s\S]*?)<\/question>/.exec(prompt)?.[1]?.trim() ?? '';
-    const docs = [...prompt.matchAll(/<document n="(\d+)"[^>]*>([\s\S]*?)<\/document>/g)].map((m) => ({
-      n: Number(m[1]),
-      // first line is the heading path; the facts follow
-      body: m[2]!.trim().split('\n').slice(1).join(' ').replace(/\s+/g, ' ').trim(),
-    }));
+    const docs = [...prompt.matchAll(/<document n="(\d+)"[^>]*>([\s\S]*?)<\/document>/g)].map((m) => {
+      const [heading = '', ...rest] = m[2]!.trim().split('\n');
+      // The heading path counts for matching (the real model sees it too); the answer quotes only the facts.
+      return { n: Number(m[1]), heading, body: rest.join(' ').replace(/\s+/g, ' ').trim() };
+    });
     let best: { n: number; body: string; score: number } | null = null;
     for (const d of docs) {
-      const score = termOverlap(question, d.body);
+      const score = termOverlap(question, `${d.heading} ${d.body}`);
       if (!best || score > best.score) best = { ...d, score };
     }
     if (!best || best.score < this.minOverlap || !best.body) return NOT_DOCUMENTED_TOKEN;

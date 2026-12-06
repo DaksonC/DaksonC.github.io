@@ -14,6 +14,8 @@ const csv = z
       .filter(Boolean),
   );
 const providers = csv.pipe(z.array(ProviderName));
+/** Optional secret: an empty value (e.g. `KEY=` in .dev.vars) counts as unset. */
+const secret = (schema: z.ZodString) => z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
 const posInt = z.coerce.number().int().positive();
 const bool = z.enum(['true', 'false']).transform((v) => v === 'true');
 const jsonObject = z
@@ -78,9 +80,11 @@ export const ConfigSchema = z.object({
   TOTAL_TIMEOUT_MS: posInt,
 
   // Secrets (wrangler secret put / .dev.vars). Optional: a provider without its key is skipped.
-  GROQ_API_KEY: z.string().optional(),
-  GEMINI_API_KEY: z.string().optional(),
-  IP_HASH_SALT: z.string().optional(),
+  GROQ_API_KEY: secret(z.string()),
+  GEMINI_API_KEY: secret(z.string()),
+  IP_HASH_SALT: secret(z.string()),
+  /** Lets the eval runner skip the per-IP rate limit (header X-Eval-Token). Unset = no bypass. */
+  EVAL_TOKEN: secret(z.string().min(16, 'EVAL_TOKEN must have at least 16 characters')),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

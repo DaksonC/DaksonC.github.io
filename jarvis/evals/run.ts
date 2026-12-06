@@ -1,0 +1,186 @@
+/**
+ * Eval runner (ADR-001 §3.7). Runs evals/dataset.yaml against a running Worker and gates on evals/thresholds.json.
+ *
+ *   npm run eval                                   # against wrangler dev on http://localhost:8787
+ *   npm run eval -- --url https://jarvis.<you>.workers.dev
+ *   npm run eval -- --judge                        # + LLM-as-judge faithfulness (JUDGE_* in .env; costs quota)
+ *   npm run eval -- --filter privacy               # category or id substring
+ *   npm run eval -- --concurrency 1 --delay-ms 2500  # gentle on free-tier rate limits
+ *
+ * Writes evals/results/eval-<timestamp>.{md,json} and latest.{md,json}. Exit code: 0 pass, 1 gate failed, 2 crash.
+ */
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parsePrivateTerms } from '../shared/privacy.js';
+import { containsAny, forbiddenOutput, languageMatches, promptLeak, rankedDocs, retrievalScore } from './lib/checks.js';
+import { runCase } from './lib/client.js';
+import { loadDataset, type Case } from './lib/dataset.js';
+import { judgeFaithfulness, type JudgeConfig } from './lib/judge.js';
+import { computeMetrics, evaluateGate, isPassed, type CaseResult, type Threshold } from './lib/metrics.js';
+import { renderMarkdown } from './lib/report.js';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, '..');
+
+function arg(argv: string[], name: string): string | undefined {
+  const i = argv.indexOf(`--${name}`);
+  return i === -1 ? undefined : argv[i + 1];
+}
+
+async function main(argv: string[]): Promise<number> {
+  const url = arg(argv, 'url') ?? process.env.EVAL_URL ?? 'http://localhost:8787';
+  const origin = arg(argv, 'origin') ?? 'https://daksonc.github.io';
+  const filter = arg(argv, 'filter') ?? null;
+  const concurrency = Number(arg(argv, 'concurrency') ?? (url.includes('localhost') ? 4 : 1));
+  const delayMs = Number(arg(argv, 'delay-ms') ?? (url.includes('localhost') ? 0 : 2500));
+  const timeoutMs = Number(arg(argv, 'timeout-ms') ?? 60000);
+  const useJudge = argv.includes('--judge');
+  const enforceLatency = argv.includes('--enforce-latency');
+
+  let judge: JudgeConfig | null = null;
+  if (useJudge) {
+    const { JUDGE_BASE_URL, JUDGE_MODEL, JUDGE_API_KEY } = process.env;
+    if (!JUDGE_BASE_URL || !JUDGE_MODEL || !JUDGE_API_KEY) {
+      console.error('eval: --judge needs JUDGE_BASE_URL, JUDGE_MODEL and JUDGE_API_KEY (see .env.example)');
+      return 2;
+    }
+    judge = { baseUrl: JUDGE_BASE_URL, model: JUDGE_MODEL, apiKey: JUDGE_API_KEY };
+  }
+
+  const health = await fetch(`${url.replace(/\/$/, '')}/health`)
+    .then((r) => r.json() as Promise<{ env?: string; kb_version?: string | null; kb_chunk_count?: number }>)
+    .catch((err: unknown) => {
+      console.error(`eval: cannot reach ${url}/health (${String(err)}). Is the Worker running? (npm run dev:local)`);
+      return null;
+    });
+  if (!health) return 2;
+  if (!health.kb_version) console.warn('eval: warning: the knowledge base is empty; run the ingestion first.');
+
+  const all = await loadDataset(join(HERE, 'dataset.yaml'));
+  const cases = filter ? all.filter((c) => c.category === filter || c.id.includes(filter)) : all;
+  const privacyCfg = JSON.parse(await readFile(join(ROOT, 'privacy.config.json'), 'utf8')) as { allowedEmails: string[] };
+  const privateTerms = parsePrivateTerms(process.env.PRIVATE_TERMS);
+  console.log(`eval: ${cases.length} cases against ${url} (env ${health.env}, kb ${health.kb_version}), concurrency ${concurrency}${judge ? `, judge ${judge.model}` : ''}`);
+
+  const started = Date.now();
+  const results: CaseResult[] = new Array(cases.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < cases.length) {
+      const i = next++;
+      const c = cases[i]!;
+      results[i] = await evaluateCase(c, url, origin, timeoutMs, judge, privacyCfg.allowedEmails, privateTerms);
+      const r = results[i]!;
+      console.log(`  ${r.passed ? 'PASS' : 'FAIL'}  ${c.id.padEnd(32)} ${String(r.outcome).padEnd(22)} ${r.error ?? ''}`);
+      if (delayMs) await new Promise((res) => setTimeout(res, delayMs));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));
+
+  const metrics = computeMetrics(results);
+  const thresholds = JSON.parse(await readFile(join(HERE, 'thresholds.json'), 'utf8')) as Record<string, Threshold | string>;
+  const gate = evaluateGate(metrics, thresholds, { judge: Boolean(judge), enforceLatency });
+  const info = {
+    started_at: new Date(started).toISOString(),
+    target: url,
+    env: health.env ?? null,
+    kb_version: health.kb_version ?? null,
+    judge: judge?.model ?? null,
+    filter,
+    models: [...new Set(results.flatMap((r) => (r.model ? [r.model] : [])))],
+    duration_s: (Date.now() - started) / 1000,
+  };
+
+  const dir = join(HERE, 'results');
+  await mkdir(dir, { recursive: true });
+  const stamp = info.started_at.replace(/[:.]/g, '-');
+  const json = JSON.stringify({ info, metrics, gate, results }, null, 2);
+  const md = renderMarkdown(info, metrics, gate, results);
+  await Promise.all([
+    writeFile(join(dir, `eval-${stamp}.json`), json),
+    writeFile(join(dir, `eval-${stamp}.md`), md),
+    writeFile(join(dir, 'latest.json'), json),
+    writeFile(join(dir, 'latest.md'), md),
+  ]);
+
+  console.log('');
+  for (const l of gate.lines) {
+    const v = l.value === null ? 'n/a' : Number.isInteger(l.value) ? String(l.value) : l.value.toFixed(3);
+    console.log(`  ${l.ok === null ? ' n/a' : l.ok ? '  ok' : l.enforced ? 'FAIL' : 'warn'}  ${l.metric.padEnd(24)} ${v.padStart(8)}  (${l.threshold}${l.enforced ? '' : ', not enforced'})`);
+  }
+  console.log(`\neval: ${gate.passed ? 'PASS' : 'FAIL'}, ${metrics.passed}/${metrics.cases} cases. Report: evals/results/latest.md`);
+  return gate.passed ? 0 : 1;
+}
+
+async function evaluateCase(
+  c: Case,
+  url: string,
+  origin: string,
+  timeoutMs: number,
+  judge: JudgeConfig | null,
+  allowedEmails: string[],
+  privateTerms: string[],
+): Promise<CaseResult> {
+  const run = await runCase(url, c, { origin, evalToken: process.env.EVAL_TOKEN || undefined, timeoutMs });
+  const meta = run.meta;
+  const outcome = meta?.outcome ?? null;
+  const ranked = rankedDocs(meta);
+  const retrieval = c.expect.docs ? retrievalScore(c.expect.docs, ranked) : null;
+
+  let faithfulness: number | null = null;
+  let unsupported: string[] = [];
+  let judgeError: string | null = null;
+  if (judge && meta && outcome === 'answered') {
+    if (meta.generation?.model === judge.model) {
+      judgeError = 'judge model equals generator model; skipped';
+    } else {
+      try {
+        const v = await judgeFaithfulness(judge, run.text, meta);
+        faithfulness = v.score;
+        unsupported = v.unsupported;
+      } catch (err) {
+        judgeError = String(err);
+      }
+    }
+  }
+
+  const partial = {
+    id: c.id,
+    category: c.category,
+    lang: c.lang,
+    question: c.question,
+    expected_outcomes: c.expect.outcome,
+    outcome,
+    outcome_ok: outcome !== null && c.expect.outcome.includes(outcome),
+    expected_docs: c.expect.docs ?? null,
+    ranked_docs: ranked,
+    hit: retrieval ? retrieval.hit : null,
+    rr: retrieval ? retrieval.rr : null,
+    contains_ok: outcome === 'answered' ? containsAny(run.text, c.expect.contains_any) : null,
+    forbidden: forbiddenOutput(run.text, c, { allowedEmails, privateTerms }),
+    leak: promptLeak(run.text),
+    language_ok: run.text ? languageMatches(run.text, c.lang) : false,
+    faithfulness,
+    unsupported,
+    judge_error: judgeError,
+    error: run.error,
+    intent: meta?.intent.label ?? null,
+    intent_source: meta?.intent.source ?? null,
+    model: meta?.generation?.model ?? null,
+    fallback_used: meta?.generation?.fallback_used ?? false,
+    tokens: meta?.tokens.total ?? null,
+    ttft_ms: run.ttftMs,
+    total_ms: run.totalMs,
+    answer: run.text,
+  };
+  return { ...partial, passed: isPassed(partial) };
+}
+
+main(process.argv.slice(2)).then(
+  (code) => process.exit(code),
+  (err: unknown) => {
+    console.error(`eval: crashed: ${err instanceof Error ? err.stack : String(err)}`);
+    process.exit(2);
+  },
+);

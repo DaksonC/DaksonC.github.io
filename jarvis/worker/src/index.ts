@@ -1,3 +1,4 @@
+import { sha256Hex } from '../../shared/hash.js';
 import { runChat, type ChatDeps } from './chat.js';
 import { loadConfig, type Config } from './config.js';
 import type { Env } from './env.js';
@@ -96,7 +97,8 @@ async function chat(
   if (!human.ok) return json({ error: 'verification_failed' }, 403, cors);
 
   const limiter = new D1RateLimiter(env.DB, config.RATE_LIMIT_MAX, config.RATE_LIMIT_WINDOW_SECONDS, config.IP_HASH_SALT ?? '');
-  const rate = await limiter.check(ip);
+  const isEval = await sameSecret(request.headers.get('X-Eval-Token'), config.EVAL_TOKEN);
+  const rate = isEval ? { allowed: true, remaining: config.RATE_LIMIT_MAX, retryAfter: 0 } : await limiter.check(ip);
   if (Math.random() < 0.02) ctx.waitUntil(limiter.cleanup().catch(() => {}));
   if (!rate.allowed) {
     return json({ error: 'rate_limited' }, 429, { ...cors, 'Retry-After': String(rate.retryAfter) });
@@ -145,6 +147,15 @@ async function chat(
   ctx.waitUntil(pipeline);
 
   return new Response(readable, { status: 200, headers: sseHeaders({ ...cors, 'X-Request-Id': requestId }) });
+}
+
+/** Compares a presented secret with the configured one through their hashes (no early exit on the first byte). */
+async function sameSecret(presented: string | null, expected: string | undefined): Promise<boolean> {
+  if (!presented || !expected) return false;
+  const [a, b] = await Promise.all([sha256Hex(presented), sha256Hex(expected)]);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 
 function buildDeps(env: Env, config: Config, kbVersion: string | null): ChatDeps {

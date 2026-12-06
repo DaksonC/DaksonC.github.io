@@ -1,6 +1,8 @@
 # Copy to .dev.vars (git-ignored) for `wrangler dev`. Never commit real keys.
 GROQ_API_KEY=
 GEMINI_API_KEY=
+# Optional: lets `npm run eval` skip the rate limit (send the same value as EVAL_TOKEN in jarvis/.env)
+EVAL_TOKEN=
 # Optional overrides for local runs, e.g. to use Groq instead of the offline mock:
 # GENERATION_PROVIDERS=groq,gemini
 # CLASSIFIER_PROVIDERS=groq

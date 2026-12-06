@@ -40,6 +40,13 @@ describe('config', () => {
     expect(c.GROQ_LARGE_EXTRA_BODY).toEqual({ reasoning_effort: 'low' });
   });
 
+  it('treats empty secrets as unset and validates EVAL_TOKEN length', () => {
+    const c = testConfig({ GROQ_API_KEY: '', EVAL_TOKEN: '' });
+    expect(c.GROQ_API_KEY).toBeUndefined();
+    expect(c.EVAL_TOKEN).toBeUndefined();
+    expect(() => testConfig({ EVAL_TOKEN: 'short' })).toThrow();
+  });
+
   it('fails loudly on unknown providers and missing vars', () => {
     expect(() => testConfig({ GENERATION_PROVIDERS: 'openai' })).toThrow();
     expect(() => loadConfig({ JARVIS_ENV: 'x' })).toThrow(/invalid configuration/);
