@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { mockEmbed } from '../../../shared/mock-embedder.js';
-import type { AiLike } from '../env.js';
+import type { AiLike, AiRunOptions } from '../env.js';
 
 export interface QueryEmbedder {
   readonly name: string;
@@ -14,10 +14,11 @@ export class WorkersAiEmbedder implements QueryEmbedder {
   constructor(
     private readonly ai: AiLike,
     readonly name: string,
+    private readonly runOptions: AiRunOptions = {},
   ) {}
 
   async embed(text: string): Promise<number[]> {
-    const out = BgeOutput.parse(await this.ai.run(this.name, { text: [text] }));
+    const out = BgeOutput.parse(await this.ai.run(this.name, { text: [text] }, this.runOptions));
     return out.data[0]!;
   }
 }

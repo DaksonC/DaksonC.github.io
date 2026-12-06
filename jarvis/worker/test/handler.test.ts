@@ -84,3 +84,41 @@ describe('POST /chat verification', () => {
     expect(none.status).toBe(503);
   });
 });
+
+describe('Langfuse wiring', () => {
+  function stubAll() {
+    const langfuse: Array<{ url: string; body: string }> = [];
+    vi.stubGlobal('fetch', async (url: string | URL | Request, init?: RequestInit) => {
+      if (String(url).startsWith('https://cloud.langfuse.com')) {
+        langfuse.push({ url: String(url), body: String(init?.body) });
+        return new Response('{}');
+      }
+      return Response.json({ success: true }); // siteverify
+    });
+    return langfuse;
+  }
+  const evalHeader = { 'X-Eval-Token': 'e'.repeat(20) };
+
+  it('sends a masked trace after the stream when the keys exist', async () => {
+    const calls = stubAll();
+    const ctx = fakeCtx();
+    const e = env({ LANGFUSE_PUBLIC_KEY: 'pk', LANGFUSE_SECRET_KEY: 'sk', LANGFUSE_SAMPLE_RATE: '1' });
+    const res = await worker.fetch(post('/chat', { message: 'Ele tem filhos? fala comigo em ana@x.com' }, evalHeader), e, ctx);
+    await readSse(res);
+    await ctx.settle();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe('https://cloud.langfuse.com/api/public/otel/v1/traces');
+    expect(calls[0]!.body).not.toContain('ana@x.com');
+    expect(calls[0]!.body).toContain('refused_private');
+  });
+
+  it('works the same without keys, sending nothing', async () => {
+    const calls = stubAll();
+    const ctx = fakeCtx();
+    const res = await worker.fetch(post('/chat', { message: 'Ele tem filhos?' }, evalHeader), env(), ctx);
+    expect(res.status).toBe(200);
+    expect((await readSse(res)).map((x) => x.event)).toEqual(['token', 'meta', 'done']);
+    await ctx.settle();
+    expect(calls).toHaveLength(0);
+  });
+});

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AiLike } from '../env.js';
+import type { AiLike, AiRunOptions } from '../env.js';
 import { sseData } from './sse.js';
 import { ProviderError, type CompletionRequest, type LlmProvider, type StreamEvent } from './types.js';
 
@@ -21,6 +21,7 @@ export class WorkersAiProvider implements LlmProvider {
   constructor(
     private readonly ai: AiLike,
     readonly model: string,
+    private readonly runOptions: AiRunOptions = {},
   ) {}
 
   async *stream(req: CompletionRequest): AsyncGenerator<StreamEvent> {
@@ -31,7 +32,7 @@ export class WorkersAiProvider implements LlmProvider {
         max_tokens: req.maxTokens,
         temperature: req.temperature,
         stream: true,
-      });
+      }, this.runOptions);
     } catch (err) {
       throw new ProviderError(this.name, err instanceof Error ? err.message : String(err));
     }

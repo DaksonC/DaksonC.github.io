@@ -18,5 +18,10 @@ export interface VectorizeLike {
 
 /** The part of the Workers AI binding we use (model names come from config, so the generic signature is enough). */
 export interface AiLike {
-  run(model: string, inputs: Record<string, unknown>): Promise<unknown>;
+  run(model: string, inputs: Record<string, unknown>, options?: AiRunOptions): Promise<unknown>;
+}
+
+/** Third argument of env.AI.run: routes the call through a Cloudflare AI Gateway (ADR §3.8). */
+export interface AiRunOptions {
+  gateway?: { id: string };
 }

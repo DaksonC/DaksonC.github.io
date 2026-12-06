@@ -76,6 +76,21 @@ OLLAMA_BASE_URL = "http://localhost:11434/v1"
 OLLAMA_MODEL_SMALL = "llama3.1:8b"
 OLLAMA_MODEL_LARGE = "llama3.1:8b"
 
+# Observability (ADR §3.8). Langfuse keys are secrets (LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY); without them
+# nothing is traced. Errors, refusals and "not documented" are always traced; other answers at LANGFUSE_SAMPLE_RATE.
+LANGFUSE_HOST = "https://cloud.langfuse.com"
+LANGFUSE_SAMPLE_RATE = "0.5"
+# Shadow cost: paid prices in USD per 1M tokens, by model name (checked 2026-12-06).
+#   openai/gpt-oss-120b: Groq paid tier (console.groq.com/docs/models).
+#   llama-3.1-8b-instant: Groq lists no public price ("Contact Sales"); uses the same model's Workers AI price.
+#   @cf/meta/llama-3.1-8b-instruct: Workers AI (developers.cloudflare.com/workers-ai/platform/pricing).
+#   gemini-flash-latest: Gemini 3.8 Flash paid tier until 2026-12-31 (1.50/7.50 from 2027-01-01).
+SHADOW_PRICES = '{"openai/gpt-oss-120b":{"input":0.33,"output":0.71},"llama-3.1-8b-instant":{"input":0.282,"output":0.827},"@cf/meta/llama-3.1-8b-instruct":{"input":0.282,"output":0.827},"gemini-flash-latest":{"input":0.75,"output":3.75},"mock-extractive":{"input":0,"output":0}}'
+# AI Gateway: route Workers AI binding calls through this gateway id ("" = direct). For Groq, set GROQ_BASE_URL to
+# https://gateway.ai.cloudflare.com/v1/<account_id>/<gateway_id>/groq (see SETUP.md). Gemini stays direct.
+AI_GATEWAY_ID = ""
+
+
 # Budgets and timeouts
 MAX_OUTPUT_TOKENS = "700"
 TEMPERATURE = "0.2"
@@ -141,6 +156,10 @@ GEMINI_MODEL_LARGE = "gemini-flash-latest"
 OLLAMA_BASE_URL = "http://localhost:11434/v1"
 OLLAMA_MODEL_SMALL = "llama3.1:8b"
 OLLAMA_MODEL_LARGE = "llama3.1:8b"
+LANGFUSE_HOST = "https://cloud.langfuse.com"
+LANGFUSE_SAMPLE_RATE = "1"
+SHADOW_PRICES = '{"openai/gpt-oss-120b":{"input":0.33,"output":0.71},"llama-3.1-8b-instant":{"input":0.282,"output":0.827},"@cf/meta/llama-3.1-8b-instruct":{"input":0.282,"output":0.827},"gemini-flash-latest":{"input":0.75,"output":3.75},"mock-extractive":{"input":0,"output":0}}'
+AI_GATEWAY_ID = ""
 MAX_OUTPUT_TOKENS = "700"
 TEMPERATURE = "0.2"
 CLASSIFIER_TIMEOUT_MS = "3000"

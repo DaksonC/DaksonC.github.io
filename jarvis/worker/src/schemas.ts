@@ -131,6 +131,23 @@ export const Meta = z.object({
     .nullable(),
   tokens: z.object({ classifier: Tokens.nullable(), rewrite: Tokens.nullable(), generation: Tokens.nullable(), total: z.number() }),
   timings_ms: z.record(z.string(), z.number()),
+  /** What this answer would cost at paid prices (ADR §3.8). The real cost is zero. */
+  shadow_cost: z.object({
+    usd: z.number(),
+    items: z.array(
+      z.object({
+        stage: z.enum(['classifier', 'rewrite', 'generation']),
+        model: z.string(),
+        input_tokens: z.number(),
+        output_tokens: z.number(),
+        input_usd: z.number(),
+        output_usd: z.number(),
+        usd: z.number(),
+        priced: z.boolean(),
+      }),
+    ),
+    unpriced: z.array(z.string()),
+  }),
   guardrails: z.object({
     rate_limit_remaining: z.number().nullable(),
     invalid_citations: z.array(z.number()),

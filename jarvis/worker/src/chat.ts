@@ -3,6 +3,7 @@ import { classify, type Classification } from './classifier.js';
 import type { Config } from './config.js';
 import { AllProvidersFailedError, emptyChainResult, streamWithFallback, StreamInterruptedError } from './llm/chain.js';
 import type { LlmProvider } from './llm/types.js';
+import { shadowCost } from './observability/cost.js';
 import { buildAnswerMessages, fixedReply, NOT_DOCUMENTED_TOKEN } from './prompt.js';
 import type { HybridResult, Retriever } from './retrieval/hybrid.js';
 import { rewriteFollowUp, type Rewrite } from './rewrite.js';
@@ -24,7 +25,11 @@ export interface ChatContext {
   rateLimitRemaining: number | null;
   /** Sends one piece of answer text to the visitor (an SSE `token` event). */
   emit: (text: string) => Promise<void>;
+  /** Filled with the start and end (epoch ms) of each stage that ran, for the trace exporter. */
+  stages?: Partial<Record<Stage, { start: number; end: number }>>;
 }
+
+export type Stage = 'classify' | 'rewrite' | 'classify_rewrite' | 'retrieve' | 'generate';
 
 /**
  * The /chat pipeline (ADR §5): classify -> [refuse | retrieve -> evidence gate -> generate with fallback] -> meta.
@@ -43,10 +48,14 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     await ctx.emit(text);
   };
 
+  const mark = (stage: Stage, start: number) => {
+    if (ctx.stages) ctx.stages[stage] = { start, end: Date.now() };
+  };
   let t = Date.now();
   const previousUserTurns = req.history.filter((h) => h.role === 'user').map((h) => h.content);
   const original = await classify(req.message, previousUserTurns, deps.classifierProviders, config.CLASSIFIER_TIMEOUT_MS);
   timings.classify = Date.now() - t;
+  mark('classify', t);
 
   // Follow-ups: rewrite into a standalone question, then classify the rewrite too. Refuse when EITHER the original
   // or the rewrite is injection or private, so the rewrite can never launder a refused question.
@@ -58,11 +67,15 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
       timeoutMs: config.REWRITE_TIMEOUT_MS,
       maxChars: config.MAX_MESSAGE_CHARS,
     });
-    if (rewrite) timings.rewrite = Date.now() - t;
+    if (rewrite) {
+      timings.rewrite = Date.now() - t;
+      mark('rewrite', t);
+    }
     if (rewrite?.source === 'llm' && rewrite.question !== req.message) {
       t = Date.now();
       rewritten = await classify(rewrite.question, previousUserTurns, deps.classifierProviders, config.CLASSIFIER_TIMEOUT_MS);
       timings.classify_rewrite = Date.now() - t;
+      mark('classify_rewrite', t);
     }
   }
   const intent = decideIntent(original, rewritten);
@@ -87,7 +100,9 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     await reply('out_of_scope');
   } else {
     try {
+      t = Date.now();
       retrieval = await deps.retriever.retrieve(question, lang);
+      mark('retrieve', t);
       Object.assign(timings, retrieval.timings);
     } catch (err) {
       console.error(JSON.stringify({ level: 'error', msg: 'retrieval failed', request_id: ctx.requestId, error: String(err) }));
@@ -106,6 +121,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
       outcome = g.outcome;
       interrupted = g.interrupted;
       timings.generate = Date.now() - t;
+      mark('generate', t);
     }
   }
 
@@ -297,6 +313,15 @@ function buildMeta(p: {
       total: sum(classifierTokens) + sum(rewriteTokens) + sum(generationTokens),
     },
     timings_ms: p.timings,
+    shadow_cost: shadowCost(
+      [
+        { stage: 'classifier', model: p.checks.original.model, tokens: p.checks.original.usage },
+        { stage: 'classifier', model: p.checks.rewritten?.model ?? null, tokens: p.checks.rewritten?.usage ?? null },
+        { stage: 'rewrite', model: p.rewrite?.model ?? null, tokens: rewriteTokens },
+        { stage: 'generation', model: p.chain?.model ?? null, tokens: generationTokens },
+      ],
+      p.deps.config.SHADOW_PRICES,
+    ),
     guardrails: {
       rate_limit_remaining: p.ctx.rateLimitRemaining,
       invalid_citations: p.invalid,

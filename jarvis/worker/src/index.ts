@@ -4,13 +4,14 @@ import { loadConfig, type Config } from './config.js';
 import type { Env } from './env.js';
 import { checkHuman, isTurnstileTestSecret, TurnstileVerifier, type HumanCheck } from './guard.js';
 import { corsHeaders, isAllowedOrigin, json, sseEvent, sseHeaders } from './http.js';
-import { buildProviders } from './llm/registry.js';
+import { buildProviders, workersAiRunOptions } from './llm/registry.js';
 import { D1RateLimiter } from './ratelimit.js';
+import { exportTrace, shouldTrace, type LangfuseOptions } from './observability/langfuse.js';
 import { MockEmbedder, WorkersAiEmbedder, type QueryEmbedder } from './retrieval/embeddings.js';
 import { HybridRetriever } from './retrieval/hybrid.js';
 import { getKbMeta } from './retrieval/store.js';
 import { MemoryIndex, VectorizeIndex, type VectorIndex } from './retrieval/vector.js';
-import { chatRequestSchema } from './schemas.js';
+import { chatRequestSchema, type Meta } from './schemas.js';
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -120,13 +121,19 @@ async function chat(
   const encoder = new TextEncoder();
   const send = (event: string, data: unknown) => writer.write(encoder.encode(sseEvent(event, data)));
 
-  const pipeline = (async () => {
+  const stages: NonNullable<Parameters<typeof runChat>[2]['stages']> = {};
+  let answer = '';
+  const pipeline = (async (): Promise<Meta | null> => {
     try {
       const meta = await runChat(parsed.data, deps, {
         requestId,
         startedAt,
         rateLimitRemaining: rate.remaining,
-        emit: (text) => send('token', { text }),
+        stages,
+        emit: (text) => {
+          answer += text;
+          return send('token', { text });
+        },
       });
       await send('meta', meta);
       if (meta.generation?.interrupted) {
@@ -146,19 +153,55 @@ async function chat(
           provider: meta.generation?.provider ?? null,
           fallback: meta.generation?.fallback_used ?? false,
           tokens: meta.tokens.total,
+          rewrite: meta.rewrite?.source ?? null,
+          human: human.via,
           timings_ms: meta.timings_ms,
+          shadow_cost_usd: meta.shadow_cost.usd,
         }),
       );
+      return meta;
     } catch (err) {
       console.error(JSON.stringify({ level: 'error', msg: 'chat failed', request_id: requestId, error: String(err) }));
       await send('error', { error: 'internal_error', partial: false, request_id: requestId }).catch(() => {});
+      return null;
     } finally {
       await writer.close().catch(() => {});
     }
   })();
-  ctx.waitUntil(pipeline);
+
+  // The trace goes out after the stream is closed, so it never delays the visitor (ADR §3.8).
+  const langfuse = langfuseOptions(config);
+  ctx.waitUntil(
+    pipeline.then(async (meta) => {
+      if (!meta || !langfuse) return;
+      const sample = shouldTrace(meta, config.LANGFUSE_SAMPLE_RATE);
+      if (!sample.sampled) return;
+      await exportTrace(
+        langfuse,
+        {
+          meta,
+          message: parsed.data.message,
+          answer,
+          historyLength: parsed.data.history.length,
+          sessionId: human.session?.sid ?? null,
+          humanVia: human.via,
+          env: config.JARVIS_ENV,
+          startedAt,
+          endedAt: Date.now(),
+          stages,
+        },
+        sample.reason,
+      );
+    }),
+  );
 
   return new Response(readable, { status: 200, headers: sseHeaders({ ...cors, 'X-Request-Id': requestId }) });
+}
+
+/** Langfuse is optional: without both keys nothing is traced and the chat works the same. */
+export function langfuseOptions(config: Config): LangfuseOptions | null {
+  if (!config.LANGFUSE_PUBLIC_KEY || !config.LANGFUSE_SECRET_KEY) return null;
+  return { host: config.LANGFUSE_HOST, publicKey: config.LANGFUSE_PUBLIC_KEY, secretKey: config.LANGFUSE_SECRET_KEY };
 }
 
 /**
@@ -207,7 +250,7 @@ function buildDeps(env: Env, config: Config, kbVersion: string | null): ChatDeps
     config.EMBEDDINGS_BACKEND === 'mock'
       ? new MockEmbedder()
       : env.AI
-        ? new WorkersAiEmbedder(env.AI, config.EMBEDDING_MODEL)
+        ? new WorkersAiEmbedder(env.AI, config.EMBEDDING_MODEL, workersAiRunOptions(config))
         : unavailable('AI');
   const index: VectorIndex =
     config.VECTOR_BACKEND === 'memory'
