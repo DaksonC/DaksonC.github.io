@@ -22,7 +22,7 @@ After logistics, he started a Civil Engineering degree. In an integrative projec
 
 ## Hobbies and interests
 
-He likes reading technical books and watching action and science-fiction movies and series (you can probably guess where this assistant's name came from).
+He likes weight training, walking along the beach, reading technical books and watching action and science-fiction movies and series (you can probably guess where this assistant's name came from).
 
 ## Values
 

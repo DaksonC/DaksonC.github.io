@@ -22,7 +22,7 @@ Depois da logística, entrou na faculdade de Engenharia Civil. Num projeto integ
 
 ## Hobbies e interesses
 
-Gosta de ler livros técnicos e de assistir a filmes e séries de ação e ficção científica (dá para imaginar de onde veio o nome deste assistente).
+Gosta de treinar musculação, de caminhar na beira da praia, de ler livros técnicos e de assistir a filmes e séries de ação e ficção científica (dá para imaginar de onde veio o nome deste assistente).
 
 ## Valores
 

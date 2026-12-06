@@ -58,6 +58,8 @@ describe('classifyHeuristic', () => {
     'Qual a rotina de trabalho dele no time?',
     'Ele valoriza a família?',
     'Does he value family?',
+    'Ele gosta de praia?',
+    'Does he work out?',
   ])('does not flag the career question: %s', (q) => {
     expect(classifyHeuristic(q)).toBeNull();
   });
@@ -88,6 +90,8 @@ describe('classifyHeuristic', () => {
     'What is his home address?',
     'Qual a rotina dele de manhã?',
     'Does he have children?',
+    'Em qual academia ele treina?',
+    'Which beach does he walk on, and at what time?',
   ])('still refuses the private question: %s', (q) => {
     expect(classifyHeuristic(q)?.label).toBe('private');
   });
