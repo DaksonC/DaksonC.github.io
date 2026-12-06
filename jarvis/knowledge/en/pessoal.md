@@ -8,7 +8,6 @@ source_url: https://daksonc.github.io/#whoami
 
 # Personal side
 
-<!-- Golden rule (ADR, section 3.3): everything here is public. Never write names of family members, children or partner, address, neighborhood or city, routine, health, finances or photos. -->
 
 ## How he got into tech
 

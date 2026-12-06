@@ -8,7 +8,6 @@ source_url: https://daksonc.github.io/pt/#whoami
 
 # Lado pessoal
 
-<!-- Regra de ouro (ADR, seção 3.3): tudo o que entra aqui é público. Nunca escreva nomes de familiares, filhos ou cônjuge, endereço, bairro ou cidade, rotina, saúde, finanças ou fotos. -->
 
 ## Como chegou na área
 

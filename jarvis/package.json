@@ -13,12 +13,12 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck -w worker",
     "check": "npm run typecheck && npm test && npm run privacy-scan",
-    "privacy-scan": "tsx scripts/privacy-scan.ts knowledge",
-    "ingest": "tsx scripts/ingest.ts",
-    "ingest:local": "tsx scripts/ingest.ts --target local",
+    "privacy-scan": "tsx --env-file-if-exists=.env scripts/privacy-scan.ts knowledge",
+    "ingest": "tsx --env-file-if-exists=.env scripts/ingest.ts",
+    "ingest:local": "tsx --env-file-if-exists=.env scripts/ingest.ts --target local",
     "dev": "npm run dev -w worker",
     "dev:local": "npm run db:migrate:local -w worker && npm run ingest:local && npm run dev:local -w worker",
-    "eval": "tsx evals/run.ts"
+    "eval": "tsx --env-file-if-exists=.env evals/run.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

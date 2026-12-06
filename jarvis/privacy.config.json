@@ -1,0 +1,4 @@
+{
+  "$comment": "Public allowlist for the privacy scan. Private names never go here: they come from the PRIVATE_TERMS environment variable (a GitHub secret in CI).",
+  "allowedEmails": ["daksonc@gmail.com"]
+}
