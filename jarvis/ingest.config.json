@@ -1,0 +1,8 @@
+{
+  "$comment": "Ingestion settings (scripts/ingest.ts). Chunk sizes are in characters.",
+  "knowledgeDir": "knowledge",
+  "chunk": { "targetChars": 900, "maxChars": 1500 },
+  "embedding": { "model": "@cf/baai/bge-m3", "dimensions": 1024, "batchSize": 50 },
+  "vectorizeIndex": "jarvis-kb",
+  "d1DatabaseName": "jarvis"
+}

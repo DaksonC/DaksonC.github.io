@@ -1,0 +1,124 @@
+# J.A.R.V.I.S. API (ADR-001 §3.1). Cloudflare Workers FREE plan only: never enable Workers Paid.
+# Models, limits and thresholds live here as vars, never in code. Secrets: `wrangler secret put` (see ../SETUP.md).
+name = "jarvis"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jarvis"
+# Paste the id printed by `wrangler d1 create jarvis` (SETUP.md step 3). Not a secret.
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[vectorize]]
+binding = "VECTORIZE"
+index_name = "jarvis-kb"
+
+[ai]
+binding = "AI"
+
+[vars]
+JARVIS_ENV = "production"
+# CORS: exact origins, comma separated. Localhost is only accepted when ALLOW_LOCALHOST = "true".
+ALLOWED_ORIGINS = "https://daksonc.github.io"
+ALLOW_LOCALHOST = "false"
+CONTACT_EMAIL = "daksonc@gmail.com"
+
+# Input limits
+MAX_BODY_BYTES = "16384"
+MAX_MESSAGE_CHARS = "1000"
+MAX_HISTORY_MESSAGES = "6"
+
+# Rate limit per IP (fixed window, counters in D1)
+RATE_LIMIT_MAX = "20"
+RATE_LIMIT_WINDOW_SECONDS = "600"
+
+# Retrieval (ADR §3.4)
+EMBEDDINGS_BACKEND = "workers-ai"     # workers-ai | mock
+EMBEDDING_MODEL = "@cf/baai/bge-m3"
+VECTOR_BACKEND = "vectorize"          # vectorize | memory
+RETRIEVAL_CANDIDATES = "10"           # per retriever, before fusion
+RETRIEVAL_TOP_K = "5"
+RRF_K = "60"
+# "Enough evidence" gate: best chunk must reach one of these, otherwise the answer is "not documented".
+MIN_VECTOR_SCORE = "0.55"
+MIN_TERM_OVERLAP = "0.5"
+
+# Models (ADR §3.2). Provider order is the fallback chain. Providers: groq | workers-ai | gemini | ollama | mock
+CLASSIFIER_PROVIDERS = "groq,workers-ai"
+GENERATION_PROVIDERS = "groq,workers-ai,gemini"
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+GROQ_MODEL_SMALL = "llama-3.1-8b-instant"
+GROQ_MODEL_LARGE = "openai/gpt-oss-120b"
+WORKERS_AI_MODEL_SMALL = "@cf/meta/llama-3.1-8b-instruct"
+WORKERS_AI_MODEL_LARGE = "@cf/meta/llama-3.1-8b-instruct"
+# Gemini through its OpenAI-compatible endpoint. Check the current Flash model name in AI Studio.
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+GEMINI_MODEL_SMALL = "gemini-flash-latest"
+GEMINI_MODEL_LARGE = "gemini-flash-latest"
+OLLAMA_BASE_URL = "http://localhost:11434/v1"
+OLLAMA_MODEL_SMALL = "llama3.1:8b"
+OLLAMA_MODEL_LARGE = "llama3.1:8b"
+
+# Budgets and timeouts
+MAX_OUTPUT_TOKENS = "700"
+TEMPERATURE = "0.2"
+CLASSIFIER_TIMEOUT_MS = "3000"
+FIRST_TOKEN_TIMEOUT_MS = "8000"
+TOTAL_TIMEOUT_MS = "30000"
+
+# ---------------------------------------------------------------------------------------------------------
+# Local development without a Cloudflare login: `npm run dev:local` (from jarvis/).
+# Only a local D1 (Miniflare). Vectors are computed in memory with a lexical mock embedder and answers come
+# from the offline "mock" provider, unless .dev.vars overrides GENERATION_PROVIDERS (e.g. "groq" or "ollama").
+# Bindings are not inherited by environments, so AI and Vectorize are simply absent here.
+[env.local]
+name = "jarvis-local"
+
+[[env.local.d1_databases]]
+binding = "DB"
+database_name = "jarvis"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[env.local.vars]
+JARVIS_ENV = "local"
+ALLOWED_ORIGINS = "https://daksonc.github.io"
+ALLOW_LOCALHOST = "true"
+CONTACT_EMAIL = "daksonc@gmail.com"
+MAX_BODY_BYTES = "16384"
+MAX_MESSAGE_CHARS = "1000"
+MAX_HISTORY_MESSAGES = "6"
+RATE_LIMIT_MAX = "1000"
+RATE_LIMIT_WINDOW_SECONDS = "600"
+EMBEDDINGS_BACKEND = "mock"
+EMBEDDING_MODEL = "mock-hash-1024"
+VECTOR_BACKEND = "memory"
+RETRIEVAL_CANDIDATES = "10"
+RETRIEVAL_TOP_K = "5"
+RRF_K = "60"
+MIN_VECTOR_SCORE = "0.35"
+MIN_TERM_OVERLAP = "0.5"
+CLASSIFIER_PROVIDERS = ""
+GENERATION_PROVIDERS = "mock"
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+GROQ_MODEL_SMALL = "llama-3.1-8b-instant"
+GROQ_MODEL_LARGE = "openai/gpt-oss-120b"
+WORKERS_AI_MODEL_SMALL = "@cf/meta/llama-3.1-8b-instruct"
+WORKERS_AI_MODEL_LARGE = "@cf/meta/llama-3.1-8b-instruct"
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+GEMINI_MODEL_SMALL = "gemini-flash-latest"
+GEMINI_MODEL_LARGE = "gemini-flash-latest"
+OLLAMA_BASE_URL = "http://localhost:11434/v1"
+OLLAMA_MODEL_SMALL = "llama3.1:8b"
+OLLAMA_MODEL_LARGE = "llama3.1:8b"
+MAX_OUTPUT_TOKENS = "700"
+TEMPERATURE = "0.2"
+CLASSIFIER_TIMEOUT_MS = "3000"
+FIRST_TOKEN_TIMEOUT_MS = "8000"
+TOTAL_TIMEOUT_MS = "30000"
