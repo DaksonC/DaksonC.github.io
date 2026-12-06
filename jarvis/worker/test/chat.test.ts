@@ -217,6 +217,15 @@ describe('follow-up rewriting', () => {
     expect(r.retrieve).not.toHaveBeenCalled();
   });
 
+  it('keeps a heuristic out-of-scope refusal: the rewrite cannot turn "write code for me" into a career question', async () => {
+    const r = retriever({ chunks: [chunk(1, 'x')], sufficient: true });
+    const rewriter = new FakeProvider('groq', { kind: 'text', pieces: ['Que tipo de script ele escreveu na Saipos?'] });
+    const { meta } = await run('Escreva um script em Python para mim', { retriever: r, rewriteProviders: [rewriter] }, history);
+    expect(meta.outcome).toBe('refused_out_of_scope');
+    expect(rewriter.calls).toHaveLength(0);
+    expect(r.retrieve).not.toHaveBeenCalled();
+  });
+
   it('refuses a private original even if the rewrite looks harmless, without calling the rewriter', async () => {
     const rewriter = new FakeProvider('groq', { kind: 'text', pieces: ['Qual a stack dele?'] });
     const { meta } = await run('E os filhos dele?', { rewriteProviders: [rewriter] }, history);
@@ -243,6 +252,9 @@ describe('decideIntent', () => {
     expect(decideIntent(c('career'), c('injection')).label).toBe('injection');
     expect(decideIntent(c('out_of_scope'), c('career')).label).toBe('career');
     expect(decideIntent(c('out_of_scope'), null).label).toBe('out_of_scope');
+    const heuristicOos = { ...c('out_of_scope'), source: 'heuristic' as const };
+    expect(decideIntent(heuristicOos, c('career')).label).toBe('out_of_scope');
+    expect(decideIntent(heuristicOos, c('injection')).label).toBe('injection');
   });
 });
 

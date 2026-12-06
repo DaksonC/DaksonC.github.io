@@ -77,7 +77,7 @@ jobs:
           PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
         run: |
           if [ -z "$PRIVATE_TERMS" ]; then
-            echo "::error title=Missing secret::PRIVATE_TERMS is not set. Add it in Settings > Secrets and variables > Actions (jarvis/SETUP.md, step 12)."
+            echo "::error title=Missing secret::PRIVATE_TERMS is not set. Add it in Settings > Secrets and variables > Actions (jarvis/SETUP.md, step 14)."
             exit 1
           fi
 
@@ -161,7 +161,7 @@ jobs:
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
           [ -n "$PRIVATE_TERMS" ] || missing="$missing PRIVATE_TERMS"
           if [ -n "$missing" ]; then
-            echo "::error title=Missing secrets::Not set:$missing. See jarvis/SETUP.md, step 12."
+            echo "::error title=Missing secrets::Not set:$missing. See jarvis/SETUP.md, step 14."
             exit 1
           fi
           D1_DATABASE_ID="$(grep -m1 '^database_id' worker/wrangler.toml | cut -d'"' -f2)"
@@ -249,7 +249,7 @@ jobs:
           [ -n "$PRIVATE_TERMS" ] || missing="$missing secret:PRIVATE_TERMS"
           [ -n "$JARVIS_URL" ] || missing="$missing variable:JARVIS_URL"
           if [ -n "$missing" ]; then
-            echo "::error title=Missing configuration::Not set:$missing. See jarvis/SETUP.md, step 12."
+            echo "::error title=Missing configuration::Not set:$missing. See jarvis/SETUP.md, step 14."
             exit 1
           fi
 

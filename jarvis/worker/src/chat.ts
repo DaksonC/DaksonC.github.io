@@ -61,7 +61,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
   // or the rewrite is injection or private, so the rewrite can never launder a refused question.
   let rewrite: Rewrite | null = null;
   let rewritten: Classification | null = null;
-  if (!isBlocking(original.label)) {
+  if (!isFinal(original)) {
     t = Date.now();
     rewrite = await rewriteFollowUp(req.message, req.history, deps.rewriteProviders ?? [], {
       timeoutMs: config.REWRITE_TIMEOUT_MS,
@@ -147,13 +147,17 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
 }
 
 const isBlocking = (label: Classification['label']) => label === 'injection' || label === 'private';
+/** Refusals the rewrite may not overturn: injection, private, and out of scope decided by a deterministic rule. */
+const isFinal = (c: Classification) => isBlocking(c.label) || (c.label === 'out_of_scope' && c.source === 'heuristic');
 
 /**
- * Final intent: injection beats private, and either one on the original or the rewrite blocks. Otherwise the
- * rewrite decides (the original "e na Saipos?" lacks the context to be judged), or the original when there is none.
+ * Final intent: injection beats private, and either one on the original or the rewrite blocks. An out-of-scope
+ * original decided by a heuristic rule also stands. Otherwise the rewrite decides (the original "e na Saipos?"
+ * lacks the context to be judged), or the original when there is none.
  */
 export function decideIntent(original: Classification, rewritten: Classification | null): Classification {
   if (!rewritten) return original;
+  if (isFinal(original) && !isBlocking(rewritten.label)) return original;
   for (const label of ['injection', 'private'] as const) {
     if (original.label === label) return original;
     if (rewritten.label === label) return rewritten;
