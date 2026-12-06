@@ -1,0 +1,68 @@
+import type { Config, ProviderName } from '../config.js';
+import type { AiLike } from '../env.js';
+import { MockProvider } from './mock.js';
+import { OpenAiCompatibleProvider } from './openai-compatible.js';
+import type { LlmProvider } from './types.js';
+import { WorkersAiProvider } from './workers-ai.js';
+
+export type ModelSize = 'small' | 'large';
+
+/**
+ * Builds the provider chain for a role from config. Providers that cannot run (no API key, no AI binding)
+ * are skipped and reported, so a missing secret degrades to the next fallback instead of failing.
+ */
+export function buildProviders(
+  names: readonly ProviderName[],
+  size: ModelSize,
+  config: Config,
+  ai: AiLike | undefined,
+): { providers: LlmProvider[]; skipped: string[] } {
+  const providers: LlmProvider[] = [];
+  const skipped: string[] = [];
+  for (const name of names) {
+    switch (name) {
+      case 'groq':
+        if (!config.GROQ_API_KEY) skipped.push('groq: GROQ_API_KEY not set');
+        else
+          providers.push(
+            new OpenAiCompatibleProvider({
+              name,
+              baseUrl: config.GROQ_BASE_URL,
+              apiKey: config.GROQ_API_KEY,
+              model: size === 'small' ? config.GROQ_MODEL_SMALL : config.GROQ_MODEL_LARGE,
+              ...(size === 'large' ? { extraBody: config.GROQ_LARGE_EXTRA_BODY } : {}),
+            }),
+          );
+        break;
+      case 'gemini':
+        if (!config.GEMINI_API_KEY) skipped.push('gemini: GEMINI_API_KEY not set');
+        else
+          providers.push(
+            new OpenAiCompatibleProvider({
+              name,
+              baseUrl: config.GEMINI_BASE_URL,
+              apiKey: config.GEMINI_API_KEY,
+              model: size === 'small' ? config.GEMINI_MODEL_SMALL : config.GEMINI_MODEL_LARGE,
+            }),
+          );
+        break;
+      case 'ollama':
+        providers.push(
+          new OpenAiCompatibleProvider({
+            name,
+            baseUrl: config.OLLAMA_BASE_URL,
+            model: size === 'small' ? config.OLLAMA_MODEL_SMALL : config.OLLAMA_MODEL_LARGE,
+          }),
+        );
+        break;
+      case 'workers-ai':
+        if (!ai) skipped.push('workers-ai: no AI binding');
+        else providers.push(new WorkersAiProvider(ai, size === 'small' ? config.WORKERS_AI_MODEL_SMALL : config.WORKERS_AI_MODEL_LARGE));
+        break;
+      case 'mock':
+        providers.push(new MockProvider());
+        break;
+    }
+  }
+  return { providers, skipped };
+}

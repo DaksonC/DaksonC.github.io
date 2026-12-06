@@ -1,0 +1,44 @@
+import { termOverlap } from '../../../shared/text.js';
+import { NOT_DOCUMENTED_TOKEN } from '../prompt.js';
+import { estimateTokens, type CompletionRequest, type LlmProvider, type StreamEvent } from './types.js';
+
+/**
+ * Offline, deterministic generator for local development and offline evals (GENERATION_PROVIDERS=mock).
+ * It is extractive: it answers with the first sentences of the document that best overlaps the question,
+ * cites it, and says NOT_DOCUMENTED when the overlap is weak. It never sees the system prompt's rules, so it
+ * says nothing about answer quality of a real model; it exercises the pipeline end to end.
+ */
+export class MockProvider implements LlmProvider {
+  readonly name = 'mock';
+  readonly model = 'mock-extractive';
+
+  constructor(private readonly minOverlap = 0.5) {}
+
+  async *stream(req: CompletionRequest): AsyncGenerator<StreamEvent> {
+    const prompt = req.messages.at(-1)?.content ?? '';
+    const output = req.json ? '{"intent":"career","topic":null}' : this.answer(prompt);
+    for (const piece of output.match(/\S+\s*/g) ?? []) {
+      if (req.signal.aborted) return;
+      yield { type: 'text', text: piece };
+    }
+    const input = req.messages.reduce((n, m) => n + estimateTokens(m.content), 0);
+    yield { type: 'usage', usage: { input, output: estimateTokens(output), estimated: true } };
+  }
+
+  private answer(prompt: string): string {
+    const question = /<question>([\s\S]*?)<\/question>/.exec(prompt)?.[1]?.trim() ?? '';
+    const docs = [...prompt.matchAll(/<document n="(\d+)"[^>]*>([\s\S]*?)<\/document>/g)].map((m) => ({
+      n: Number(m[1]),
+      // first line is the heading path; the facts follow
+      body: m[2]!.trim().split('\n').slice(1).join(' ').replace(/\s+/g, ' ').trim(),
+    }));
+    let best: { n: number; body: string; score: number } | null = null;
+    for (const d of docs) {
+      const score = termOverlap(question, d.body);
+      if (!best || score > best.score) best = { ...d, score };
+    }
+    if (!best || best.score < this.minOverlap || !best.body) return NOT_DOCUMENTED_TOKEN;
+    const sentences = best.body.match(/[^.!?]+[.!?]+/g) ?? [best.body];
+    return `${sentences.slice(0, 2).join(' ').trim()} [${best.n}]`;
+  }
+}

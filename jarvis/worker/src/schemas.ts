@@ -1,0 +1,117 @@
+import { z } from 'zod';
+import type { Config } from './config.js';
+
+export const Lang = z.enum(['pt', 'en']);
+
+/** POST /chat body. Limits come from config, so the schema is built per config. */
+export function chatRequestSchema(config: Pick<Config, 'MAX_MESSAGE_CHARS' | 'MAX_HISTORY_MESSAGES'>) {
+  const text = z.string().trim().min(1).max(config.MAX_MESSAGE_CHARS);
+  return z.strictObject({
+    message: text,
+    /** Previous turns, oldest first. Untrusted like the message itself. */
+    history: z
+      .array(z.strictObject({ role: z.enum(['user', 'assistant']), content: text }))
+      .max(config.MAX_HISTORY_MESSAGES)
+      .default([]),
+    /** Language of the page, used only when the question itself gives no signal. */
+    lang: Lang.optional(),
+    /** Phase 2 (Turnstile). Accepted and passed to the HumanVerifier; ignored by the default verifier. */
+    turnstileToken: z.string().max(4096).optional(),
+  });
+}
+export type ChatRequest = z.infer<ReturnType<typeof chatRequestSchema>>;
+
+export const Intent = z.enum(['career', 'personal', 'private', 'out_of_scope', 'injection']);
+export type Intent = z.infer<typeof Intent>;
+
+/** What the small model must return. Extra keys are ignored; anything else falls back to the heuristics. */
+export const ClassifierOutput = z.object({
+  intent: Intent,
+  topic: z.enum(['salary']).nullish(),
+});
+
+export const Outcome = z.enum([
+  'answered',
+  'not_documented',
+  'refused_private',
+  'declined_topic',
+  'refused_out_of_scope',
+  'refused_injection',
+  'error',
+]);
+export type Outcome = z.infer<typeof Outcome>;
+
+const Tokens = z.object({ input: z.number(), output: z.number(), estimated: z.boolean() });
+export type Tokens = z.infer<typeof Tokens>;
+
+export const Attempt = z.object({
+  provider: z.string(),
+  model: z.string(),
+  ok: z.boolean(),
+  error: z.string().optional(),
+  ms: z.number(),
+});
+export type Attempt = z.infer<typeof Attempt>;
+
+export const RetrievedChunk = z.object({
+  n: z.number().int().positive(),
+  id: z.string(),
+  doc_id: z.string(),
+  title: z.string(),
+  heading: z.string(),
+  source_url: z.string(),
+  text: z.string(),
+  scores: z.object({
+    rrf: z.number(),
+    vector: z.number().nullable(),
+    vector_rank: z.number().nullable(),
+    fts_rank: z.number().nullable(),
+    overlap: z.number(),
+  }),
+});
+export type RetrievedChunk = z.infer<typeof RetrievedChunk>;
+
+/**
+ * Sent as the last SSE event of every answer. It is the data behind the "por trás da resposta" panel (ADR §3.8)
+ * and what the evals read. It never contains the visitor's message.
+ */
+export const Meta = z.object({
+  request_id: z.string(),
+  kb_version: z.string().nullable(),
+  lang: Lang,
+  intent: z.object({
+    label: Intent,
+    topic: z.string().nullable(),
+    source: z.enum(['heuristic', 'llm', 'default']),
+    rule: z.string().nullable(),
+    provider: z.string().nullable(),
+    model: z.string().nullable(),
+    attempts: z.array(Attempt),
+  }),
+  outcome: Outcome,
+  retrieval: z
+    .object({
+      query_terms: z.array(z.string()),
+      degraded: z.string().nullable(),
+      sufficient: z.boolean(),
+      chunks: z.array(RetrievedChunk),
+    })
+    .nullable(),
+  citations: z.array(z.object({ n: z.number(), doc_id: z.string(), title: z.string(), source_url: z.string() })),
+  generation: z
+    .object({
+      provider: z.string().nullable(),
+      model: z.string().nullable(),
+      fallback_used: z.boolean(),
+      attempts: z.array(Attempt),
+    })
+    .nullable(),
+  tokens: z.object({ classifier: Tokens.nullable(), generation: Tokens.nullable(), total: z.number() }),
+  timings_ms: z.record(z.string(), z.number()),
+  guardrails: z.object({
+    rate_limit_remaining: z.number().nullable(),
+    invalid_citations: z.array(z.number()),
+    uncited: z.boolean(),
+  }),
+});
+export type Meta = z.infer<typeof Meta>;

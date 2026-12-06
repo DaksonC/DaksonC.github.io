@@ -1,0 +1,101 @@
+import { z } from 'zod';
+
+export const PROVIDER_NAMES = ['groq', 'workers-ai', 'gemini', 'ollama', 'mock'] as const;
+export const ProviderName = z.enum(PROVIDER_NAMES);
+export type ProviderName = z.infer<typeof ProviderName>;
+
+const csv = z
+  .string()
+  .default('')
+  .transform((s) =>
+    s
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean),
+  );
+const providers = csv.pipe(z.array(ProviderName));
+const posInt = z.coerce.number().int().positive();
+const bool = z.enum(['true', 'false']).transform((v) => v === 'true');
+const jsonObject = z
+  .string()
+  .default('{}')
+  .transform((s, ctx) => {
+    try {
+      const v: unknown = JSON.parse(s || '{}');
+      if (v && typeof v === 'object' && !Array.isArray(v)) return v as Record<string, unknown>;
+    } catch {
+      /* reported below */
+    }
+    ctx.addIssue({ code: 'custom', message: 'must be a JSON object' });
+    return z.NEVER;
+  });
+
+/**
+ * Every model, limit and threshold comes from wrangler.toml [vars] (or .dev.vars). Nothing here has a default
+ * that changes behavior: a missing var is a startup error, so configuration mistakes are loud.
+ */
+export const ConfigSchema = z.object({
+  JARVIS_ENV: z.string().min(1),
+  ALLOWED_ORIGINS: csv,
+  ALLOW_LOCALHOST: bool,
+  CONTACT_EMAIL: z.email(),
+
+  MAX_BODY_BYTES: posInt,
+  MAX_MESSAGE_CHARS: posInt,
+  MAX_HISTORY_MESSAGES: z.coerce.number().int().min(0),
+
+  RATE_LIMIT_MAX: posInt,
+  RATE_LIMIT_WINDOW_SECONDS: posInt,
+
+  EMBEDDINGS_BACKEND: z.enum(['workers-ai', 'mock']),
+  EMBEDDING_MODEL: z.string().min(1),
+  VECTOR_BACKEND: z.enum(['vectorize', 'memory']),
+  RETRIEVAL_CANDIDATES: posInt,
+  RETRIEVAL_TOP_K: posInt,
+  RRF_K: posInt,
+  MIN_VECTOR_SCORE: z.coerce.number().min(-1).max(1),
+  MIN_TERM_OVERLAP: z.coerce.number().min(0).max(1),
+
+  CLASSIFIER_PROVIDERS: providers,
+  GENERATION_PROVIDERS: providers,
+  GROQ_BASE_URL: z.url(),
+  GROQ_MODEL_SMALL: z.string().min(1),
+  GROQ_MODEL_LARGE: z.string().min(1),
+  GROQ_LARGE_EXTRA_BODY: jsonObject,
+  WORKERS_AI_MODEL_SMALL: z.string().min(1),
+  WORKERS_AI_MODEL_LARGE: z.string().min(1),
+  GEMINI_BASE_URL: z.url(),
+  GEMINI_MODEL_SMALL: z.string().min(1),
+  GEMINI_MODEL_LARGE: z.string().min(1),
+  OLLAMA_BASE_URL: z.url(),
+  OLLAMA_MODEL_SMALL: z.string().min(1),
+  OLLAMA_MODEL_LARGE: z.string().min(1),
+
+  MAX_OUTPUT_TOKENS: posInt,
+  TEMPERATURE: z.coerce.number().min(0).max(2),
+  CLASSIFIER_TIMEOUT_MS: posInt,
+  FIRST_TOKEN_TIMEOUT_MS: posInt,
+  TOTAL_TIMEOUT_MS: posInt,
+
+  // Secrets (wrangler secret put / .dev.vars). Optional: a provider without its key is skipped.
+  GROQ_API_KEY: z.string().optional(),
+  GEMINI_API_KEY: z.string().optional(),
+  IP_HASH_SALT: z.string().optional(),
+});
+
+export type Config = z.infer<typeof ConfigSchema>;
+
+const cache = new WeakMap<object, Config>();
+
+/** Parses the env once per isolate. Throws a readable error listing every bad var. */
+export function loadConfig(env: object): Config {
+  const hit = cache.get(env);
+  if (hit) return hit;
+  const parsed = ConfigSchema.safeParse(env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    throw new Error(`invalid configuration: ${issues}`);
+  }
+  cache.set(env, parsed.data);
+  return parsed.data;
+}

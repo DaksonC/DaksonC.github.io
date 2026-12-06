@@ -1,0 +1,193 @@
+import { runChat, type ChatDeps } from './chat.js';
+import { loadConfig, type Config } from './config.js';
+import type { Env } from './env.js';
+import { allowAllVerifier, type HumanVerifier } from './guard.js';
+import { corsHeaders, isAllowedOrigin, json, sseEvent, sseHeaders } from './http.js';
+import { buildProviders } from './llm/registry.js';
+import { D1RateLimiter } from './ratelimit.js';
+import { MockEmbedder, WorkersAiEmbedder, type QueryEmbedder } from './retrieval/embeddings.js';
+import { HybridRetriever } from './retrieval/hybrid.js';
+import { getKbMeta } from './retrieval/store.js';
+import { MemoryIndex, VectorizeIndex, type VectorIndex } from './retrieval/vector.js';
+import { chatRequestSchema } from './schemas.js';
+
+/** Phase 2 replaces this with a Turnstile verifier. */
+const verifier: HumanVerifier = allowAllVerifier;
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    let config: Config;
+    try {
+      config = loadConfig(env);
+    } catch (err) {
+      console.error(JSON.stringify({ level: 'error', msg: String(err) }));
+      return json({ error: 'misconfigured' }, 500);
+    }
+
+    const url = new URL(request.url);
+    const origin = request.headers.get('Origin');
+    const allowed = isAllowedOrigin(origin, config);
+    const cors = allowed && origin ? corsHeaders(origin) : {};
+
+    if (request.method === 'OPTIONS') {
+      return allowed ? new Response(null, { status: 204, headers: cors }) : new Response(null, { status: 403 });
+    }
+    if (url.pathname === '/health') {
+      return request.method === 'GET' ? health(env, config, cors) : json({ error: 'method_not_allowed' }, 405, cors);
+    }
+    if (url.pathname === '/chat') {
+      if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors);
+      if (!allowed) return json({ error: 'origin_not_allowed' }, 403);
+      return chat(request, env, ctx, config, cors);
+    }
+    return json({ error: 'not_found' }, 404, cors);
+  },
+} satisfies ExportedHandler<Env>;
+
+async function health(env: Env, config: Config, cors: Record<string, string>): Promise<Response> {
+  try {
+    const meta = await getKbMeta(env.DB);
+    return json(
+      {
+        status: 'ok',
+        env: config.JARVIS_ENV,
+        kb_version: meta.kb_version ?? null,
+        kb_chunk_count: meta.kb_chunk_count ? Number(meta.kb_chunk_count) : 0,
+        kb_updated_at: meta.kb_updated_at ?? null,
+      },
+      200,
+      cors,
+    );
+  } catch {
+    return json({ status: 'degraded', env: config.JARVIS_ENV, kb_version: null }, 503, cors);
+  }
+}
+
+async function chat(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  config: Config,
+  cors: Record<string, string>,
+): Promise<Response> {
+  const startedAt = Date.now();
+  if (!(request.headers.get('Content-Type') ?? '').toLowerCase().startsWith('application/json')) {
+    return json({ error: 'unsupported_media_type' }, 415, cors);
+  }
+  const declared = Number(request.headers.get('Content-Length') ?? '0');
+  if (declared > config.MAX_BODY_BYTES) return json({ error: 'payload_too_large' }, 413, cors);
+  const raw = await request.arrayBuffer();
+  if (raw.byteLength > config.MAX_BODY_BYTES) return json({ error: 'payload_too_large' }, 413, cors);
+
+  let body: unknown;
+  try {
+    body = JSON.parse(new TextDecoder().decode(raw));
+  } catch {
+    return json({ error: 'invalid_json' }, 400, cors);
+  }
+  const parsed = chatRequestSchema(config).safeParse(body);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
+    return json({ error: 'invalid_request', issues }, 400, cors);
+  }
+
+  const ip = request.headers.get('CF-Connecting-IP') ?? '127.0.0.1';
+  const human = await verifier.verify({ token: parsed.data.turnstileToken, ip });
+  if (!human.ok) return json({ error: 'verification_failed' }, 403, cors);
+
+  const limiter = new D1RateLimiter(env.DB, config.RATE_LIMIT_MAX, config.RATE_LIMIT_WINDOW_SECONDS, config.IP_HASH_SALT ?? '');
+  const rate = await limiter.check(ip);
+  if (Math.random() < 0.02) ctx.waitUntil(limiter.cleanup().catch(() => {}));
+  if (!rate.allowed) {
+    return json({ error: 'rate_limited' }, 429, { ...cors, 'Retry-After': String(rate.retryAfter) });
+  }
+
+  const kbVersion = (await getKbMeta(env.DB).catch(() => ({}) as Record<string, string>)).kb_version ?? null;
+  const deps = buildDeps(env, config, kbVersion);
+  const requestId = crypto.randomUUID();
+
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+  const writer = writable.getWriter();
+  const encoder = new TextEncoder();
+  const send = (event: string, data: unknown) => writer.write(encoder.encode(sseEvent(event, data)));
+
+  const pipeline = (async () => {
+    try {
+      const meta = await runChat(parsed.data, deps, {
+        requestId,
+        startedAt,
+        rateLimitRemaining: rate.remaining,
+        emit: (text) => send('token', { text }),
+      });
+      await send('meta', meta);
+      await send('done', {});
+      // Structured log without the visitor's text (ADR §3.2: what the recruiter types is personal data).
+      console.log(
+        JSON.stringify({
+          level: 'info',
+          msg: 'chat',
+          request_id: requestId,
+          intent: meta.intent.label,
+          outcome: meta.outcome,
+          provider: meta.generation?.provider ?? null,
+          fallback: meta.generation?.fallback_used ?? false,
+          tokens: meta.tokens.total,
+          timings_ms: meta.timings_ms,
+        }),
+      );
+    } catch (err) {
+      console.error(JSON.stringify({ level: 'error', msg: 'chat failed', request_id: requestId, error: String(err) }));
+      await send('error', { error: 'internal_error', request_id: requestId }).catch(() => {});
+    } finally {
+      await writer.close().catch(() => {});
+    }
+  })();
+  ctx.waitUntil(pipeline);
+
+  return new Response(readable, { status: 200, headers: sseHeaders({ ...cors, 'X-Request-Id': requestId }) });
+}
+
+function buildDeps(env: Env, config: Config, kbVersion: string | null): ChatDeps {
+  const unavailable = (what: string) => ({
+    name: what,
+    embed: async (): Promise<number[]> => {
+      throw new Error(`${what} binding missing`);
+    },
+    query: async (): Promise<never> => {
+      throw new Error(`${what} binding missing`);
+    },
+  });
+
+  const embedder: QueryEmbedder =
+    config.EMBEDDINGS_BACKEND === 'mock'
+      ? new MockEmbedder()
+      : env.AI
+        ? new WorkersAiEmbedder(env.AI, config.EMBEDDING_MODEL)
+        : unavailable('AI');
+  const index: VectorIndex =
+    config.VECTOR_BACKEND === 'memory'
+      ? new MemoryIndex(env.DB, kbVersion ?? 'none')
+      : env.VECTORIZE
+        ? new VectorizeIndex(env.VECTORIZE)
+        : unavailable('VECTORIZE');
+
+  const classifier = buildProviders(config.CLASSIFIER_PROVIDERS, 'small', config, env.AI);
+  const generation = buildProviders(config.GENERATION_PROVIDERS, 'large', config, env.AI);
+  for (const s of [...classifier.skipped, ...generation.skipped]) {
+    console.warn(JSON.stringify({ level: 'warn', msg: 'provider skipped', reason: s }));
+  }
+
+  return {
+    config,
+    kbVersion,
+    retriever: new HybridRetriever(env.DB, embedder, index, {
+      candidates: config.RETRIEVAL_CANDIDATES,
+      topK: config.RETRIEVAL_TOP_K,
+      rrfK: config.RRF_K,
+      minVectorScore: config.MIN_VECTOR_SCORE,
+      minTermOverlap: config.MIN_TERM_OVERLAP,
+    }),
+    classifierProviders: classifier.providers,
+    generationProviders: generation.providers,
+  };
+}
