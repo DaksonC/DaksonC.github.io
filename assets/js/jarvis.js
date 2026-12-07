@@ -231,6 +231,8 @@
     input.focus();
     loadTurnstile().catch(() => {}); // only now, never on page load
     if (state.health !== 'ok') checkHealth();
+    // Anonymous count of chat opens (assets/js/stats.js): no text, and nothing with GPC or DNT on.
+    if (window.JarvisStats) window.JarvisStats.track('chat_open');
   }
 
   function close() {
