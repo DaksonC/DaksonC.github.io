@@ -92,6 +92,11 @@ AI_GATEWAY_ID = ""
 
 
 # Budgets and timeouts
+# Anonymous visit statistics (ADR §3.10). Cities show by name only from this many sessions in the period.
+STATS_MIN_CITY_SESSIONS = "3"
+STATS_VISIT_RATE_MAX = "60"
+STATS_RATE_MAX = "30"
+STATS_TEST_GEO = "{}"
 MAX_OUTPUT_TOKENS = "700"
 TEMPERATURE = "0.2"
 CLASSIFIER_TIMEOUT_MS = "3000"
@@ -160,6 +165,12 @@ LANGFUSE_HOST = "https://cloud.langfuse.com"
 LANGFUSE_SAMPLE_RATE = "1"
 SHADOW_PRICES = '{"openai/gpt-oss-120b":{"input":0.33,"output":0.71},"llama-3.1-8b-instant":{"input":0.282,"output":0.827},"@cf/meta/llama-3.1-8b-instruct":{"input":0.282,"output":0.827},"gemini-flash-latest":{"input":0.75,"output":3.75},"mock-extractive":{"input":0,"output":0}}'
 AI_GATEWAY_ID = ""
+# Local: request.cf is often empty, so the statistics use this test geo (ignored in production).
+STATS_MIN_CITY_SESSIONS = "3"
+STATS_VISIT_RATE_MAX = "600"
+STATS_RATE_MAX = "300"
+STATS_TEST_GEO = '{"country":"BR","regionCode":"SC","city":"Florianópolis"}'
+STATS_TOKEN = "local-only-stats-token-not-used-in-production"
 MAX_OUTPUT_TOKENS = "700"
 TEMPERATURE = "0.2"
 CLASSIFIER_TIMEOUT_MS = "3000"
