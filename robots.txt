@@ -1,17 +1,40 @@
+# Search engines and AI assistants are welcome to read and cite this site.
+# Crawlers with their own group below ignore the "*" group, so every group repeats the two exclusions:
+#   /stats/   private statistics panel (also noindex)
+#   /jarvis/  source code and knowledge base of the assistant; the content is on /about/, /pt/sobre/ and /llms-full.txt
+# Tokens checked on 2026-12-07 in each company's documentation (OpenAI, Anthropic, Perplexity, Apple, Google).
+
 User-agent: *
+Disallow: /stats/
+Disallow: /jarvis/
 Allow: /
 
-# AI crawlers are explicitly welcome to read and cite the content.
-User-agent: GPTBot
+# Search engines (Bingbot also feeds Copilot and part of ChatGPT search)
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: Applebot
+Disallow: /stats/
+Disallow: /jarvis/
 Allow: /
 
-User-agent: ClaudeBot
-Allow: /
-
+# AI search and user-triggered fetches (answers that cite the site)
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
 User-agent: PerplexityBot
+User-agent: Perplexity-User
+Disallow: /stats/
+Disallow: /jarvis/
 Allow: /
 
+# AI training crawlers and controls: explicitly allowed (public profile, written to be read)
+User-agent: GPTBot
+User-agent: ClaudeBot
 User-agent: Google-Extended
+User-agent: Applebot-Extended
+Disallow: /stats/
+Disallow: /jarvis/
 Allow: /
 
 Sitemap: https://daksonc.github.io/sitemap.xml

@@ -1,0 +1,501 @@
+# Dakson Chaves Cruz: Backend Engineer, LLM-powered systems
+
+Source: https://daksonc.github.io/about/
+
+## Summary
+
+### Who he is
+
+Dakson Chaves Cruz is a backend software engineer based in Florianópolis, SC, Brazil. He builds distributed systems and LLM features in production: agents, RAG, evaluation, observability and cost.
+
+Before programming, he spent more than 8 years as a sales manager and logistics supervisor. That experience with customers, people and operations still shapes how he builds software.
+
+He has worked in software development since 2022. Since 2024 he has worked on large-scale food-tech platforms (Delivery Much and Saipos) and, since 2023, on LLM-based features such as RAG chatbots and automations.
+
+Main stack: Python, Go and Node.js.
+
+### What he is looking for
+
+In his own words: "I want to work on products that improve people's lives in concrete ways. I like problems where a good technical decision becomes something someone feels day to day: an order that arrives, the right answer at the right time, a process that stops being manual. I'm looking for a team that takes quality seriously, discusses decisions openly, and where I can grow as an engineer of AI systems in production without leaving behind the backend foundation I've built so far."
+
+### Location and work model
+
+He lives in Florianópolis, Santa Catarina, in southern Brazil. He prefers remote work and is open to international roles. The details (hybrid, relocation, contract type, availability) are in the recruiter FAQ.
+
+### Career summary
+
+- Software Developer at Saipos, since January 2026.
+- Backend Developer at Delivery Much, from July 2024 to January 2026.
+- At Dataside, from March 2022 to July 2024, he went from Frontend Developer Trainee to Backend Developer.
+- Before tech: more than 8 years as a sales manager and logistics supervisor.
+
+## Experience
+
+### Software Developer at Saipos
+
+Period: January 2026 to present. Work model: remote (the company is based in Rio Grande do Sul).
+
+#### Context
+
+Saipos builds a management system for restaurants, running as a distributed platform with more than 25,000 restaurants, more than 30 million orders processed and more than 100 integrations. Stack: Node.js, Go and PHP on AWS.
+
+#### Teams and role
+
+He has worked on the support (sustaining) and franchise teams. He is now on the CRM team, where he builds features and fixes production issues, takes part in the technical design of deliveries and monitors service health after each deploy.
+
+#### Case: permissions and MFA in the CRM
+
+- **Situation:** the CRM needed better control over who can access what, and stronger login security, on a platform used by more than 25,000 restaurants.
+- **Task:** he worked on implementing user permissions and multi-factor authentication (MFA).
+- **Action:** he took part in the technical design with the team, implemented it with unit tests and followed the deploy and monitoring after release.
+- **Result:** the CRM gained permission-based access control and MFA at login, reducing the risk of unauthorized access to the data of restaurants and their customers.
+
+### Backend Developer at Delivery Much
+
+Period: July 2024 to January 2026. Location: Florianópolis, SC, Brazil.
+
+#### Context
+
+Delivery Much is a food delivery platform focused on Brazil's inland cities, with more than 200 cities, more than 3.5 million users and more than 10,000 stores. He built and maintained order and customer APIs in Node.js and Go on AWS, implemented business rules from product requirements and worked on testing, debugging, bug fixing and performance.
+
+#### Main challenge: caching an endpoint that queried the data lake
+
+- **Situation:** an endpoint queried a data lake directly, an expensive and slow operation for the volume of calls it received.
+- **Task:** reduce latency and load without changing the API contract.
+- **Action:** he added a Redis cache with a 24-hour TTL, since the data did not need to be refreshed more than once a day.
+- **Result:** repeated queries were served from the cache, reducing response time and load on the data lake.
+
+#### Security
+
+He implemented measures to protect sensitive customer data in the APIs.
+
+### Trainee to Backend Developer at Dataside
+
+Period: March 2022 to July 2024. Location: São Paulo state, Brazil.
+
+#### Roles
+
+Three roles in a little over two years:
+
+- Frontend Developer Trainee, March 2022 to March 2023.
+- Frontend Developer, March 2023 to October 2023.
+- Backend Developer, October 2023 to July 2024.
+
+#### Work
+
+As part of a team, he built RAG chatbots and LLM automations (OpenAI and LangChain) in Node.js and Python on Azure, for clients in healthcare, energy and legal. He also worked on APIs, database modeling, authentication and security.
+
+#### Case: RAG for an energy company (hydroelectric)
+
+The client's name is not disclosed for confidentiality.
+
+- **Situation:** the client wanted an assistant that answered from its internal documents, but some subjects could not be made public.
+- **Task:** build the RAG so that those subjects never appeared in answers, and measure whether the answers were good.
+- **Action:** restricted subjects were kept from reaching the answers: sensitive content stayed out of what the assistant could use, and it refused questions on those topics. He evaluated answer quality with test questions, comparing the assistant's answers with the expected ones, paying special attention to voice interactions, where transcription can distort the question.
+- **Result:** the assistant was delivered to the client without exposing the restricted subjects, and the evaluation gave the team an objective criterion to decide whether a change made the answers better or worse.
+- **What he would do differently today:** automate that evaluation to run on every change, which is what he did in J.A.R.V.I.S.
+
+## Projects
+
+### J.A.R.V.I.S.
+
+J.A.R.V.I.S. is the assistant that answers questions on this site. He built it as a showcase project to demonstrate AI in production at zero cost.
+
+#### How it works
+
+- **Hybrid RAG:** vector search (Cloudflare Vectorize, bge-m3 embeddings) combined with keyword search (SQLite FTS5 on D1) through Reciprocal Rank Fusion.
+- **Backend:** a Cloudflare Worker in TypeScript, written without an LLM framework, with fallback across three providers (Groq, Workers AI and Gemini).
+- **Guardrails:** it refuses private-life topics before any search, resists prompt injection and cites the source of every answer.
+- **Automated evals:** more than 40 cases, with metrics for retrieval, refusals, privacy and system-prompt leaks. Privacy must score 100%.
+- **Cost:** zero, with no credit card registered on any service.
+
+#### Next phase
+
+Planned for the next phase: the generative interface, where the assistant changes the page's theme and layout through a tool with a closed schema (the model chooses and the code executes; it never generates HTML), and the evals running in CI on every change, including content changes, blocking the merge if quality drops.
+
+#### Decisions
+
+The architecture decisions are in the site repository's ADR, at `docs/adr/0001-jarvis.md`.
+
+### quicknode-cli
+
+Open-source project, MIT license, published on npm as `@10565/quicknode-cli`.
+
+#### What it does
+
+A CLI that generates Node.js APIs with Clean Architecture in a single command. It ships TypeScript or JavaScript templates, Docker with PostgreSQL, Swagger, tests and linting.
+
+#### Why he built it
+
+quicknode-cli came out of his undergraduate thesis, "A Comparative Analysis of Node.js Scaffolding Tools: Setup Time and Productivity". He compared existing tools and built his own to cut the initial setup time of a project.
+
+#### Key technical decision
+
+Zero runtime dependencies and publishing with npm provenance through GitHub Actions. The tool stays lightweight, and anyone who installs it can verify that the package was built from the official repository.
+
+#### Usage
+
+About 1,700 downloads on npm (December 2026).
+
+#### Links
+
+- Documentation: https://daksonc.github.io/QuickNode/
+- npm package: https://www.npmjs.com/package/@10565/quicknode-cli
+- Source code: https://github.com/DaksonC/QuickNode
+
+## Skills
+
+### Backend languages
+
+Node.js with TypeScript, Go and Python on the backend. PHP at Saipos, alongside Node.js and Go.
+
+### Applied AI
+
+RAG, chatbots and LLM automations (OpenAI, LangChain) since 2023. At Dataside, he built RAG chatbots and LLM automations as part of a team, using OpenAI, LangChain, Node.js, Python and Azure. He also built J.A.R.V.I.S., the assistant on this site.
+
+### Cloud
+
+AWS and Azure. He used AWS at Saipos and Delivery Much, and Azure at Dataside.
+
+### Redis, RabbitMQ and Kubernetes
+
+He has used Redis, RabbitMQ and Kubernetes for more than 3 years at work as a backend developer. One Redis example: a cache with a 24-hour TTL for an endpoint that queried a data lake, at Delivery Much.
+
+### Kafka
+
+He studied Kafka in a course of his graduate program in Software Engineering (USP/ESALQ). He has not used Kafka in production yet, but he knows the concepts of event streaming and, in practice, has worked with messaging through RabbitMQ.
+
+### Docker
+
+He uses Docker and included it in the quicknode-cli templates (Docker with PostgreSQL).
+
+### Frontend
+
+React, Next.js and Angular. He started his career as a Frontend Developer at Dataside.
+
+## Education and languages
+
+### Degrees
+
+- Postgraduate degree in Software Engineering, USP/ESALQ, from May 2024 to May 2026.
+- Bachelor's degree in Information Technology, Univesp, from August 2021 to August 2024.
+
+### Courses
+
+- AI Engineering, Alura, 222 hours, in 2026.
+- AI Solutions Architecture, Alura, 162 hours, in 2026.
+- English, Wise Up, in progress.
+
+### Languages
+
+- Portuguese: native.
+- English: intermediate (technical).
+
+## Teamwork
+
+He turns product requirements into business rules and APIs, helps define the technical solution before coding, builds accessible and responsive interfaces with designers, takes part in architecture decisions and follows deploys.
+
+### Delivering RAG as a team for different clients (Dataside)
+
+- **Situation:** the team had to deliver RAG chatbots to clients in very different fields (healthcare, energy and legal), each with its own documents, rules and restrictions.
+- **Task:** his part was the backend: APIs, integration with the clients' APIs and the RAG pipeline.
+- **Action:** the team aligned decisions together and reused what worked for one client in the next, adapting only what was specific to each domain.
+- **Result:** the chatbots were delivered to all three kinds of client, and what the team learned on one project shortened the path for the next.
+
+### From support to the definitive fix (Saipos)
+
+- **Situation:** on the support team, some production problems kept recurring and generating similar tickets.
+- **Task:** beyond closing the ticket, understand why it kept coming back.
+- **Action:** he investigated the cause with the team that owned the code and helped push the fix to the root cause, instead of handling it case by case.
+- **Result:** that kind of ticket stopped coming back, freeing the support team for other problems.
+
+### Turning product requirements into business rules (Delivery Much)
+
+- **Situation:** product requests arrived with rules that left edge cases open.
+- **Task:** turn the requirement into a business rule that could be implemented in the order and customer APIs.
+- **Action:** before coding, he settled open questions with product, listing the edge cases and agreeing on the expected behavior.
+- **Result:** deliveries with less rework and clear rules for whoever maintains the code later.
+
+## Recruiter FAQ
+
+### Work model and relocation
+
+He prefers remote work. He accepts hybrid with 1 day per week in the office and is willing to relocate to another country for the right opportunity.
+
+### Contract type
+
+He accepts Brazilian CLT employment or a contractor (PJ) arrangement.
+
+### Availability to start
+
+He can start 2 weeks after an accepted offer.
+
+### Location and time zone
+
+He lives in Florianópolis, SC, Brazil, on São Paulo time (UTC−3). He can offer about 4 hours of overlap with teams in other time zones.
+
+### English
+
+Intermediate level, used technically every day. He reads documentation and writes in English without difficulty and is studying at Wise Up to gain conversational fluency. He has not led a meeting in English yet; it is the next step he is preparing for.
+
+### Contact
+
+The best channel is email: daksonc@gmail.com. He is also on LinkedIn (https://www.linkedin.com/in/dakson-chaves-cruz-3b22b7244/) and GitHub (https://github.com/DaksonC). The résumé can be downloaded from the site as a PDF, in English and in Portuguese.
+
+## Contact
+
+- Email: daksonc@gmail.com
+- LinkedIn: https://www.linkedin.com/in/dakson-chaves-cruz-3b22b7244/
+- GitHub: https://github.com/DaksonC
+
+---
+
+# Dakson Chaves Cruz: engenheiro backend, sistemas com LLM
+
+Source: https://daksonc.github.io/pt/sobre/
+
+## Resumo
+
+### Quem é
+
+Dakson Chaves Cruz é engenheiro de software backend em Florianópolis, SC. Constrói sistemas distribuídos e funcionalidades com LLM em produção: agentes, RAG, avaliação, observabilidade e custo.
+
+Antes de programar, foi gerente comercial e supervisor de logística por mais de 8 anos. Essa experiência com clientes, pessoas e operação ainda guia a forma como ele constrói software.
+
+Trabalha com desenvolvimento desde 2022. Desde 2024 atua em plataformas de food-tech de grande escala (Delivery Much e Saipos) e, desde 2023, com funcionalidades baseadas em LLMs, como chatbots com RAG e automações.
+
+Stack principal: Python, Go e Node.js.
+
+### O que busca
+
+Nas palavras dele: "Quero trabalhar em produtos que melhorem a vida das pessoas de forma concreta. Gosto de problemas em que uma boa decisão técnica vira algo que alguém sente no dia a dia: um pedido que chega, uma resposta certa na hora certa, um processo que deixa de ser manual. Procuro um time que leve qualidade a sério, que discuta decisões abertamente e em que eu possa crescer como engenheiro de sistemas com IA em produção, sem deixar de lado a base de backend que construí até aqui."
+
+### Localização e modelo de trabalho
+
+Mora em Florianópolis, Santa Catarina, no Sul do Brasil. Prefere trabalho remoto e está aberto a vagas internacionais. Os detalhes (híbrido, mudança, contratação, disponibilidade) estão nas perguntas frequentes.
+
+### Resumo da trajetória
+
+- Software Developer na Saipos, desde janeiro de 2026.
+- Backend Developer na Delivery Much, de julho de 2024 a janeiro de 2026.
+- Na Dataside, de março de 2022 a julho de 2024, passou de Frontend Developer Trainee a Backend Developer.
+- Antes da tecnologia: mais de 8 anos como gerente comercial e supervisor de logística.
+
+## Experiência
+
+### Software Developer na Saipos
+
+Período: janeiro de 2026 até hoje. Modelo: remoto (empresa do Rio Grande do Sul).
+
+#### Contexto
+
+A Saipos desenvolve um sistema de gestão para restaurantes, que roda como uma plataforma distribuída com mais de 25 mil restaurantes, mais de 30 milhões de pedidos processados e mais de 100 integrações. Stack: Node.js, Go e PHP na AWS.
+
+#### Times e atuação
+
+Passou pelos times de sustentação e de franquias. Hoje está no time de CRM, onde desenvolve funcionalidades e corrige problemas em produção, participa da definição técnica das entregas e acompanha a saúde dos serviços depois de cada deploy.
+
+#### Caso: permissionamento e MFA no CRM
+
+- **Situação:** o CRM precisava controlar melhor quem acessa o quê e reforçar a segurança do login, numa plataforma usada por mais de 25 mil restaurantes.
+- **Tarefa:** atuou na implementação do permissionamento de usuários e da autenticação multifator (MFA).
+- **Ação:** participou da definição técnica com o time, implementou com testes unitários e acompanhou o deploy e o monitoramento depois da publicação.
+- **Resultado:** o CRM passou a ter controle de acesso por permissão e MFA no login, reduzindo o risco de acesso indevido aos dados dos restaurantes e de seus clientes.
+
+### Backend Developer na Delivery Much
+
+Período: julho de 2024 a janeiro de 2026. Local: Florianópolis, SC.
+
+#### Contexto
+
+A Delivery Much é uma plataforma de delivery focada no interior do Brasil, com mais de 200 cidades, mais de 3,5 milhões de usuários e mais de 10 mil lojas. Ele desenvolveu e manteve APIs de pedidos e de clientes em Node.js e Go na AWS, implementou regras de negócio a partir dos requisitos de produto e atuou em testes, depuração, correção de bugs e desempenho.
+
+#### Principal desafio: cache para um endpoint que consultava o data lake
+
+- **Situação:** um endpoint consultava diretamente um data lake, uma operação cara e lenta para o volume de chamadas que recebia.
+- **Tarefa:** reduzir latência e carga sem mudar o contrato da API.
+- **Ação:** colocou um cache no Redis com TTL de 24 horas, já que os dados consultados não precisavam ser atualizados mais de uma vez por dia.
+- **Resultado:** as consultas repetidas passaram a ser respondidas pelo cache, reduzindo o tempo de resposta e a carga no data lake.
+
+#### Segurança
+
+Implementou medidas de proteção de dados sensíveis de clientes nas APIs.
+
+### De trainee a Backend Developer na Dataside
+
+Período: março de 2022 a julho de 2024. Local: estado de São Paulo.
+
+#### Cargos
+
+Três cargos em pouco mais de dois anos:
+
+- Frontend Developer Trainee, de março de 2022 a março de 2023.
+- Frontend Developer, de março de 2023 a outubro de 2023.
+- Backend Developer, de outubro de 2023 a julho de 2024.
+
+#### Atuação
+
+Em time, desenvolveu chatbots com RAG e automações com LLM (OpenAI e LangChain) em Node.js e Python na Azure, para clientes dos setores de saúde, energia e jurídico. Também trabalhou com APIs, modelagem de bancos de dados, autenticação e segurança.
+
+#### Caso: RAG para uma empresa do setor de energia (hidrelétrica)
+
+O nome do cliente não é citado por confidencialidade.
+
+- **Situação:** o cliente queria um assistente que respondesse com base nos documentos internos, mas parte dos assuntos não podia vir a público.
+- **Tarefa:** construir o RAG garantindo que esses assuntos não aparecessem nas respostas, e medir se as respostas eram boas.
+- **Ação:** os assuntos restritos foram tratados para não chegarem às respostas: o conteúdo sensível ficou fora do que o assistente podia usar, e ele recusava perguntas sobre esses temas. Avaliou a qualidade das respostas com perguntas de teste, comparando o que o assistente respondia com o esperado, com atenção especial às interações por áudio, em que a transcrição pode distorcer a pergunta.
+- **Resultado:** o assistente foi entregue ao cliente sem expor os assuntos restritos, e a avaliação deu ao time um critério objetivo para decidir se uma mudança melhorava ou piorava as respostas.
+- **O que faria diferente hoje:** automatizaria essa avaliação para rodar a cada mudança, que é o que ele fez no J.A.R.V.I.S.
+
+## Projetos
+
+### J.A.R.V.I.S.
+
+O J.A.R.V.I.S. é o assistente que responde às perguntas neste site. Ele o construiu como projeto de vitrine para mostrar IA em produção com custo zero.
+
+#### Como funciona
+
+- **RAG híbrido:** busca vetorial (Cloudflare Vectorize, embeddings bge-m3) combinada com busca por palavra-chave (SQLite FTS5 no D1) por Reciprocal Rank Fusion.
+- **Backend:** Cloudflare Worker em TypeScript, escrito sem framework de LLM, com fallback entre três provedores (Groq, Workers AI e Gemini).
+- **Guardrails:** recusa assuntos de vida privada antes de qualquer busca, resiste a prompt injection e cita a fonte de cada resposta.
+- **Evals automáticos:** mais de 40 casos, com métricas de busca, recusa, privacidade e vazamento do prompt. Privacidade precisa de 100%.
+- **Custo:** zero, sem cartão cadastrado em nenhum serviço.
+
+#### Próxima fase
+
+Previsto para a próxima fase: a interface generativa, em que o assistente muda tema e layout da página por meio de uma ferramenta com schema fechado (o modelo escolhe e o código executa; ele nunca gera HTML), e os evals rodando no CI a cada mudança, inclusive de conteúdo, bloqueando o merge se a qualidade cair.
+
+#### Decisões
+
+As decisões de arquitetura estão no ADR do repositório do site, em `docs/adr/0001-jarvis.md`.
+
+### quicknode-cli
+
+Projeto de código aberto, licença MIT, publicado no npm como `@10565/quicknode-cli`.
+
+#### O que faz
+
+CLI que gera APIs Node.js com Arquitetura Limpa em um único comando. Traz templates em TypeScript ou JavaScript, Docker com PostgreSQL, Swagger, testes e lint prontos.
+
+#### Por que criou
+
+A quicknode-cli nasceu do TCC dele, "Análise Comparativa de Ferramentas de Scaffolding Node.js: Tempo de Configuração e Produtividade". Ele comparou ferramentas existentes e construiu a própria para atacar o tempo de configuração inicial de um projeto.
+
+#### Decisão técnica em destaque
+
+Zero dependências de runtime e publicação com procedência (provenance) no npm via GitHub Actions. Assim a ferramenta fica leve, e quem instala pode verificar que o pacote saiu do repositório oficial.
+
+#### Uso
+
+Cerca de 1,7 mil downloads no npm (dezembro de 2026).
+
+#### Links
+
+- Documentação: https://daksonc.github.io/QuickNode/
+- Pacote no npm: https://www.npmjs.com/package/@10565/quicknode-cli
+- Código-fonte: https://github.com/DaksonC/QuickNode
+
+## Competências
+
+### Linguagens de backend
+
+Node.js com TypeScript, Go e Python no backend. PHP na Saipos, junto com Node.js e Go.
+
+### IA aplicada
+
+RAG, chatbots e automações com LLM (OpenAI, LangChain) desde 2023. Na Dataside, construiu em time chatbots com RAG e automações com LLM usando OpenAI, LangChain, Node.js, Python e Azure. Também construiu o J.A.R.V.I.S., o assistente deste site.
+
+### Cloud
+
+AWS e Azure. Usou AWS na Saipos e na Delivery Much, e Azure na Dataside.
+
+### Redis, RabbitMQ e Kubernetes
+
+Usa Redis, RabbitMQ e Kubernetes há mais de 3 anos no trabalho como backend. Um exemplo com Redis: um cache com TTL de 24 horas para um endpoint que consultava um data lake, na Delivery Much.
+
+### Kafka
+
+Estudou Kafka numa disciplina da pós-graduação em Engenharia de Software (USP/ESALQ). Ainda não usou Kafka em produção, mas conhece os conceitos de streaming de eventos e, na prática, já trabalhou com mensageria via RabbitMQ.
+
+### Docker
+
+Usa Docker e o incluiu nos templates da quicknode-cli (Docker com PostgreSQL).
+
+### Frontend
+
+React, Next.js e Angular. Começou a carreira como Frontend Developer na Dataside.
+
+## Formação e idiomas
+
+### Formação acadêmica
+
+- Pós-graduação em Engenharia de Software, USP/ESALQ, de maio de 2024 a maio de 2026.
+- Graduação em Tecnologia da Informação, Univesp, de agosto de 2021 a agosto de 2024.
+
+### Cursos
+
+- Engenharia de IA, Alura, 222 horas, em 2026.
+- Arquitetura de Soluções com IA, Alura, 162 horas, em 2026.
+- Inglês, Wise Up, em andamento.
+
+### Idiomas
+
+- Português: nativo.
+- Inglês: intermediário (técnico).
+
+## Trabalho em equipe
+
+Transforma requisitos de produto em regras de negócio e APIs, ajuda a definir a solução técnica antes de começar a codar, constrói interfaces acessíveis e responsivas junto com designers, participa das decisões de arquitetura e acompanha os deploys.
+
+### Entregando RAG em time para clientes diferentes (Dataside)
+
+- **Situação:** o time precisava entregar chatbots com RAG para clientes de áreas muito diferentes (saúde, energia e jurídico), cada um com documentos, regras e restrições próprios.
+- **Tarefa:** a parte dele era o backend: APIs, integração com as APIs dos clientes e o pipeline do RAG.
+- **Ação:** o time alinhava as decisões em conjunto e reaproveitava o que funcionava de um cliente no outro, adaptando só o que era específico de cada domínio.
+- **Resultado:** os chatbots foram entregues aos três tipos de cliente, e o que o time aprendeu num projeto encurtou o caminho do seguinte.
+
+### Da sustentação para a solução definitiva (Saipos)
+
+- **Situação:** no time de sustentação, alguns problemas em produção se repetiam e geravam chamados parecidos.
+- **Tarefa:** além de resolver o chamado, entender por que ele voltava.
+- **Ação:** investigou a causa junto com o time dono do código e ajudou a levar a correção para a raiz, em vez de só tratar caso a caso.
+- **Resultado:** aquele tipo de chamado deixou de voltar, liberando a sustentação para outros problemas.
+
+### Traduzindo requisito de produto em regra de negócio (Delivery Much)
+
+- **Situação:** demandas de produto chegavam com regras que deixavam casos de borda em aberto.
+- **Tarefa:** transformar o requisito em regra de negócio implementável nas APIs de pedidos e clientes.
+- **Ação:** antes de codar, fechava as dúvidas com produto, levantando os casos de borda e combinando o comportamento esperado.
+- **Resultado:** entregas com menos retrabalho e regras claras para quem mantém o código depois.
+
+## Perguntas frequentes de recrutadores
+
+### Modelo de trabalho e mudança
+
+Prefere trabalho remoto. Aceita híbrido com 1 dia presencial por semana e topa se mudar para outro país pela oportunidade certa.
+
+### Tipo de contratação
+
+Aceita CLT ou PJ (contractor).
+
+### Disponibilidade para começar
+
+Pode começar 2 semanas depois da proposta aceita.
+
+### Localização e fuso horário
+
+Mora em Florianópolis, SC, no horário de São Paulo (UTC−3). Consegue cerca de 4 horas de sobreposição com times em outros fusos.
+
+### Inglês
+
+Nível intermediário, com uso técnico no dia a dia. Lê documentação e escreve em inglês sem dificuldade e está estudando, na Wise Up, para ganhar fluência em conversação. Ainda não conduziu uma reunião em inglês; é o próximo passo que está preparando.
+
+### Contato
+
+O melhor canal é o e-mail daksonc@gmail.com. Também está no LinkedIn (https://www.linkedin.com/in/dakson-chaves-cruz-3b22b7244/) e no GitHub (https://github.com/DaksonC). O currículo em PDF pode ser baixado no site, em português e em inglês.
+
+## Contato
+
+- E-mail: daksonc@gmail.com
+- LinkedIn: https://www.linkedin.com/in/dakson-chaves-cruz-3b22b7244/
+- GitHub: https://github.com/DaksonC
