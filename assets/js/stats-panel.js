@@ -152,8 +152,8 @@
     return el(
       'dl',
       { class: 'stats-totals' },
-      items.flatMap(function (i) {
-        return [el('dt', null, [i[0]]), el('dd', null, [i[1]])];
+      items.map(function (i) {
+        return el('div', null, [el('dt', null, [i[0]]), el('dd', null, [i[1]])]);
       }),
     );
   }
