@@ -2,7 +2,7 @@
 
 > Transcrição em Markdown do documento original no Google Docs (PDF exportado em 06/12/2026). Em caso de divergência, vale o documento original.
 
-**Status:** Proposto (rev. 5: projeto nomeado J.A.R.V.I.S.; rev. 4 incluiu informações pessoais e guardrails de privacidade) | **Data:** 06/12/2026 | **Autor:** Cruz | **Revisão:** a cada fase concluída
+**Status:** Proposto (rev. 6: estatísticas anônimas de visitas e SEO para buscas com IA, §3.10 e §3.11; rev. 5: projeto nomeado J.A.R.V.I.S.; rev. 4 incluiu informações pessoais e guardrails de privacidade) | **Data:** 06/12/2026 | **Autor:** Cruz | **Revisão:** a cada fase concluída
 
 ## 1. Contexto
 
@@ -156,6 +156,66 @@ O histórico fica no D1 e vira uma página pública "como este assistente é tes
 | CI e evals | GitHub Actions (repo público) | Não | Não se aplica a repositório público |
 
 **Regra:** nenhuma conta recebe cartão. Na Cloudflare, nunca ativar o plano Workers Paid, porque ele passaria a cobrar o excedente em vez de bloquear.
+
+### 3.10 Estatísticas anônimas de visitas (rev. 6, 07/12/2026)
+
+**Decisão:** contar as visitas e o uso do J.A.R.V.I.S. com o próprio Worker e o D1, gravando só **contagens agregadas**. Nenhum serviço ou biblioteca de analytics.
+
+**Por quê:** o Cruz quer saber de onde vêm as visitas (país, estado e cidade), por onde chegaram, o que foi visto e como o chat é usado, para medir a jornada do §4. O site promete não ter rastreadores, e essa promessa continua valendo: o que é coletado não identifica ninguém, nem com esforço.
+
+| Coletado | Como |
+|---|---|
+| Página vista e abertura do chat | `navigator.sendBeacon` em `text/plain` (sem preflight) para `POST /visit`, uma vez por página e uma por abertura do chat |
+| Página, idioma, tipo de tela (celular ou computador) | Listas fechadas validadas no Worker; nada de texto livre |
+| Origem | Categoria normalizada no navegador: `linkedin`, `google`, `github`, `bing`, `ia`, `direto` ou `outro` (pelo `utm_source` ou pelo host do `document.referrer`; a URL não sai do navegador) |
+| Primeira página da sessão | Marca local em `sessionStorage`; vira só um booleano no evento, nunca um identificador |
+| País e estado | `request.cf.country` e `request.cf.regionCode`, no Worker |
+| Cidade | `request.cf.city`, só na primeira página da sessão, numa tabela separada **por mês** e sem cruzamento com dia, página, origem, idioma, tela ou chat |
+| Chat | Por pergunta: intenção (`career`, `personal`, `private`, `out_of_scope`, `injection`), resultado, idioma, país e estado. Nunca o texto, nunca a cidade; os evals não contam |
+
+| Não coletado, nunca | Por quê |
+|---|---|
+| IP, User-Agent, cookies, identificador de visitante, nem um hash de qualquer um deles | Um hash de IP ou de User-Agent continua sendo um identificador. O IP só existe em memória, para o rate limit; o User-Agent só para filtrar robôs |
+| CEP, latitude e longitude | Precisão que aponta para uma casa. O código nem lê esses campos do `request.cf` |
+| Texto do chat | Já é dado pessoal pelo §3.2; as estatísticas guardam só a categoria |
+| Fingerprinting (canvas, fontes, fuso, plugins) | Seria um identificador disfarçado |
+
+**Proteções:**
+
+- **Cada linha do banco é um grupo**, nunca uma pessoa: as chaves são dia, evento, página, idioma, país, estado, origem e tela, com as colunas `pageviews` e `sessions`.
+- **Teste das migrações:** o CI lê as migrações e falha se uma tabela de estatísticas ganhar uma coluna que identifique alguém, como `ip`, `user_agent`, `lat`, `lon`, `postal` ou `visitor_id`. Também falha se `city` aparecer fora de `visits_city_monthly`, ou se essa tabela ganhar uma coluna de dia, página, origem, idioma ou tela.
+- **Reidentificação pela cidade:** uma visita de uma cidade pequena, num dia, vinda do LinkedIn pode apontar para uma pessoa. Por isso:
+  - a cidade é agregada por mês e não é cruzada com mais nada;
+  - o painel só mostra uma cidade pelo nome a partir de `STATS_MIN_CITY_SESSIONS` sessões no período (padrão 3); as demais somam em "outras cidades" do estado.
+- **Escolha do visitante:** com Global Privacy Control, Do Not Track ou `navigator.webdriver`, o navegador não envia nada.
+- **Robôs:** User-Agent vazio ou de robô conhecido, e `request.cf.verifiedBotCategory`, são descartados (a resposta continua 204).
+- **Painel privado:** `GET /stats` exige `Authorization: Bearer <STATS_TOKEN>`, com comparação em tempo constante e rate limit. A página `/stats/` tem `noindex`, é bloqueada no `robots.txt` e não tem link a partir do site.
+- **Rate limit em memória** em `/visit` e `/stats`: um `Map` por isolate, sem gravar nada. É menos preciso que o do chat, mas o pior caso é um contador inflado.
+- **O rodapé diz o que é contado**, em PT e EN.
+
+**Alternativas descartadas:**
+
+- **Cloudflare Web Analytics:** script de terceiro, uma exceção na CSP e sem cidade.
+- **Plausible, GoatCounter e afins:** serviço externo, e alguns pedem cartão.
+- **Logs do Worker:** teriam IP e User-Agent.
+
+**Custo:** zero.
+
+- Cada página vista é uma escrita no D1 (duas na primeira página da sessão). O D1 Free permite 100 mil escritas por dia, muito acima do tráfego de um portfólio.
+- O GitHub Pages e o Worker não mudam de plano.
+
+### 3.11 SEO para buscadores e buscas com IA (rev. 6, 07/12/2026)
+
+**Decisão:** o que o J.A.R.V.I.S. sabe também fica legível sem conversar, porque crawlers não abrem o chat.
+
+- **Páginas estáticas:** `about/` (EN) e `pt/sobre/` (PT), geradas de `jarvis/knowledge/` por `npm run build:pages`, com o resultado commitado (o GitHub Pages não tem build). O `pessoal.md` e a remuneração ficam de fora.
+- **Dados estruturados (JSON-LD):** `ProfilePage`/`Person`, `SoftwareSourceCode` e `FAQPage`. São blocos de dados, não executam, então a CSP continua sem `unsafe-inline`.
+- **`llms.txt` e `llms-full.txt`** (formato do llmstxt.org).
+- **`sitemap.xml`** com `lastmod` determinístico.
+- **`robots.txt`:** libera os crawlers de busca e de IA e bloqueia `/stats/` e `/jarvis/` em todos os grupos.
+- **IndexNow:** um job do CI avisa Bing e Yandex quando o sitemap muda.
+
+**Por quê:** quem pesquisa o nome do Cruz, ou "backend engineer Go Python LLM Brasil remoto", no Google, no Bing ou numa IA (o Bing alimenta o Copilot e parte das buscas do ChatGPT) precisa achar o site e citar fatos corretos. Os fatos vêm da mesma base revisada que o assistente usa, e o CI falha se as páginas geradas ficarem desatualizadas ou se aparecer nelas algum termo privado.
 
 ## 4. Jornada do recrutador
 

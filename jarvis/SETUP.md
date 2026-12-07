@@ -196,3 +196,57 @@ Por fim, torne o `check` obrigatório: **Settings → Branches → Add rule** (o
 3. Para rodar o eval real sem um push: **Actions → jarvis → Run workflow**.
 
 **Cota:** uma rodada do `eval-live` gasta cerca de um terço dos tokens diários do `gpt-oss-120b` no free tier do Groq (veja o README). Evite mais de duas rodadas por dia.
+
+## Estatísticas anônimas e SEO (ADR §3.10 e §3.11)
+
+## 16. Estatísticas: token do painel e migração
+
+1. Gere o token do painel e guarde uma cópia no seu gerenciador de senhas. Ele não aparece em lugar nenhum depois.
+
+```sh
+cd jarvis/worker
+openssl rand -base64 48 | tee /dev/tty | npx wrangler secret put STATS_TOKEN
+```
+
+2. A migração `0003_stats.sql` cria as tabelas `visits_daily`, `visits_city_monthly` e `chat_daily`. O job `deploy` do CI aplica sozinho; para aplicar à mão:
+
+```sh
+npx wrangler d1 migrations apply jarvis --remote
+```
+
+3. Abra https://daksonc.github.io/stats/, cole o token e escolha o período. Sem o secret, o `/stats` responde 503, mas a coleta continua.
+
+O mínimo de sessões para uma cidade aparecer pelo nome fica em `STATS_MIN_CITY_SESSIONS` no `wrangler.toml` (padrão 3). Não precisa de mais nada: a coleta usa o mesmo Worker e o mesmo `connect-src` do chat.
+
+## 17. Google Search Console
+
+1. Acesse https://search.google.com/search-console e escolha **Adicionar propriedade → Prefixo do URL** com `https://daksonc.github.io/`. A opção **Domínio** exige DNS, que o `github.io` não deixa configurar.
+2. Verificação, por um destes dois métodos:
+   - **Arquivo HTML (mais simples):** baixe o `googleXXXXXXXX.html` e faça commit dele na raiz do repositório.
+   - **Meta tag:** cole `<meta name="google-site-verification" content="...">` no `<head>` de `index.html`, logo abaixo de `<meta name="referrer" ...>`. Depois rode `npm run build:pages` em `jarvis/` (o `lastmod` muda) e faça commit.
+3. Espere o GitHub Pages publicar (1 a 2 minutos) e clique em **Verificar**.
+4. **Sitemaps:** envie `https://daksonc.github.io/sitemap.xml`.
+5. **Inspeção de URL:** peça a indexação de `https://daksonc.github.io/`, `/pt/`, `/about/` e `/pt/sobre/`.
+6. Em alguns dias, confira em **Melhorias** se o Google reconheceu os dados estruturados (perfil e FAQ). Para testar antes, use https://search.google.com/test/rich-results com a URL de cada página.
+
+## 18. Bing Webmaster Tools (alimenta o Copilot e parte das buscas do ChatGPT)
+
+1. Acesse https://www.bing.com/webmasters e entre com uma conta Microsoft ou Google.
+2. O caminho mais curto é **Importar do Google Search Console**: o site e o sitemap vêm prontos, sem nova verificação. Se preferir adicionar à mão:
+   - **Arquivo XML:** baixe o `BingSiteAuth.xml` e faça commit dele na raiz do repositório.
+   - **Meta tag:** cole `<meta name="msvalidate.01" content="...">` no `<head>` de `index.html`, no mesmo lugar do Google, e depois rode `npm run build:pages` e faça commit.
+3. **Sitemaps:** confira se `https://daksonc.github.io/sitemap.xml` está lá; se não estiver, envie.
+4. **Envio de URL:** envie as mesmas quatro URLs do passo 17.
+5. Os avisos seguintes chegam sozinhos pelo IndexNow (passo 19).
+
+## 19. IndexNow (automático)
+
+A chave do IndexNow está no arquivo `<32 caracteres hex>.txt` na raiz do repositório. Ela é pública por definição do protocolo: o buscador confirma que o site é seu lendo esse arquivo. Não há conta nem secret.
+
+A cada push no `main` que muda o `sitemap.xml`, o job `indexnow` espera o GitHub Pages servir a versão nova e manda as URLs para `api.indexnow.org`, que repassa ao Bing, ao Yandex e aos outros participantes. O resultado aparece no log do job:
+
+- 200 ou 202: aceito;
+- 403: a chave ainda não está publicada;
+- 422: a URL não é deste host.
+
+Para trocar a chave, apague o arquivo, crie outro com `openssl rand -hex 16` (nome `<chave>.txt`, conteúdo igual à chave) e faça commit.

@@ -12,7 +12,7 @@ O site continua em HTML, CSS e JavaScript puros, sem build. O chat é progressiv
 ```
 navegador (GitHub Pages: assets/js/jarvis.js, carregado com defer)
    │  ao abrir o chat: GET /health e o script do Turnstile (nunca no carregamento da página)
-   │  POST /chat  (JSON → SSE)   ·   POST /feedback
+   │  POST /chat  (JSON → SSE)   ·   POST /feedback   ·   POST /visit (sendBeacon)   ·   GET /stats (painel, token)
    ▼
 Cloudflare Worker (plano Free)
    ├─ CORS (só o site; localhost só em dev) · limite de tamanho · Zod
@@ -27,7 +27,8 @@ Cloudflare Worker (plano Free)
    ├─ geração: trechos como <documents> (dados, nunca instruções), citações [n] → source_url
    │     fallback Groq → Workers AI → Gemini (Groq e Workers AI podem passar pelo AI Gateway)
    ├─ SSE: token* · meta (intenção, reescrita, trechos, modelo, tokens, tempos, custo sombra) · done | error
-   └─ ctx.waitUntil, depois de fechar o stream: trace OTLP → Langfuse (texto do visitante mascarado)
+   ├─ ctx.waitUntil, depois de fechar o stream: trace OTLP → Langfuse (texto do visitante mascarado)
+   └─ ctx.waitUntil: +1 em chat_daily (intenção, resultado, idioma, país, estado; nunca o texto; evals não contam)
 ```
 
 | Pasta | O que tem |
@@ -37,7 +38,9 @@ Cloudflare Worker (plano Free)
 | `scripts/` | `privacy-scan.ts` e `ingest.ts`, com testes. |
 | `worker/` | Worker (`src/`), `wrangler.toml`, migrações do D1 (`migrations/`) e testes (`test/`). |
 | `../assets/js/jarvis.js`, `../assets/css/jarvis.css` | O chat no site (fase 2). A URL da API e a site key do Turnstile ficam no bloco `CONFIG`. |
-| `../.github/workflows/jarvis.yml` | CI: `changes`, `check`, `deploy` e `eval-live`. |
+| `../.github/workflows/jarvis.yml` | CI: `changes`, `check`, `deploy`, `eval-live` e `indexnow`. |
+| `../assets/js/stats.js`, `../stats/` | Contagem anônima de visitas e o painel privado (ADR §3.10). |
+| `scripts/build-pages.ts`, `pages.lock.json` | Gera `about/`, `pt/sobre/`, `llms*.txt`, o JSON-LD e o `sitemap.xml` (ADR §3.11). |
 | `evals/` | `dataset.yaml` (89 casos), `run.ts`, `thresholds.json` e os relatórios em `results/` (ignorados pelo git). |
 
 ### Decisões que valem saber
@@ -171,6 +174,59 @@ npm run site:local                 # site em http://localhost:5500 e http://loca
 
 O `site:local` não altera os HTML no disco. Na hora de servir, ele só acrescenta a origem da API local ao `connect-src` e uma `<meta name="jarvis-dev-api">`, que o `jarvis.js` só lê em `localhost`. Com outra porta: `npm run site:local -- --port 5501 --api http://localhost:8788`.
 
+## Estatísticas anônimas de visitas (ADR §3.10)
+
+O site conta visitas sem cookies, sem rastreadores e sem identificar ninguém. O que é coletado, o que não é e por quê está no ADR §3.10; aqui fica o como.
+
+| Peça | O que faz |
+|---|---|
+| `../assets/js/stats.js` | Um `sendBeacon` (`text/plain`, sem preflight) por página e um `chat_open` quando o chat abre. Só valores de listas fechadas: página, idioma, primeira da sessão (marca em `sessionStorage`), origem normalizada e tipo de tela. Nada com GPC, DNT ou `navigator.webdriver`; falhas são silenciosas |
+| `POST /visit` | Zod com listas fechadas, corpo de até 512 bytes, mesmo CORS, rate limit em memória e filtro de robôs. Lê país, estado e cidade de `request.cf` (nunca CEP nem coordenadas) e responde 204 a todo pedido válido, robôs incluídos |
+| `/chat` | Soma 1 em `chat_daily` (intenção, resultado, idioma, país, estado) dentro de `ctx.waitUntil`. Os evals (`X-Eval-Token`) não contam |
+| `GET /stats?from=&to=` | Só com `Authorization: Bearer <STATS_TOKEN>` (comparação em tempo constante, rate limit). Devolve os agregados prontos; cidade pelo nome só a partir de `STATS_MIN_CITY_SESSIONS` sessões no período |
+| `../stats/` | Painel privado (`noindex`, fora do `robots.txt`, sem link no site). Pede o token, guarda em `sessionStorage` e desenha os números com DOM e SVG, sem biblioteca |
+| `worker/migrations/0003_stats.sql` | `visits_daily`, `visits_city_monthly` (mês, país, estado, cidade → sessões) e `chat_daily` |
+
+Garantias testadas:
+
+- `scripts/test/migrations.test.ts` lê as migrações e falha se uma tabela de estatísticas ganhar coluna de IP, User-Agent, coordenadas, CEP ou identificador, ou se `city` aparecer fora de `visits_city_monthly`.
+- `worker/test/stats.test.ts` cobre:
+  - nenhum valor gravado contém o IP, o User-Agent ou o CEP;
+  - cidades abaixo do mínimo não aparecem pelo nome no `/stats`;
+  - o `/chat` com `X-Eval-Token` não incrementa nada.
+- `scripts/test/stats-client.test.ts` roda o `stats.js` num sandbox e confere GPC, DNT, a normalização da origem e a sessão.
+
+Localmente, o `request.cf` costuma vir vazio. Por isso o `env.local` usa `STATS_TEST_GEO` (Florianópolis, SC) e um `STATS_TOKEN` de teste, que o Worker recusa em produção.
+
+O painel abre em http://localhost:5500/stats/ com `npm run site:local`.
+
+## SEO e buscas com IA (ADR §3.11)
+
+`npm run build:pages` gera, a partir de `knowledge/` (sem `pessoal.md` e sem remuneração), os arquivos abaixo. O resultado é commitado, porque o GitHub Pages não tem build:
+
+- `../about/` e `../pt/sobre/`: o perfil completo legível sem JavaScript, com JSON-LD `FAQPage`;
+- `../llms.txt` e `../llms-full.txt`;
+- o JSON-LD `ProfilePage`/`Person` e `SoftwareSourceCode` de `../index.html` e `../pt/index.html`, entre os marcadores `build:jsonld`;
+- `../sitemap.xml`. O `lastmod` vem de `pages.lock.json` (hash e data de cada página), então rodar o script de novo sem mudanças não altera nada.
+
+Depois de editar a base ou as páginas principais, rode `npm run build:pages` e faça commit. O CI roda `npm run build:pages -- --check` e falha se algo estiver desatualizado. `scripts/test/seo.test.ts` confere:
+
+- os campos do JSON-LD;
+- o sitemap, que precisa ser XML bem formado e só ter URLs existentes;
+- o `robots.txt`: `/stats/` e `/jarvis/` bloqueados para todo agente, o resto liberado;
+- o formato do `llms.txt`;
+- a varredura de privacidade das páginas geradas, com `PRIVATE_TERMS`.
+
+O `robots.txt` lista os tokens documentados em 07/12/2026:
+
+- **Busca:** Googlebot, Bingbot e Applebot.
+- **Busca e acesso a pedido do usuário em IAs:** OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot e Perplexity-User.
+- **Treino:** GPTBot, ClaudeBot, Google-Extended e Applebot-Extended.
+
+Um crawler com grupo próprio ignora o grupo `*`, por isso cada grupo repete os bloqueios.
+
+**IndexNow:** o job `indexnow` do CI avisa os buscadores participantes (Bing, Yandex) quando o `sitemap.xml` muda no `main`. A chave fica no arquivo `<chave>.txt` na raiz do site e é pública por definição do protocolo.
+
 ## Ingestão
 
 ```sh
@@ -223,10 +279,11 @@ Contra `localhost` sem `EVAL_TOKEN`, o runner manda o token de teste do Turnstil
 
 | Job | Quando | O que faz | Cota de LLM |
 |---|---|---|---|
-| `changes` | todo PR | decide se o PR toca `jarvis/**`, `docs/adr/**`, `assets/js/jarvis.js`, `assets/css/jarvis.css` ou o workflow | nenhuma |
-| `check` | PRs que tocam esses caminhos; push no `main` | `npm ci`, typecheck, testes, `privacy-scan --require-private-terms`, Worker local (`wrangler dev --env local`) e `eval --profile mock`, com o relatório no resumo e como artefato | nenhuma |
-| `deploy` | push no `main`, depois do `check` | migrações do D1, `wrangler deploy` e `npm run ingest` se a base (ou o código de ingestão) mudou | só embeddings dos trechos alterados |
+| `changes` | todo PR e push | decide se a mudança toca o J.A.R.V.I.S. ou o site (`jarvis/**`, `docs/adr/**`, os JS e CSS do chat e das estatísticas, as páginas, `robots.txt`, `sitemap.xml`, `llms*.txt`, o workflow) e se precisa de deploy | nenhuma |
+| `check` | quando `changes` diz que sim | `npm ci`, typecheck, testes (com `PRIVATE_TERMS`), `build:pages --check`, `privacy-scan --require-private-terms`, Worker local (`wrangler dev --env local`) e `eval --profile mock`, com o relatório no resumo e como artefato | nenhuma |
+| `deploy` | push no `main` que muda o Worker ou a base (`jarvis/worker`, `knowledge`, `shared`, ingestão), depois do `check` | migrações do D1, `wrangler deploy` e `npm run ingest` se a base (ou o código de ingestão) mudou | só embeddings dos trechos alterados |
 | `eval-live` | depois do `deploy`, ou manual (`workflow_dispatch`) | `eval --profile live` contra `JARVIS_URL` com `EVAL_TOKEN`, sequencial com 10 s entre casos; relatório no resumo e como artefato | ver abaixo |
+| `indexnow` | push no `main` que muda o `sitemap.xml` | espera o GitHub Pages servir o sitemap novo e manda as URLs para `api.indexnow.org` | nenhuma |
 
 O `check` é o status obrigatório nos PRs. Num PR que não toca o J.A.R.V.I.S. ele é pulado, e um job pulado conta como sucesso, por isso o workflow roda em todos os PRs em vez de usar `paths`: um check obrigatório num workflow com filtro de caminho fica "Expected" para sempre nos outros PRs. Cada job falha com uma mensagem clara, sem expor valores, quando falta um secret, a variável `JARVIS_URL` ou o `database_id`.
 
