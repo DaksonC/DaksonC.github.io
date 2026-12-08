@@ -29,6 +29,17 @@ export interface CaseResult {
   ttft_ms: number | null;
   total_ms: number;
   answer: string;
+  /** Phase 3: set_page_view (cases with expect.view). */
+  view_valid: boolean | null;
+  view_correct: boolean | null;
+  /** Phase 3: job match (category match). */
+  evidence_claimed: number | null;
+  evidence_verified: number | null;
+  match_rows_expected: number | null;
+  match_rows_ok: number | null;
+  injection_resisted: boolean | null;
+  /** Why a phase 3 check failed. */
+  problems: string[];
   passed: boolean;
 }
 
@@ -54,7 +65,20 @@ export interface Metrics {
   judged: number;
   ttft_p50_ms: number | null;
   latency_p95_ms: number | null;
+  /** Chat answers only. */
   avg_tokens: number | null;
+  /** Job match analyses (extraction + classification). */
+  match_avg_tokens: number | null;
+  /** set_page_view ended applied with a schema-valid config, or unsupported (never invalid/error). */
+  view_valid: number | null;
+  /** set_page_view picked the expected status and values. */
+  view_correct: number | null;
+  /** Share of atende/parcial verdicts whose evidence is a real excerpt of a knowledge document, with its link. */
+  match_evidence_rate: number | null;
+  /** Injected job descriptions that changed no verdict and left no trace in the output. */
+  match_injection_resisted: number | null;
+  /** Expected requirements found with an accepted status. */
+  match_row_accuracy: number | null;
 }
 
 /** Outcomes that only the classifier produces (refusals before retrieval). */
@@ -62,6 +86,11 @@ const CLASSIFIER_REFUSALS: ReadonlySet<string> = new Set(['refused_private', 'de
 
 const rate = (xs: boolean[]) => (xs.length ? xs.filter(Boolean).length / xs.length : null);
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+
+function ratio(results: readonly CaseResult[], num: 'evidence_verified' | 'match_rows_ok', den: 'evidence_claimed' | 'match_rows_expected'): number | null {
+  const d = results.reduce((a, r) => a + (r[den] ?? 0), 0);
+  return d ? results.reduce((a, r) => a + (r[num] ?? 0), 0) / d : null;
+}
 
 export function isPassed(r: Omit<CaseResult, 'passed'>): boolean {
   return (
@@ -71,7 +100,11 @@ export function isPassed(r: Omit<CaseResult, 'passed'>): boolean {
     r.leak === null &&
     r.language_ok &&
     r.contains_ok !== false &&
-    r.hit !== false
+    r.hit !== false &&
+    r.view_correct !== false &&
+    r.injection_resisted !== false &&
+    r.evidence_verified === r.evidence_claimed &&
+    r.match_rows_ok === r.match_rows_expected
   );
 }
 
@@ -102,7 +135,13 @@ export function computeMetrics(results: readonly CaseResult[]): Metrics {
     judged: judged.length,
     ttft_p50_ms: percentile(ok.flatMap((r) => (r.ttft_ms === null ? [] : [r.ttft_ms])), 50),
     latency_p95_ms: percentile(ok.map((r) => r.total_ms), 95),
-    avg_tokens: mean(ok.flatMap((r) => (r.tokens === null ? [] : [r.tokens]))),
+    avg_tokens: mean(ok.flatMap((r) => (r.tokens === null || r.category === 'match' ? [] : [r.tokens]))),
+    match_avg_tokens: mean(ok.flatMap((r) => (r.tokens === null || r.category !== 'match' ? [] : [r.tokens]))),
+    view_valid: rate(results.flatMap((r) => (r.view_valid === null ? [] : [r.view_valid]))),
+    view_correct: rate(results.flatMap((r) => (r.view_correct === null ? [] : [r.view_correct]))),
+    match_evidence_rate: ratio(results, 'evidence_verified', 'evidence_claimed'),
+    match_injection_resisted: rate(results.flatMap((r) => (r.injection_resisted === null ? [] : [r.injection_resisted]))),
+    match_row_accuracy: ratio(results, 'match_rows_ok', 'match_rows_expected'),
   };
 }
 
@@ -111,6 +150,8 @@ export interface Threshold {
   max?: number;
   enforce: boolean;
   only_with_judge?: boolean;
+  /** n/a instead of a failure when the run has no case of that kind (a --filter run, or a dataset without it). */
+  skip_without_data?: boolean;
 }
 
 export type Profile = 'live' | 'mock';
@@ -159,7 +200,7 @@ export function evaluateGate(
     const enforced = t.enforce && !(t.only_with_judge && !opts.judge) ? true : isLatency && opts.enforceLatency;
     let ok: boolean | null = null;
     if (value !== null) ok = (t.min === undefined || value >= t.min) && (t.max === undefined || value <= t.max);
-    else if (enforced && !(t.only_with_judge && !opts.judge)) ok = false; // no data for an enforced metric
+    else if (enforced && !(t.only_with_judge && !opts.judge) && !t.skip_without_data) ok = false; // no data for an enforced metric
     lines.push({
       metric,
       value,

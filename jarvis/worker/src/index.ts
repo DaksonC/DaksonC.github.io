@@ -5,9 +5,11 @@ import type { Env } from './env.js';
 import { checkHuman, isTurnstileTestSecret, TurnstileVerifier, type HumanCheck } from './guard.js';
 import { corsHeaders, isAllowedOrigin, json, sseEvent, sseHeaders } from './http.js';
 import { buildProviders, workersAiRunOptions } from './llm/registry.js';
+import { D1SessionQuota } from './quota.js';
 import { D1RateLimiter } from './ratelimit.js';
 import { maskPii } from '../../shared/mask.js';
-import { exportFeedbackScore, exportTrace, shouldTrace, type LangfuseOptions } from './observability/langfuse.js';
+import { matchRequestSchema, runMatch, type MatchDeps } from './match/pipeline.js';
+import { exportFeedbackScore, exportMatchTrace, exportTrace, shouldTrace, type LangfuseOptions } from './observability/langfuse.js';
 import { MockEmbedder, WorkersAiEmbedder, type QueryEmbedder } from './retrieval/embeddings.js';
 import { HybridRetriever } from './retrieval/hybrid.js';
 import { getKbMeta } from './retrieval/store.js';
@@ -41,6 +43,11 @@ export default {
       if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors);
       if (!allowed) return json({ error: 'origin_not_allowed' }, 403);
       return chat(request, env, ctx, config, cors);
+    }
+    if (url.pathname === '/match') {
+      if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors);
+      if (!allowed) return json({ error: 'origin_not_allowed' }, 403);
+      return match(request, env, ctx, config, cors);
     }
     if (url.pathname === '/feedback') {
       if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors);
@@ -121,6 +128,8 @@ async function chat(
   const kbVersion = (await getKbMeta(env.DB).catch(() => ({}) as Record<string, string>)).kb_version ?? null;
   const deps = buildDeps(env, config, kbVersion);
   const requestId = crypto.randomUUID();
+  const quota = new D1SessionQuota(env.DB, config.IP_HASH_SALT ?? '');
+  if (Math.random() < 0.02) ctx.waitUntil(quota.cleanup().catch(() => {}));
 
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   const writer = writable.getWriter();
@@ -140,6 +149,9 @@ async function chat(
           answer += text;
           return send('token', { text });
         },
+        emitView: (data) => send('view', data),
+        // Per session (signed token) or, with verification off, per IP; never for the evals.
+        ...(isEval ? {} : { viewQuota: () => quota.take('view', human.session?.sid ?? `ip:${ip}`, config.VIEW_MAX_PER_SESSION, config.SESSION_TTL_SECONDS) }),
       });
       await send('meta', meta);
       if (meta.generation?.interrupted) {
@@ -218,15 +230,121 @@ async function chat(
   return new Response(readable, { status: 200, headers: sseHeaders({ ...cors, 'X-Request-Id': requestId }) });
 }
 
+/**
+ * POST /match (modo vaga): same CORS, Turnstile/session and rate limit as /chat, plus MATCH_MAX_PER_SESSION analyses
+ * per session. The job description is the visitor's data (ADR §3.3, §3.6): never logged, never written to D1, sent to
+ * Langfuse only as counts, and used for nothing but this answer.
+ */
+async function match(request: Request, env: Env, ctx: ExecutionContext, config: Config, corsIn: Record<string, string>): Promise<Response> {
+  const startedAt = Date.now();
+  let cors = corsIn;
+  const body = await readJson(request, config, cors, config.MATCH_MAX_BODY_BYTES);
+  if (body instanceof Response) return body;
+  const parsed = matchRequestSchema(config).safeParse(body.value);
+  if (!parsed.success) {
+    // Only paths and codes: a Zod message could quote the text.
+    const issues = parsed.error.issues.map((i) => ({ path: i.path.join('.'), code: i.code }));
+    const tooLong = parsed.error.issues.some((i) => i.path[0] === 'jobDescription' && i.code === 'too_big');
+    return json({ error: tooLong ? 'job_too_long' : 'invalid_request', max_chars: config.MATCH_MAX_CHARS, issues }, 400, cors);
+  }
+
+  const ip = request.headers.get('CF-Connecting-IP') ?? '127.0.0.1';
+  const isEval = await sameSecret(request.headers.get('X-Eval-Token'), config.EVAL_TOKEN);
+  const human = await verifyHuman(config, {
+    isEval,
+    sessionToken: request.headers.get('X-Jarvis-Session'),
+    turnstileToken: parsed.data.turnstileToken,
+    ip,
+  });
+  if (!human.ok) return json({ error: human.error }, human.status, cors);
+  if (human.issuedToken) cors = { ...cors, 'X-Jarvis-Session': human.issuedToken };
+
+  const limiter = new D1RateLimiter(env.DB, config.RATE_LIMIT_MAX, config.RATE_LIMIT_WINDOW_SECONDS, config.IP_HASH_SALT ?? '');
+  const rate = isEval ? { allowed: true, remaining: config.RATE_LIMIT_MAX, retryAfter: 0 } : await limiter.check(ip);
+  if (!rate.allowed) return json({ error: 'rate_limited' }, 429, { ...cors, 'Retry-After': String(rate.retryAfter) });
+  const quota = new D1SessionQuota(env.DB, config.IP_HASH_SALT ?? '');
+  const taken = isEval
+    ? { allowed: true, remaining: config.MATCH_MAX_PER_SESSION }
+    : await quota.take('match', human.session?.sid ?? `ip:${ip}`, config.MATCH_MAX_PER_SESSION, config.SESSION_TTL_SECONDS);
+  if (!taken.allowed) return json({ error: 'match_limit', max: config.MATCH_MAX_PER_SESSION }, 429, cors);
+
+  const kbVersion = (await getKbMeta(env.DB).catch(() => ({}) as Record<string, string>)).kb_version ?? null;
+  const chatDeps = buildDeps(env, config, kbVersion);
+  const deps: MatchDeps = {
+    config,
+    kbVersion,
+    retriever: chatDeps.retriever,
+    extractProviders: buildProviders(config.MATCH_EXTRACT_PROVIDERS, 'small', config, env.AI).providers,
+    matchProviders: buildProviders(config.MATCH_PROVIDERS, 'large', config, env.AI).providers,
+  };
+  const requestId = crypto.randomUUID();
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+  const writer = writable.getWriter();
+  const encoder = new TextEncoder();
+  const send = (event: string, data: unknown) => writer.write(encoder.encode(sseEvent(event, data)));
+
+  const pipeline = (async () => {
+    try {
+      const { meta } = await runMatch(parsed.data, deps, { requestId, startedAt, rateLimitRemaining: rate.remaining, sessionRemaining: taken.remaining, send });
+      await send('meta', meta);
+      await send('done', {});
+      // Counts only: never the description or the requirements (visitor data).
+      console.log(
+        JSON.stringify({
+          level: 'info',
+          msg: 'match',
+          request_id: requestId,
+          outcome: meta.outcome,
+          counts: meta.counts,
+          removed: meta.removed,
+          extraction: meta.extraction.source,
+          tokens: meta.tokens.total,
+          timings_ms: meta.timings_ms,
+          human: human.via,
+        }),
+      );
+      return meta;
+    } catch (err) {
+      console.error(JSON.stringify({ level: 'error', msg: 'match failed', request_id: requestId, error: String(err).slice(0, 200) }));
+      await send('error', { error: 'internal_error', partial: false, request_id: requestId }).catch(() => {});
+      return null;
+    } finally {
+      await writer.close().catch(() => {});
+    }
+  })();
+
+  const langfuse = langfuseOptions(config);
+  ctx.waitUntil(
+    pipeline.then(async (meta) => {
+      if (!meta || !langfuse) return;
+      await exportMatchTrace(langfuse, {
+        meta,
+        jobChars: parsed.data.jobDescription.length,
+        sessionId: human.session?.sid ?? null,
+        env: config.JARVIS_ENV,
+        startedAt,
+        endedAt: Date.now(),
+      });
+    }),
+  );
+
+  return new Response(readable, { status: 200, headers: sseHeaders({ ...cors, 'X-Request-Id': requestId }) });
+}
+
 /** Content type, size limit and JSON parsing shared by the POST endpoints. */
-async function readJson(request: Request, config: Config, cors: Record<string, string>): Promise<{ value: unknown } | Response> {
+async function readJson(
+  request: Request,
+  config: Config,
+  cors: Record<string, string>,
+  maxBytes: number = config.MAX_BODY_BYTES,
+): Promise<{ value: unknown } | Response> {
   if (!(request.headers.get('Content-Type') ?? '').toLowerCase().startsWith('application/json')) {
     return json({ error: 'unsupported_media_type' }, 415, cors);
   }
   const declared = Number(request.headers.get('Content-Length') ?? '0');
-  if (declared > config.MAX_BODY_BYTES) return json({ error: 'payload_too_large' }, 413, cors);
+  if (declared > maxBytes) return json({ error: 'payload_too_large' }, 413, cors);
   const raw = await request.arrayBuffer();
-  if (raw.byteLength > config.MAX_BODY_BYTES) return json({ error: 'payload_too_large' }, 413, cors);
+  if (raw.byteLength > maxBytes) return json({ error: 'payload_too_large' }, 413, cors);
   try {
     return { value: JSON.parse(new TextDecoder().decode(raw)) };
   } catch {
@@ -346,7 +464,8 @@ function buildDeps(env: Env, config: Config, kbVersion: string | null): ChatDeps
   const classifier = buildProviders(config.CLASSIFIER_PROVIDERS, 'small', config, env.AI);
   const rewrite = buildProviders(config.REWRITE_PROVIDERS, 'small', config, env.AI);
   const generation = buildProviders(config.GENERATION_PROVIDERS, 'large', config, env.AI);
-  for (const s of [...classifier.skipped, ...rewrite.skipped, ...generation.skipped]) {
+  const view = buildProviders(config.VIEW_PROVIDERS, 'large', config, env.AI);
+  for (const s of [...classifier.skipped, ...rewrite.skipped, ...generation.skipped, ...view.skipped]) {
     console.warn(JSON.stringify({ level: 'warn', msg: 'provider skipped', reason: s }));
   }
 
@@ -363,5 +482,6 @@ function buildDeps(env: Env, config: Config, kbVersion: string | null): ChatDeps
     classifierProviders: classifier.providers,
     rewriteProviders: rewrite.providers,
     generationProviders: generation.providers,
+    viewProviders: view.providers,
   };
 }

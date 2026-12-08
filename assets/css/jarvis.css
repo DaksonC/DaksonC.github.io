@@ -234,3 +234,89 @@
     display: none !important;
   }
 }
+
+/* ---------- Job match mode (phase 3) ---------- */
+
+.jarvis-job-row {
+  margin: 0.25rem 0;
+}
+
+.jarvis-job-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--dim);
+}
+
+.jarvis-job-form textarea {
+  min-height: 12rem;
+}
+
+.jarvis-form[hidden] {
+  display: none;
+}
+
+.jarvis-table-wrap {
+  max-width: 100%;
+  margin: 0.5rem 0;
+  overflow-x: auto;
+}
+
+.jarvis-table-wrap:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+.jarvis-match-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875em;
+}
+
+.jarvis-match-table caption {
+  text-align: left;
+  color: var(--dim);
+  padding-bottom: 0.25rem;
+}
+
+.jarvis-match-table th,
+.jarvis-match-table td {
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  border-top: 1px solid var(--dim);
+  text-align: left;
+  vertical-align: top;
+  font-weight: normal;
+}
+
+.jarvis-match-table thead th {
+  color: var(--fg);
+  border-top: 0;
+}
+
+/* Status is icon + text: color is never the only signal. */
+.jarvis-st--atende td:nth-child(2) {
+  color: var(--fg);
+}
+
+.jarvis-st--parcial td:nth-child(2) {
+  color: var(--accent);
+}
+
+.jarvis-st--nao_atende td:nth-child(2) {
+  color: var(--dim);
+}
+
+.jarvis-match-actions {
+  margin-top: 0.5rem;
+}
+
+.jarvis-copy-box {
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: var(--code-fg);
+  background: var(--code-bg);
+}
+
+.jarvis-head .jarvis-title {
+  margin-right: auto;
+}

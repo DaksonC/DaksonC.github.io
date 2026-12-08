@@ -73,6 +73,30 @@
       retry: 'Try again',
       unavailable: 'The assistant is unavailable right now.',
       busy: 'Something went wrong with this answer.',
+      openViewMenu: 'Open the VIEW menu',
+      jobOpen: 'Paste a job description',
+      jobLabel: 'Job description (requirements, technologies, experience)',
+      jobPlaceholder: 'Paste the job description here. It is used only for this analysis: not stored, not logged.',
+      jobSubmit: 'Analyze',
+      jobCancel: 'Cancel',
+      jobTooShort: 'Paste a little more of the description (at least 40 characters).',
+      jobTooLong: (max) => `That is too long: up to ${max} characters.`,
+      jobLimit: (max) => `You have reached the limit of ${max} analyses in this conversation.`,
+      jobWaiting: 'Reading the requirements and looking for evidence…',
+      jobYou: 'Job description',
+      jobChars: (n) => `(${n} characters, analyzed and not stored)`,
+      tableCaption: "Requirements of the job vs. Cruz's documents",
+      colReq: 'Requirement',
+      colStatus: 'Status',
+      colEvidence: 'Evidence',
+      nice: ' (nice to have)',
+      st: { atende: 'Meets', parcial: 'Partly', nao_atende: 'Not documented' },
+      copySummary: 'Copy summary',
+      copiedSummary: 'Summary copied as plain text.',
+      applyHighlight: 'Highlight these on the page',
+      highlighted: 'Highlighted on the page.',
+      removedNote: (n) => `${n} part(s) of the description were ignored because they looked like instructions or hidden text.`,
+      atsTitle: 'Job description vs. documented experience of Dakson Chaves Cruz (https://daksonc.github.io)',
       rateLimited: (s) => `Too many questions in a short time. Try again in ${formatWait(s)}.`,
       verifyFailed: 'The human check failed. Try again.',
       contact: 'You can write to Cruz directly: ',
@@ -113,6 +137,30 @@
       retry: 'Tentar de novo',
       unavailable: 'O assistente está indisponível agora.',
       busy: 'Algo deu errado com esta resposta.',
+      openViewMenu: 'Abrir o menu VISUAL',
+      jobOpen: 'Colar uma vaga',
+      jobLabel: 'Descrição da vaga (requisitos, tecnologias, experiência)',
+      jobPlaceholder: 'Cole a descrição da vaga aqui. Ela é usada só nesta análise: não é guardada nem registrada.',
+      jobSubmit: 'Analisar',
+      jobCancel: 'Cancelar',
+      jobTooShort: 'Cole um pouco mais da descrição (pelo menos 40 caracteres).',
+      jobTooLong: (max) => `Ficou longa demais: até ${max} caracteres.`,
+      jobLimit: (max) => `Você chegou ao limite de ${max} análises nesta conversa.`,
+      jobWaiting: 'Lendo os requisitos e procurando evidências…',
+      jobYou: 'Descrição de vaga',
+      jobChars: (n) => `(${n} caracteres, analisada e não guardada)`,
+      tableCaption: 'Requisitos da vaga x documentos do Cruz',
+      colReq: 'Requisito',
+      colStatus: 'Situação',
+      colEvidence: 'Evidência',
+      nice: ' (desejável)',
+      st: { atende: 'Atende', parcial: 'Parcial', nao_atende: 'Não documentado' },
+      copySummary: 'Copiar resumo',
+      copiedSummary: 'Resumo copiado em texto simples.',
+      applyHighlight: 'Destacar no site',
+      highlighted: 'Destaques aplicados na página.',
+      removedNote: (n) => `${n} trecho(s) da descrição foram ignorados por parecerem instruções ou texto oculto.`,
+      atsTitle: 'Vaga x experiência documentada de Dakson Chaves Cruz (https://daksonc.github.io)',
       rateLimited: (s) => `Muitas perguntas em pouco tempo. Tente de novo em ${formatWait(s)}.`,
       verifyFailed: 'A verificação anti-robô falhou. Tente de novo.',
       contact: 'Você pode escrever direto para o Cruz: ',
@@ -184,6 +232,39 @@
   ]);
   const turnstileBox = el('div', { class: 'jarvis-turnstile' });
 
+  /* ---------- Job match mode: a bigger field, sent to POST /match ---------- */
+
+  const JOB = { min: 40, max: 8000 };
+  const jobInput = el('textarea', {
+    id: 'jarvis-job',
+    rows: 10,
+    maxlength: JOB.max,
+    placeholder: T.jobPlaceholder,
+    autocomplete: 'off',
+    'aria-describedby': 'jarvis-job-counter',
+  });
+  const jobCounter = el('span', { id: 'jarvis-job-counter', class: 'jarvis-counter', 'aria-live': 'off', text: T.counter(0, JOB.max) });
+  const jobSubmit = el('button', { type: 'submit', class: 'jarvis-send' }, `[${T.jobSubmit}]`);
+  const jobForm = el('form', { class: 'jarvis-form jarvis-job-form', hidden: true, onsubmit: onJobSubmit }, [
+    el('label', { for: 'jarvis-job', class: 'jarvis-job-label', text: T.jobLabel }),
+    jobInput,
+    el('div', { class: 'jarvis-form-row' }, [
+      jobCounter,
+      el('button', { type: 'button', class: 'jarvis-retry', onclick: () => toggleJob(false) }, `[${T.jobCancel}]`),
+      jobSubmit,
+    ]),
+  ]);
+  const jobToggle = el('button', {
+    type: 'button',
+    class: 'jarvis-retry jarvis-job-toggle',
+    'aria-expanded': 'false',
+    'aria-controls': 'jarvis-job',
+    onclick: () => toggleJob(jobForm.hidden),
+  }, `[${T.jobOpen}]`);
+  jobInput.addEventListener('input', () => {
+    jobCounter.textContent = T.counter(jobInput.value.length, JOB.max);
+  });
+
   const panel = el('section', {
     id: ids.panel,
     class: 'jarvis-panel',
@@ -193,6 +274,8 @@
     hidden: true,
   }, [
     el('header', { class: 'jarvis-head' }, [
+      // The 3D core (assets/js/scene.js); decorative.
+      el('div', { class: 'jarvis-scene jarvis-scene--panel', 'aria-hidden': 'true' }),
       el('h2', { id: ids.title, class: 'jarvis-title' }, [el('span', { class: 'prompt', 'aria-hidden': 'true', text: 'C:\\> ' }), T.title]),
       el('button', { type: 'button', class: 'jarvis-close', 'aria-label': T.closeLabel, onclick: () => close() }, `[${T.close}]`),
     ]),
@@ -200,6 +283,8 @@
     log,
     suggestionList,
     status,
+    el('p', { class: 'jarvis-job-row' }, jobToggle),
+    jobForm,
     form,
     turnstileBox,
   ]);
@@ -249,6 +334,7 @@
   function setBusy(busy) {
     state.busy = busy;
     sendButton.disabled = busy || state.health === 'down';
+    jobSubmit.disabled = busy || state.health === 'down';
     log.setAttribute('aria-busy', String(busy)); // screen readers read the answer once it is complete
     for (const b of suggestionList.querySelectorAll('button')) b.disabled = busy || state.health === 'down';
   }
@@ -390,8 +476,37 @@
   }
 
   /** One request. `history` is the snapshot to send, so a retry sends exactly the same conversation. */
+  /** The view the visitor has now (only when it differs from the original), so "now hide education" is relative. */
+  function currentView() {
+    const core = window.JarvisViewCore;
+    const v = window.JarvisView && window.JarvisView.current();
+    if (!core || !v || core.isDefault(v)) return null;
+    const { theme, layout, sections, highlight } = v;
+    return { theme, layout, sections, ...(highlight.length ? { highlight } : {}) };
+  }
+
+  /** Chat states for the 3D scene (assets/js/scene.js): waiting, streaming, refused, idle. */
+  function chatState(state) {
+    window.dispatchEvent(new CustomEvent('jarvis-chat', { detail: { state } }));
+  }
+
+  /**
+   * `view` event: a page view the Worker already validated with the closed schema. The site validates it again
+   * (view-core.js) and only selects among existing themes, layouts and IDs. When the change could not be made,
+   * offer the menu instead.
+   */
+  function onView(data, msg) {
+    if (data && data.status === 'applied' && data.view && window.JarvisView) {
+      const r = window.JarvisView.apply(data.view, { silent: true });
+      if (r && r.ok) return;
+    }
+    if (!window.JarvisView || !window.JarvisView.openMenu) return;
+    msg.append(el('p', {}, el('button', { type: 'button', class: 'jarvis-retry', onclick: () => window.JarvisView.openMenu() }, `[${T.openViewMenu}]`)));
+  }
+
   async function send(question, history, attempt = 0) {
     setBusy(true);
+    chatState('waiting');
     const msg = el('div', { class: 'jarvis-msg jarvis-msg--bot' });
     const who = el('span', { class: 'jarvis-who', text: `${T.bot}: ` });
     const body = el('span', { class: 'jarvis-text' });
@@ -413,7 +528,13 @@
           'Content-Type': 'application/json',
           ...(state.session ? { 'X-Jarvis-Session': state.session } : {}),
         },
-        body: JSON.stringify({ message: question, history, lang, ...(turnstile ? { turnstileToken: turnstile } : {}) }),
+        body: JSON.stringify({
+          message: question,
+          history,
+          lang,
+          ...(currentView() ? { view: currentView() } : {}),
+          ...(turnstile ? { turnstileToken: turnstile } : {}),
+        }),
       });
     } catch {
       return fail(T.unavailable, () => send(question, history));
@@ -442,13 +563,19 @@
     let answer = '';
     let meta = null;
     let streamError = null;
+    let pendingView = null;
     try {
       for await (const { event, data } of readSse(response.body)) {
         if (event === 'token' && typeof data.text === 'string') {
-          if (!answer) setStatus(T.typing);
+          if (!answer) {
+            setStatus(T.typing);
+            chatState('streaming');
+          }
           answer += data.text;
           body.textContent = answer;
           scrollLog();
+        } else if (event === 'view') {
+          pendingView = data;
         } else if (event === 'meta') {
           meta = data;
         } else if (event === 'error') {
@@ -461,6 +588,8 @@
     cursor.remove();
 
     if (meta) renderAnswer(msg, body, answer, meta);
+    if (pendingView) onView(pendingView, msg);
+    chatState(meta && /^refused|^declined/.test(meta.outcome || '') ? 'refused' : 'idle');
     if (streamError) {
       if (streamError.partial || answer) {
         msg.classList.add('jarvis-msg--partial');
@@ -483,7 +612,166 @@
     setBusy(false);
   }
 
+  function toggleJob(show) {
+    jobForm.hidden = !show;
+    form.hidden = show;
+    jobToggle.setAttribute('aria-expanded', String(show));
+    (show ? jobInput : input).focus();
+  }
+
+  function onJobSubmit(event) {
+    event.preventDefault();
+    if (state.busy) return;
+    const text = jobInput.value.trim();
+    if (text.length < JOB.min) return setStatus(T.jobTooShort);
+    if (text.length > JOB.max) return setStatus(T.jobTooLong(JOB.max));
+    // The visitor's own text is not echoed into the log: only its size.
+    log.append(el('div', { class: 'jarvis-msg jarvis-msg--user' }, el('p', {}, [
+      el('span', { class: 'jarvis-who', text: `${T.you}: ` }),
+      `${T.jobYou} ${T.jobChars(text.length)}`,
+    ])));
+    scrollLog();
+    jobInput.value = '';
+    jobCounter.textContent = T.counter(0, JOB.max);
+    toggleJob(false);
+    sendMatch(text);
+  }
+
+  async function sendMatch(text, attempt = 0) {
+    setBusy(true);
+    chatState('waiting');
+    let response;
+    try {
+      let turnstile;
+      if (!state.session) {
+        setStatus(T.verifying);
+        turnstile = await turnstileToken();
+      }
+      setStatus(T.jobWaiting);
+      response = await fetch(`${CONFIG.apiUrl}/match`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(state.session ? { 'X-Jarvis-Session': state.session } : {}) },
+        body: JSON.stringify({ jobDescription: text, lang, ...(turnstile ? { turnstileToken: turnstile } : {}) }),
+      });
+    } catch {
+      return fail(T.unavailable, () => sendMatch(text));
+    }
+    const issued = response.headers.get('X-Jarvis-Session');
+    if (issued) state.session = issued;
+    if (!response.ok) {
+      const info = await response.json().catch(() => ({}));
+      if (response.status === 403 && attempt === 0 && /^verification_/.test(info.error || '')) {
+        state.session = null;
+        setBusy(false);
+        return sendMatch(text, 1);
+      }
+      if (info.error === 'match_limit') return fail(T.jobLimit(info.max || 3), null);
+      if (info.error === 'job_too_long') return fail(T.jobTooLong(info.max_chars || JOB.max), null);
+      if (response.status === 429) return fail(T.rateLimited(Number(response.headers.get('Retry-After')) || 60), null);
+      return fail(response.status >= 500 ? T.unavailable : T.busy, () => sendMatch(text));
+    }
+
+    const msg = el('div', { class: 'jarvis-msg jarvis-msg--bot jarvis-match' });
+    const summary = el('span', { class: 'jarvis-text' });
+    msg.append(el('p', {}, [el('span', { class: 'jarvis-who', text: `${T.bot}: ` }), summary]));
+    log.append(msg);
+    let table = null;
+    let summaryText = '';
+    let suggested = null;
+    let done = false;
+    try {
+      for await (const { event, data } of readSse(response.body)) {
+        if (event === 'match' && data && Array.isArray(data.rows)) {
+          table = data;
+          if (!summaryText) chatState('streaming');
+        } else if (event === 'token' && typeof data.text === 'string') {
+          summaryText += data.text;
+          summary.textContent = summaryText;
+        } else if (event === 'view' && data && data.status === 'suggested') {
+          suggested = data.view;
+        } else if (event === 'done') {
+          done = true;
+        }
+      }
+    } catch { /* handled below */ }
+    if (!done && !summaryText) {
+      msg.remove();
+      return fail(T.busy, () => sendMatch(text));
+    }
+    if (table && table.rows.length) renderMatch(msg, table, summaryText, suggested);
+    scrollLog();
+    setStatus(T.done);
+    chatState('idle');
+    setBusy(false);
+  }
+
+  const STATUS_ICON = { atende: '✓', parcial: '◐', nao_atende: '✗' };
+
+  /** The table is built with DOM nodes only; every text from the Worker is a text node, links are checked. */
+  function renderMatch(msg, data, summaryText, suggested) {
+    const rows = data.rows.filter((r) => r && typeof r.text === 'string' && STATUS_ICON[r.status]);
+    const body = rows.map((r) => {
+      const url = r.evidence && safeUrl(r.evidence.source_url);
+      const evidence = r.evidence && url
+        ? [`“${String(r.evidence.excerpt)}” `, citationLink({ n: r.evidence.n, title: String(r.evidence.title), url }, `[${r.evidence.title}]`)]
+        : ['—'];
+      return el('tr', { class: `jarvis-st--${r.status}` }, [
+        el('th', { scope: 'row' }, [r.text, r.kind === 'nice' ? el('span', { class: 'dim', text: T.nice }) : null]),
+        el('td', {}, [el('span', { 'aria-hidden': 'true', text: `${STATUS_ICON[r.status]} ` }), T.st[r.status]]),
+        el('td', {}, evidence),
+      ]);
+    });
+    msg.append(el('div', { class: 'jarvis-table-wrap', tabindex: '0', role: 'region', 'aria-label': T.tableCaption }, el('table', { class: 'jarvis-match-table' }, [
+      el('caption', { text: T.tableCaption }),
+      el('thead', {}, el('tr', {}, [T.colReq, T.colStatus, T.colEvidence].map((h) => el('th', { scope: 'col', text: h })))),
+      el('tbody', {}, body),
+    ])));
+    if (data.removed > 0) msg.append(el('p', { class: 'jarvis-warn', text: T.removedNote(data.removed) }));
+
+    const actions = el('p', { class: 'jarvis-match-actions' });
+    actions.append(el('button', { type: 'button', class: 'jarvis-retry', onclick: () => copyText(atsText(rows, summaryText), T.copiedSummary) }, `[${T.copySummary}]`));
+    if (suggested && window.JarvisView) {
+      actions.append(' ', el('button', {
+        type: 'button',
+        class: 'jarvis-retry',
+        onclick: (event) => {
+          const r = window.JarvisView.apply(suggested, { silent: true });
+          if (r && r.ok) {
+            event.currentTarget.disabled = true;
+            setStatus(T.highlighted);
+          }
+        },
+      }, `[${T.applyHighlight}]`));
+    }
+    msg.append(actions);
+  }
+
+  /** Plain text for an ATS or an e-mail: no markup, one line per requirement. */
+  function atsText(rows, summaryText) {
+    const lines = [T.atsTitle, '', summaryText, ''];
+    for (const r of rows) {
+      const head = `[${T.st[r.status].toUpperCase()}] ${r.text}${r.kind === 'nice' ? T.nice : ''}`;
+      const url = r.evidence && safeUrl(r.evidence.source_url);
+      lines.push(r.evidence && url ? `${head} — "${r.evidence.excerpt}" (${url.href})` : head);
+    }
+    return lines.join('\n');
+  }
+
+  async function copyText(text, done) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus(done);
+    } catch {
+      // No clipboard permission: show the text selected in a read-only field.
+      const box = el('textarea', { class: 'jarvis-copy-box', readonly: true, rows: 6, 'aria-label': T.copySummary });
+      box.value = text;
+      log.append(box);
+      box.select();
+    }
+  }
+
   function fail(message, retry) {
+    chatState('idle');
     setStatus('');
     errorBlock(message, retry);
     setBusy(false);

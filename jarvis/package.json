@@ -20,10 +20,14 @@
     "dev:local": "npm run db:migrate:local -w worker && npm run ingest:local && npm run dev:local -w worker",
     "site:local": "tsx scripts/serve-site.ts",
     "build:pages": "tsx scripts/build-pages.ts",
-    "eval": "tsx --env-file-if-exists=.env evals/run.ts"
+    "build:view": "tsx scripts/build-view.ts",
+    "eval": "tsx --env-file-if-exists=.env evals/run.ts",
+    "build:vendor": "tsx scripts/build-vendor.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "esbuild": "0.28.2",
+    "three": "0.187.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",

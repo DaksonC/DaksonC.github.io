@@ -48,6 +48,21 @@ export function testVars(overrides: Record<string, string> = {}): Record<string,
     STATS_VISIT_RATE_MAX: '60',
     STATS_RATE_MAX: '30',
     STATS_TEST_GEO: '{}',
+    TOOL_CALLING_PROVIDERS: 'groq,gemini,ollama,mock',
+    VIEW_PROVIDERS: 'mock',
+    VIEW_MAX_OUTPUT_TOKENS: '500',
+    VIEW_TIMEOUT_MS: '1000',
+    VIEW_MAX_PER_SESSION: '15',
+    MATCH_MAX_CHARS: '8000',
+    MATCH_MAX_BODY_BYTES: '40000',
+    MATCH_MAX_PER_SESSION: '3',
+    MATCH_MAX_REQUIREMENTS: '15',
+    MATCH_EXTRACT_PROVIDERS: 'mock',
+    MATCH_EXTRACT_MAX_OUTPUT_TOKENS: '900',
+    MATCH_PROVIDERS: 'mock',
+    MATCH_MAX_OUTPUT_TOKENS: '2000',
+    MATCH_TIMEOUT_MS: '2000',
+    MATCH_CHUNKS_PER_REQUIREMENT: '2',
     MAX_OUTPUT_TOKENS: '700',
     TEMPERATURE: '0.2',
     CLASSIFIER_TIMEOUT_MS: '200',
@@ -110,7 +125,7 @@ export class FakeD1 {
         return stmt;
       },
       first: async () => {
-        if (sql.includes('rate_limits')) {
+        if (sql.includes('rate_limits') || sql.includes('session_usage')) {
           const key = String(values[0]);
           const n = (this.counts.get(key) ?? 0) + 1;
           this.counts.set(key, n);

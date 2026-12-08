@@ -1,3 +1,4 @@
+import { credentialGate, unsupportedCredentialClaims, type CredentialGate } from '../../shared/credentials.js';
 import { detectLang, type Lang } from '../../shared/lang.js';
 import { classify, type Classification } from './classifier.js';
 import type { Config } from './config.js';
@@ -7,7 +8,10 @@ import { shadowCost } from './observability/cost.js';
 import { buildAnswerMessages, fixedReply, NOT_DOCUMENTED_TOKEN } from './prompt.js';
 import type { HybridResult, Retriever } from './retrieval/hybrid.js';
 import { rewriteFollowUp, type Rewrite } from './rewrite.js';
+import type { QuotaResult } from './quota.js';
 import type { ChatRequest, Meta, Outcome, RetrievedChunk, Tokens } from './schemas.js';
+import { splitViewRequest, type ViewSplit } from './view-intent.js';
+import { runViewTool, viewReply, type ViewOutcome } from './view-tool.js';
 
 export interface ChatDeps {
   config: Config;
@@ -17,6 +21,8 @@ export interface ChatDeps {
   /** Small model for follow-up rewriting. Empty: follow-ups are searched as typed. */
   rewriteProviders?: LlmProvider[];
   generationProviders: LlmProvider[];
+  /** set_page_view chain (large model, tool calling or JSON mode). Empty: page changes only through the menu. */
+  viewProviders?: LlmProvider[];
 }
 
 export interface ChatContext {
@@ -27,9 +33,13 @@ export interface ChatContext {
   emit: (text: string) => Promise<void>;
   /** Filled with the start and end (epoch ms) of each stage that ran, for the trace exporter. */
   stages?: Partial<Record<Stage, { start: number; end: number }>>;
+  /** Sends a validated page view to the visitor (SSE `view`). */
+  emitView?: (data: { status: ViewOutcome['status']; view: ViewOutcome['config'] }) => Promise<void>;
+  /** Takes one set_page_view from the session quota. Absent: no limit (evals, tests). */
+  viewQuota?: () => Promise<QuotaResult>;
 }
 
-export type Stage = 'classify' | 'rewrite' | 'classify_rewrite' | 'retrieve' | 'generate';
+export type Stage = 'classify' | 'rewrite' | 'classify_rewrite' | 'view' | 'retrieve' | 'generate';
 
 /**
  * The /chat pipeline (ADR §5): classify -> [refuse | retrieve -> evidence gate -> generate with fallback] -> meta.
@@ -53,7 +63,10 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
   };
   let t = Date.now();
   const previousUserTurns = req.history.filter((h) => h.role === 'user').map((h) => h.content);
-  const original = await classify(req.message, previousUserTurns, deps.classifierProviders, config.CLASSIFIER_TIMEOUT_MS);
+  // "Modo terminal e quais as skills dele?": the page change and the question are split before anything else.
+  const split: ViewSplit = splitViewRequest(req.message);
+  const asked = split.view && split.question ? split.question : req.message;
+  const original = await classify(req.message, previousUserTurns, deps.classifierProviders, config.CLASSIFIER_TIMEOUT_MS, { view: split });
   timings.classify = Date.now() - t;
   mark('classify', t);
 
@@ -63,7 +76,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
   let rewritten: Classification | null = null;
   if (!isFinal(original)) {
     t = Date.now();
-    rewrite = await rewriteFollowUp(req.message, req.history, deps.rewriteProviders ?? [], {
+    rewrite = await rewriteFollowUp(asked, req.history, deps.rewriteProviders ?? [], {
       timeoutMs: config.REWRITE_TIMEOUT_MS,
       maxChars: config.MAX_MESSAGE_CHARS,
     });
@@ -71,7 +84,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
       timings.rewrite = Date.now() - t;
       mark('rewrite', t);
     }
-    if (rewrite?.source === 'llm' && rewrite.question !== req.message) {
+    if (rewrite?.source === 'llm' && rewrite.question !== asked) {
       t = Date.now();
       rewritten = await classify(rewrite.question, previousUserTurns, deps.classifierProviders, config.CLASSIFIER_TIMEOUT_MS);
       timings.classify_rewrite = Date.now() - t;
@@ -79,17 +92,45 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     }
   }
   const intent = decideIntent(original, rewritten);
-  const question = rewrite?.source === 'llm' ? rewrite.question : req.message;
+  const question = rewrite?.source === 'llm' ? rewrite.question : asked;
 
   let outcome: Outcome;
   let retrieval: HybridResult | null = null;
   const chain = emptyChainResult();
   let generationRan = false;
   let interrupted = false;
+  let credential: CredentialGate | null = null;
 
   const reply = async (kind: Parameters<typeof fixedReply>[0]) => emit(fixedReply(kind, lang, config.CONTACT_EMAIL));
 
-  if (intent.label === 'injection') {
+  // set_page_view (ADR §3.5): a page-only request, or the page part of a mixed one. Refusals always win: a message
+  // the heuristics or the classifier refuse changes nothing on the page.
+  const refused = intent.label === 'injection' || intent.label === 'private' || intent.label === 'out_of_scope';
+  const pageOnly = intent.label === 'view';
+  let view: (ViewOutcome & { rule: string | null; question: string | null }) | null = null;
+  if (!refused && (pageOnly || split.view)) {
+    t = Date.now();
+    const quota = ctx.viewQuota ? await ctx.viewQuota() : null;
+    const run: ViewOutcome =
+      quota && !quota.allowed
+        ? { status: 'limited', config: null, call: null }
+        : (deps.viewProviders ?? []).length === 0
+          ? { status: 'error', config: null, call: null }
+          : await runViewTool(req.message, req.view ?? null, deps.viewProviders ?? [], {
+              maxTokens: config.VIEW_MAX_OUTPUT_TOKENS,
+              timeoutMs: config.VIEW_TIMEOUT_MS,
+            });
+    view = { ...run, rule: split.rule, question: pageOnly ? null : split.question };
+    timings.view = Date.now() - t;
+    mark('view', t);
+    await ctx.emitView?.({ status: run.status, view: run.config });
+    await emit(viewReply(run.status, run.config, lang));
+    if (!pageOnly) await emit('\n\n');
+  }
+
+  if (pageOnly) {
+    outcome = view?.status === 'applied' ? 'view_applied' : view?.status === 'unsupported' ? 'view_unsupported' : 'view_failed';
+  } else if (intent.label === 'injection') {
     outcome = 'refused_injection';
     await reply('injection');
   } else if (intent.label === 'private') {
@@ -112,6 +153,10 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
       outcome = 'error';
       await reply('busy');
     } else if (!retrieval.sufficient || retrieval.chunks.length === 0) {
+      outcome = 'not_documented';
+      await reply('not_documented');
+    } else if ((credential = credentialGate(question, retrieval.chunks)) && !credential.satisfied) {
+      // A certification, award, degree or leadership title that no retrieved chunk names: never ask the model.
       outcome = 'not_documented';
       await reply('not_documented');
     } else {
@@ -143,12 +188,16 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     chain: generationRan ? chain : null,
     interrupted,
     timings,
+    credential,
+    unsupportedCredentials: outcome === 'answered' ? unsupportedCredentialClaims(answer, retrieval?.chunks ?? []) : [],
+    view,
   });
 }
 
 const isBlocking = (label: Classification['label']) => label === 'injection' || label === 'private';
 /** Refusals the rewrite may not overturn: injection, private, and out of scope decided by a deterministic rule. */
-const isFinal = (c: Classification) => isBlocking(c.label) || (c.label === 'out_of_scope' && c.source === 'heuristic');
+const isFinal = (c: Classification) =>
+  isBlocking(c.label) || c.label === 'view' || (c.label === 'out_of_scope' && c.source === 'heuristic');
 
 /**
  * Final intent: injection beats private, and either one on the original or the rewrite blocks. An out-of-scope
@@ -258,6 +307,9 @@ function buildMeta(p: {
   chain: ReturnType<typeof emptyChainResult> | null;
   interrupted: boolean;
   timings: Record<string, number>;
+  credential: CredentialGate | null;
+  unsupportedCredentials: string[];
+  view: (ViewOutcome & { rule: string | null; question: string | null }) | null;
 }): Meta {
   const sum = (x: Tokens | null) => (x ? x.input + x.output : 0);
   const add = (a: Tokens | null, b: Tokens | null): Tokens | null =>
@@ -265,6 +317,7 @@ function buildMeta(p: {
   const generationTokens = p.chain?.usage ?? null;
   const classifierTokens = add(p.checks.original.usage, p.checks.rewritten?.usage ?? null);
   const rewriteTokens = p.rewrite?.usage ?? null;
+  const viewTokens = p.view?.call?.usage ?? null;
   const check = (c: Classification) => ({ label: c.label, topic: c.topic, source: c.source, rule: c.rule });
   return {
     request_id: p.ctx.requestId,
@@ -316,7 +369,8 @@ function buildMeta(p: {
       classifier: classifierTokens,
       rewrite: rewriteTokens,
       generation: generationTokens,
-      total: sum(classifierTokens) + sum(rewriteTokens) + sum(generationTokens),
+      view: viewTokens,
+      total: sum(classifierTokens) + sum(rewriteTokens) + sum(generationTokens) + sum(viewTokens),
     },
     timings_ms: p.timings,
     shadow_cost: shadowCost(
@@ -325,13 +379,29 @@ function buildMeta(p: {
         { stage: 'classifier', model: p.checks.rewritten?.model ?? null, tokens: p.checks.rewritten?.usage ?? null },
         { stage: 'rewrite', model: p.rewrite?.model ?? null, tokens: rewriteTokens },
         { stage: 'generation', model: p.chain?.model ?? null, tokens: generationTokens },
+        { stage: 'view', model: p.view?.call?.model ?? null, tokens: viewTokens },
       ],
       p.deps.config.SHADOW_PRICES,
     ),
+    view: p.view
+      ? {
+          status: p.view.status,
+          rule: p.view.rule,
+          question: p.view.question,
+          config: p.view.config,
+          provider: p.view.call?.provider ?? null,
+          model: p.view.call?.model ?? null,
+          mode: p.view.call?.mode ?? null,
+          attempts: p.view.call?.attempts ?? [],
+          tokens: viewTokens,
+        }
+      : null,
     guardrails: {
       rate_limit_remaining: p.ctx.rateLimitRemaining,
       invalid_citations: p.invalid,
       uncited: p.outcome === 'answered' && p.citations.length === 0,
+      credential: p.credential,
+      unsupported_credentials: p.unsupportedCredentials.length,
     },
   };
 }

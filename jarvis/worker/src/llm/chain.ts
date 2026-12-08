@@ -54,7 +54,7 @@ export async function* streamWithFallback(
         const next = await withTimeout(iterator.next(), opts.firstTokenTimeoutMs - (Date.now() - started), controller);
         if (next.done) break;
         if (next.value.type === 'usage') usage = next.value.usage;
-        else if (next.value.text) first = next.value.text;
+        else if (next.value.type === 'text' && next.value.text) first = next.value.text;
       }
     } catch (err) {
       attempt.error = describe(err);
@@ -81,7 +81,7 @@ export async function* streamWithFallback(
         if (next.done) break;
         const ev: StreamEvent = next.value;
         if (ev.type === 'usage') usage = ev.usage;
-        else if (ev.text) {
+        else if (ev.type === 'text' && ev.text) {
           output += ev.text;
           yield ev.text;
         }

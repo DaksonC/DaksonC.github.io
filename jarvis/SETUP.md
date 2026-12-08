@@ -250,3 +250,26 @@ Quando você roda o workflow manualmente no `main` com a opção `indexnow` marc
 - 422: a URL não é deste host.
 
 Para trocar a chave, apague o arquivo, crie outro com `openssl rand -hex 16` (nome `<chave>.txt`, conteúdo igual à chave) e faça commit.
+
+## Fase 3: interface generativa, modo vaga e núcleo 3D (ADR §3.5, §3.12 e §3.13)
+
+Nenhuma conta, secret ou serviço novo. Tudo roda no mesmo Worker, com os mesmos provedores gratuitos.
+
+## 20. Migração `0004_session_usage.sql`
+
+Cria a tabela `session_usage`, que conta por sessão as mudanças de página (`VIEW_MAX_PER_SESSION`, 15) e as análises de vaga (`MATCH_MAX_PER_SESSION`, 3). O job `deploy` do CI aplica quando você dispara o workflow (**Actions → jarvis → Run workflow**, com `deploy` marcado). Para aplicar à mão:
+
+```sh
+cd jarvis/worker
+npx wrangler d1 migrations apply jarvis --remote
+```
+
+Se a tabela não existir, os limites por sessão ficam abertos (o Worker não falha), mas o rate limit por IP continua.
+
+## 21. Conferir depois do deploy
+
+1. Abra o chat e peça "modo holograma em cards". A página deve mudar, e o link deve ganhar `?view=`.
+2. Em [Colar uma vaga], cole uma vaga curta. A tabela deve mostrar evidência e link em cada "atende".
+3. Rode o `eval-live` pelo Actions (`workflow_dispatch`) **uma vez** e anote `view_correct` e `match_row_accuracy`. Eles começam só reportados no perfil live (`jarvis/evals/thresholds.json`). Com a linha de base medida, decida se passam a bloquear. Uma rodada gasta cerca de 63% dos tokens diários do gpt-oss-120b: não rode duas no mesmo dia.
+
+Os limites e orçamentos ficam no `[vars]` do `jarvis/worker/wrangler.toml` (`VIEW_*` e `MATCH_*`). Mudar um deles é só fazer commit e deploy, sem nenhum passo de conta.

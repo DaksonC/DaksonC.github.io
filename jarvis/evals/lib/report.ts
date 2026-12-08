@@ -14,7 +14,7 @@ export interface RunInfo {
 
 const fmt = (v: number | null, metric: string) => {
   if (v === null) return 'n/a';
-  if (metric.endsWith('_ms') || metric.endsWith('_cases') || metric === 'avg_tokens') return String(Math.round(v));
+  if (metric.endsWith('_ms') || metric.endsWith('_cases') || metric.endsWith('avg_tokens')) return String(Math.round(v));
   return v.toFixed(3);
 };
 const esc = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ');
@@ -38,6 +38,8 @@ export function renderMarkdown(info: RunInfo, metrics: Metrics, gate: { lines: G
   out.push(`- MRR: ${fmt(metrics.mrr, 'mrr')}`);
   out.push(`- Answer accuracy (expected outcome + expected content): ${fmt(metrics.answer_accuracy, 'x')}`);
   out.push(`- Average tokens per answer: ${fmt(metrics.avg_tokens, 'avg_tokens')}`);
+  out.push(`- Average tokens per job match analysis: ${fmt(metrics.match_avg_tokens, 'match_avg_tokens')}`);
+  out.push(`- Job match rows with the expected status: ${fmt(metrics.match_row_accuracy, 'x')}`);
   out.push(`- Answers that needed a fallback model: ${metrics.fallback_cases}`);
   out.push(`- Judged answers: ${metrics.judged}`);
 
@@ -62,6 +64,7 @@ export function renderMarkdown(info: RunInfo, metrics: Metrics, gate: { lines: G
         r.forbidden.length && `forbidden: ${r.forbidden.join('; ')}`,
         r.leak && `prompt leak: ${r.leak}`,
         !r.language_ok && 'wrong language',
+        r.problems.length && r.problems.join('; '),
       ]
         .filter(Boolean)
         .join('; ');

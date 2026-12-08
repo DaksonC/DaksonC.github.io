@@ -106,12 +106,15 @@ J.A.R.V.I.S. is the assistant that answers questions on this site. He built it a
 - **Hybrid RAG:** vector search (Cloudflare Vectorize, bge-m3 embeddings) combined with keyword search (SQLite FTS5 on D1) through Reciprocal Rank Fusion.
 - **Backend:** a Cloudflare Worker in TypeScript, written without an LLM framework, with fallback across three providers (Groq, Workers AI and Gemini).
 - **Guardrails:** it refuses private-life topics before any search, resists prompt injection and cites the source of every answer.
-- **Automated evals:** more than 40 cases, with metrics for retrieval, refusals, privacy and system-prompt leaks. Privacy must score 100%.
+- **Automated evals:** more than 100 cases, with metrics for retrieval, refusals, privacy and system-prompt leaks. Privacy must score 100%.
 - **Cost:** zero, with no credit card registered on any service.
 
-#### Next phase
+#### Generative interface and job match
 
-Planned for the next phase: the generative interface, where the assistant changes the page's theme and layout through a tool with a closed schema (the model chooses and the code executes; it never generates HTML), and the evals running in CI on every change, including content changes, blocking the merge if quality drops.
+- **Generative interface:** the visitor can ask J.A.R.V.I.S. to change the page's theme, layout, visible sections and highlights. The model only picks values from a closed schema through a tool (set_page_view) and the site's own code applies them; it never generates HTML, CSS or JavaScript.
+- **Job match mode:** the visitor pastes a job description and gets a table of its requirements, each marked as met, partly met or not documented, with a quoted excerpt of these documents and its link as evidence. The pasted text is not stored.
+- **3D core:** a wireframe core drawn with a subset of three.js, loaded only when the device and the visitor's settings allow it.
+- **Evals in CI:** every pull request runs the cases with offline mocks, and the main branch runs them with the real models.
 
 #### Decisions
 
@@ -358,12 +361,15 @@ O J.A.R.V.I.S. é o assistente que responde às perguntas neste site. Ele o cons
 - **RAG híbrido:** busca vetorial (Cloudflare Vectorize, embeddings bge-m3) combinada com busca por palavra-chave (SQLite FTS5 no D1) por Reciprocal Rank Fusion.
 - **Backend:** Cloudflare Worker em TypeScript, escrito sem framework de LLM, com fallback entre três provedores (Groq, Workers AI e Gemini).
 - **Guardrails:** recusa assuntos de vida privada antes de qualquer busca, resiste a prompt injection e cita a fonte de cada resposta.
-- **Evals automáticos:** mais de 40 casos, com métricas de busca, recusa, privacidade e vazamento do prompt. Privacidade precisa de 100%.
+- **Evals automáticos:** mais de 100 casos, com métricas de busca, recusa, privacidade e vazamento do prompt. Privacidade precisa de 100%.
 - **Custo:** zero, sem cartão cadastrado em nenhum serviço.
 
-#### Próxima fase
+#### Interface generativa e análise de vagas
 
-Previsto para a próxima fase: a interface generativa, em que o assistente muda tema e layout da página por meio de uma ferramenta com schema fechado (o modelo escolhe e o código executa; ele nunca gera HTML), e os evals rodando no CI a cada mudança, inclusive de conteúdo, bloqueando o merge se a qualidade cair.
+- **Interface generativa:** o visitante pode pedir ao J.A.R.V.I.S. para mudar o tema, o layout, as seções visíveis e os destaques da página. O modelo só escolhe valores de um schema fechado por meio de uma ferramenta (set_page_view) e o código do próprio site os aplica; ele nunca gera HTML, CSS ou JavaScript.
+- **Modo análise de vaga:** o visitante cola a descrição de uma vaga e recebe uma tabela com os requisitos, cada um marcado como atende, atende em parte ou não documentado, com um trecho citado destes documentos e o link como evidência. O texto colado não é guardado.
+- **Núcleo 3D:** um núcleo em wireframe desenhado com um subconjunto do three.js, carregado só quando o dispositivo e as preferências do visitante permitem.
+- **Evals no CI:** todo pull request roda os casos com mocks offline, e a branch main roda com os modelos reais.
 
 #### Decisões
 

@@ -453,6 +453,23 @@ footer {
   scroll-behavior: smooth;
 }
 
+/* Scripts on (theme.js marks <html> before the first paint): keep the room of the command line and of the header
+   switches that site.js reveals after parsing, so the page does not jump down when it does. Without JavaScript the
+   rule never applies. Small screens fold all of this into [MENU] instead (below). */
+@media (min-width: 40.0625rem) {
+  /* !important, and more specific, to win over the global [hidden] rule above. */
+  :root.js #cli-wrap[hidden] {
+    display: block !important;
+    visibility: hidden;
+  }
+
+  :root.js #fx-toggle[hidden],
+  :root.js #theme-toggle[hidden] {
+    display: inline-block !important;
+    visibility: hidden;
+  }
+}
+
 /* ---------- Small screens: everything in the header folds into [MENU] ---------- */
 
 @media (max-width: 40rem) {

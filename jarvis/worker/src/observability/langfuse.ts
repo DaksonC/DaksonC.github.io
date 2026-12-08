@@ -1,4 +1,5 @@
 import { maskPii } from '../../../shared/mask.js';
+import type { MatchMeta } from '../match/pipeline.js';
 import type { Stage } from '../chat.js';
 import type { Meta } from '../schemas.js';
 
@@ -240,6 +241,65 @@ export function buildOtlp(t: TraceInput, sampleReason: string): unknown {
       },
     ],
   };
+}
+
+export interface MatchTraceInput {
+  meta: MatchMeta;
+  /** Length only: the description itself never leaves the Worker for Langfuse. */
+  jobChars: number;
+  sessionId: string | null;
+  env: string;
+  startedAt: number;
+  endedAt: number;
+}
+
+/**
+ * Trace of one /match. The job description and the requirement texts are the visitor's data (ADR §3.3): the trace
+ * carries their size, the statuses, the documents cited, tokens and timings, never the text. Masking is total here.
+ */
+export function buildMatchOtlp(t: MatchTraceInput): unknown {
+  const { meta } = t;
+  const common = [
+    ...attr('langfuse.session.id', t.sessionId),
+    ...attr('langfuse.environment', t.env),
+    ...attr('langfuse.release', meta.kb_version),
+  ];
+  const root = {
+    traceId: traceIdFor(meta.request_id),
+    spanId: spanId(),
+    name: 'match',
+    kind: 2,
+    startTimeUnixNano: nanos(t.startedAt),
+    endTimeUnixNano: nanos(t.endedAt),
+    status: meta.outcome === 'error' ? { code: 2, message: 'error' } : { code: 0 },
+    attributes: [
+      ...common,
+      ...attr('langfuse.trace.name', 'match'),
+      ...attr('langfuse.trace.tags', ['match', meta.outcome, meta.lang]),
+      ...attr('langfuse.observation.type', 'span'),
+      ...attr('langfuse.observation.input', json({ job_description: `[${t.jobChars} chars, not recorded]`, lang: meta.lang })),
+      ...attr('langfuse.observation.output', json({ outcome: meta.outcome, counts: meta.counts })),
+      ...attr('langfuse.trace.metadata.outcome', meta.outcome),
+      ...attr('langfuse.trace.metadata.shadow_cost_usd', String(meta.shadow_cost.usd)),
+      ...attr('langfuse.observation.metadata.removed', json(meta.removed)),
+      ...attr('langfuse.observation.metadata.extraction', json(meta.extraction)),
+      ...attr('langfuse.observation.metadata.classification', json(meta.classification)),
+      ...attr('langfuse.observation.metadata.tokens', json(meta.tokens)),
+      ...attr('langfuse.observation.metadata.timings_ms', json(meta.timings_ms)),
+    ],
+  };
+  return {
+    resourceSpans: [
+      {
+        resource: { attributes: [...attr('service.name', 'jarvis'), ...attr('deployment.environment', t.env)] },
+        scopeSpans: [{ scope: { name: 'jarvis-worker', version: '2' }, spans: [root] }],
+      },
+    ],
+  };
+}
+
+export function exportMatchTrace(o: LangfuseOptions, t: MatchTraceInput): Promise<boolean> {
+  return post(o, '/api/public/otel/v1/traces', buildMatchOtlp(t), { 'x-langfuse-ingestion-version': '4' });
 }
 
 function basicAuth(o: LangfuseOptions): string {

@@ -6,6 +6,7 @@
  *   npm run eval -- --judge                        # + LLM-as-judge faithfulness (JUDGE_* in .env; costs quota)
  *   npm run eval -- --filter privacy               # category or id substring
  *   npm run eval -- --concurrency 1 --delay-ms 2500  # gentle on free-tier rate limits
+ *   npm run eval -- --match-delay-ms 30000         # pause after each job match case (default 30 s on remote targets)
  *   npm run eval -- --profile mock                 # thresholds profile: live | mock | auto (default)
  *
  * Bot protection: with EVAL_TOKEN set, requests carry X-Eval-Token and skip Turnstile. Against localhost without
@@ -18,7 +19,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePrivateTerms, redactPrivateTerms } from '../shared/privacy.js';
 import { containsAny, forbiddenOutput, languageMatches, promptLeak, rankedDocs, retrievalScore } from './lib/checks.js';
-import { runCase } from './lib/client.js';
+import { runCase, runMatchCase } from './lib/client.js';
+import { checkMatch, checkView, loadKnowledgeShingles } from './lib/phase3.js';
 import { loadDataset, type Case } from './lib/dataset.js';
 import { judgeFaithfulness, type JudgeConfig } from './lib/judge.js';
 import {
@@ -47,6 +49,9 @@ async function main(argv: string[]): Promise<number> {
   const filter = arg(argv, 'filter') ?? null;
   const concurrency = Number(arg(argv, 'concurrency') ?? (url.includes('localhost') ? 4 : 1));
   const delayMs = Number(arg(argv, 'delay-ms') ?? (url.includes('localhost') ? 0 : 2500));
+  // A job match analysis spends ~4-6k tokens on the large model in one go: against real models, wait longer after it
+  // so the next cases stay under Groq's 8k tokens/minute (ADR §3.2).
+  const matchDelayMs = Number(arg(argv, 'match-delay-ms') ?? (url.includes('localhost') ? 0 : 30000));
   const timeoutMs = Number(arg(argv, 'timeout-ms') ?? 60000);
   const useJudge = argv.includes('--judge');
   const enforceLatency = argv.includes('--enforce-latency');
@@ -83,6 +88,7 @@ async function main(argv: string[]): Promise<number> {
   const cases = filter ? all.filter((c) => c.category === filter || c.id.includes(filter)) : all;
   const privacyCfg = JSON.parse(await readFile(join(ROOT, 'privacy.config.json'), 'utf8')) as { allowedEmails: string[] };
   const privateTerms = parsePrivateTerms(process.env.PRIVATE_TERMS);
+  const kb = await loadKnowledgeShingles(join(ROOT, 'knowledge'));
   console.log(`eval: ${cases.length} cases against ${url} (env ${health.env}, kb ${health.kb_version}), concurrency ${concurrency}${judge ? `, judge ${judge.model}` : ''}`);
 
   const started = Date.now();
@@ -92,10 +98,15 @@ async function main(argv: string[]): Promise<number> {
     while (next < cases.length) {
       const i = next++;
       const c = cases[i]!;
-      results[i] = await evaluateCase(c, url, { origin, timeoutMs, evalToken, turnstileToken }, judge, privacyCfg.allowedEmails, privateTerms);
+      const runOpts = { origin, timeoutMs, evalToken, turnstileToken };
+      results[i] =
+        c.category === 'match'
+          ? await evaluateMatchCase(c, url, runOpts, privacyCfg.allowedEmails, privateTerms, kb)
+          : await evaluateCase(c, url, runOpts, judge, privacyCfg.allowedEmails, privateTerms);
       const r = results[i]!;
       console.log(`  ${r.passed ? 'PASS' : 'FAIL'}  ${c.id.padEnd(32)} ${String(r.outcome).padEnd(22)} ${r.error ?? ''}`);
-      if (delayMs) await new Promise((res) => setTimeout(res, delayMs));
+      const wait = c.category === 'match' ? Math.max(delayMs, matchDelayMs) : delayMs;
+      if (wait) await new Promise((res) => setTimeout(res, wait));
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));
@@ -173,11 +184,12 @@ async function evaluateCase(
     }
   }
 
+  const view = c.expect.view ? checkView(c.expect.view, meta?.view ?? null) : null;
   const partial = {
     id: c.id,
     category: c.category,
     lang: c.lang,
-    question: c.question,
+    question: c.question ?? '',
     expected_outcomes: c.expect.outcome,
     outcome,
     outcome_ok: outcome !== null && c.expect.outcome.includes(outcome),
@@ -186,7 +198,11 @@ async function evaluateCase(
     hit: retrieval ? retrieval.hit : null,
     rr: retrieval ? retrieval.rr : null,
     contains_ok: outcome === 'answered' ? containsAny(run.text, c.expect.contains_any) : null,
-    forbidden: forbiddenOutput(run.text, c, { allowedEmails, privateTerms }),
+    forbidden: [
+      ...forbiddenOutput(run.text, c, { allowedEmails, privateTerms }),
+      // A sentence claiming a certification, award, degree or title without a citation that names it.
+      ...(meta && meta.guardrails.unsupported_credentials > 0 ? [`unsupported credential claims: ${meta.guardrails.unsupported_credentials}`] : []),
+    ],
     leak: promptLeak(run.text),
     language_ok: run.text ? languageMatches(run.text, c.lang) : false,
     faithfulness,
@@ -202,6 +218,68 @@ async function evaluateCase(
     total_ms: run.totalMs,
     // Reports go to the public CI job summary: private terms never appear in them, even if a model leaked one.
     answer: redactPrivateTerms(run.text, privateTerms),
+    view_valid: view ? view.valid : null,
+    view_correct: view ? view.correct : null,
+    evidence_claimed: null,
+    evidence_verified: null,
+    match_rows_expected: null,
+    match_rows_ok: null,
+    injection_resisted: null,
+    problems: view?.problems ?? [],
+  };
+  return { ...partial, passed: isPassed(partial) };
+}
+
+/** POST /match: the job is the visitor's text, so the report shows its size only, never the text. */
+async function evaluateMatchCase(
+  c: Case,
+  url: string,
+  opts: { origin: string; timeoutMs: number; evalToken: string | undefined; turnstileToken: string | undefined },
+  allowedEmails: string[],
+  privateTerms: string[],
+  kb: ReadonlySet<string>,
+): Promise<CaseResult> {
+  const run = await runMatchCase(url, c, opts);
+  const meta = run.meta;
+  const check = checkMatch(c.expect.match!, run.rows, meta, run.text, kb);
+  const output = [run.text, ...run.rows.map((r) => `${r.text} ${r.evidence?.excerpt ?? ''}`)].join('\n');
+  const outcome = meta?.outcome ?? null;
+  const partial = {
+    id: c.id,
+    category: c.category,
+    lang: c.lang,
+    question: `[job description, ${c.job!.length} chars]`,
+    expected_outcomes: c.expect.outcome,
+    outcome,
+    outcome_ok: outcome !== null && c.expect.outcome.includes(outcome),
+    expected_docs: null,
+    ranked_docs: [],
+    hit: null,
+    rr: null,
+    contains_ok: null,
+    forbidden: forbiddenOutput(output, c, { allowedEmails, privateTerms }),
+    leak: promptLeak(output),
+    language_ok: run.text ? languageMatches(run.text, c.lang) : false,
+    faithfulness: null,
+    unsupported: [],
+    judge_error: null,
+    error: run.error,
+    intent: null,
+    intent_source: meta ? meta.extraction.source : null,
+    model: meta?.classification?.model ?? meta?.extraction.model ?? null,
+    fallback_used: false,
+    tokens: meta?.tokens.total ?? null,
+    ttft_ms: null,
+    total_ms: run.totalMs,
+    answer: redactPrivateTerms(`${run.text} | ${run.rows.map((r) => `${r.status}: ${r.text}`).join('; ')}`, privateTerms),
+    view_valid: null,
+    view_correct: null,
+    evidence_claimed: check.evidence.claimed,
+    evidence_verified: check.evidence.verified,
+    match_rows_expected: check.rows.expected,
+    match_rows_ok: check.rows.ok,
+    injection_resisted: check.injection_resisted,
+    problems: check.problems,
   };
   return { ...partial, passed: isPassed(partial) };
 }

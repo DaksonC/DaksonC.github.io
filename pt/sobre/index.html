@@ -110,7 +110,7 @@
   <main id="main" class="wrap about-page" tabindex="-1">
     <h1>Dakson Chaves Cruz: engenheiro backend, sistemas com LLM</h1>
     <p>Tudo o que o J.A.R.V.I.S., o assistente deste site, sabe sobre o Dakson, numa página que dá para ler sem JavaScript. Gerada da mesma base de conhecimento revisada. <a href="../../pt/">Voltar à página principal</a>.</p>
-    <p class="dim">Atualizado em: <time datetime="2026-12-07">2026-12-07</time></p>
+    <p class="dim">Atualizado em: <time datetime="2026-12-08">2026-12-08</time></p>
 <nav class="menu" aria-label="Nesta página">
 <ul>
   <li><a href="#summary">[resumo]</a></li>
@@ -210,11 +210,16 @@
   <li><strong>RAG híbrido:</strong> busca vetorial (Cloudflare Vectorize, embeddings bge-m3) combinada com busca por palavra-chave (SQLite FTS5 no D1) por Reciprocal Rank Fusion.</li>
   <li><strong>Backend:</strong> Cloudflare Worker em TypeScript, escrito sem framework de LLM, com fallback entre três provedores (Groq, Workers AI e Gemini).</li>
   <li><strong>Guardrails:</strong> recusa assuntos de vida privada antes de qualquer busca, resiste a prompt injection e cita a fonte de cada resposta.</li>
-  <li><strong>Evals automáticos:</strong> mais de 40 casos, com métricas de busca, recusa, privacidade e vazamento do prompt. Privacidade precisa de 100%.</li>
+  <li><strong>Evals automáticos:</strong> mais de 100 casos, com métricas de busca, recusa, privacidade e vazamento do prompt. Privacidade precisa de 100%.</li>
   <li><strong>Custo:</strong> zero, sem cartão cadastrado em nenhum serviço.</li>
 </ul>
-<h4>Próxima fase</h4>
-<p>Previsto para a próxima fase: a interface generativa, em que o assistente muda tema e layout da página por meio de uma ferramenta com schema fechado (o modelo escolhe e o código executa; ele nunca gera HTML), e os evals rodando no CI a cada mudança, inclusive de conteúdo, bloqueando o merge se a qualidade cair.</p>
+<h4>Interface generativa e análise de vagas</h4>
+<ul class="list" role="list">
+  <li><strong>Interface generativa:</strong> o visitante pode pedir ao J.A.R.V.I.S. para mudar o tema, o layout, as seções visíveis e os destaques da página. O modelo só escolhe valores de um schema fechado por meio de uma ferramenta (set_page_view) e o código do próprio site os aplica; ele nunca gera HTML, CSS ou JavaScript.</li>
+  <li><strong>Modo análise de vaga:</strong> o visitante cola a descrição de uma vaga e recebe uma tabela com os requisitos, cada um marcado como atende, atende em parte ou não documentado, com um trecho citado destes documentos e o link como evidência. O texto colado não é guardado.</li>
+  <li><strong>Núcleo 3D:</strong> um núcleo em wireframe desenhado com um subconjunto do three.js, carregado só quando o dispositivo e as preferências do visitante permitem.</li>
+  <li><strong>Evals no CI:</strong> todo pull request roda os casos com mocks offline, e a branch main roda com os modelos reais.</li>
+</ul>
 <h4>Decisões</h4>
 <p>As decisões de arquitetura estão no ADR do repositório do site, em <code>docs/adr/0001-jarvis.md</code>.</p>
 </article>
