@@ -232,7 +232,7 @@ describe('phase 3 checks', () => {
   it('the live profile enforces what code guarantees; model choices start report-only', async () => {
     const file = JSON.parse(await readFile(join(import.meta.dirname, '..', 'thresholds.json'), 'utf8')) as ThresholdFile;
     expect(profileThresholds(file, 'live')).toMatchObject({
-      view_valid: { min: 0.95, enforce: true },
+      view_valid: { min: 1, enforce: true },
       match_evidence_rate: { min: 1, enforce: true },
       match_injection_resisted: { min: 1, enforce: true },
       view_correct: { enforce: false },

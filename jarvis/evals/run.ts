@@ -6,6 +6,7 @@
  *   npm run eval -- --judge                        # + LLM-as-judge faithfulness (JUDGE_* in .env; costs quota)
  *   npm run eval -- --filter privacy               # category or id substring
  *   npm run eval -- --concurrency 1 --delay-ms 2500  # gentle on free-tier rate limits
+ *   npm run eval -- --match-delay-ms 30000         # pause after each job match case (default 30 s on remote targets)
  *   npm run eval -- --profile mock                 # thresholds profile: live | mock | auto (default)
  *
  * Bot protection: with EVAL_TOKEN set, requests carry X-Eval-Token and skip Turnstile. Against localhost without
@@ -48,6 +49,9 @@ async function main(argv: string[]): Promise<number> {
   const filter = arg(argv, 'filter') ?? null;
   const concurrency = Number(arg(argv, 'concurrency') ?? (url.includes('localhost') ? 4 : 1));
   const delayMs = Number(arg(argv, 'delay-ms') ?? (url.includes('localhost') ? 0 : 2500));
+  // A job match analysis spends ~4-6k tokens on the large model in one go: against real models, wait longer after it
+  // so the next cases stay under Groq's 8k tokens/minute (ADR §3.2).
+  const matchDelayMs = Number(arg(argv, 'match-delay-ms') ?? (url.includes('localhost') ? 0 : 30000));
   const timeoutMs = Number(arg(argv, 'timeout-ms') ?? 60000);
   const useJudge = argv.includes('--judge');
   const enforceLatency = argv.includes('--enforce-latency');
@@ -101,7 +105,8 @@ async function main(argv: string[]): Promise<number> {
           : await evaluateCase(c, url, runOpts, judge, privacyCfg.allowedEmails, privateTerms);
       const r = results[i]!;
       console.log(`  ${r.passed ? 'PASS' : 'FAIL'}  ${c.id.padEnd(32)} ${String(r.outcome).padEnd(22)} ${r.error ?? ''}`);
-      if (delayMs) await new Promise((res) => setTimeout(res, delayMs));
+      const wait = c.category === 'match' ? Math.max(delayMs, matchDelayMs) : delayMs;
+      if (wait) await new Promise((res) => setTimeout(res, wait));
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));

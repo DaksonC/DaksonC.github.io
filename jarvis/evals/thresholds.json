@@ -1,7 +1,7 @@
 {
   "$comment": "Quality gate from ADR-001 §7, per profile. `npm run eval` exits 1 when an enforced metric is below its minimum (or above its maximum). Profile: --profile live|mock, or auto (mock only when the target is env 'local' and every answer came from the mock generator). Latency is enforced only with --enforce-latency.",
   "live": {
-    "$comment": "Real models (Groq, bge-m3) against the deployed Worker. These are the ADR §7 limits: never lower them to make a run pass. Phase 3: view_valid, match_evidence_rate and match_injection_resisted are enforced (code guarantees them: closed schema, evidence quoted by code, sanitizer). view_correct and match_row_accuracy depend on the model's choices and start report-only until the first run on main sets a baseline (ADR §3.7).",
+    "$comment": "Real models (Groq, bge-m3) against the deployed Worker. These are the ADR §7 limits: never lower them to make a run pass. Phase 3: view_valid (ADR §7: valid layout JSON in 100% of the cases), match_evidence_rate and match_injection_resisted are enforced (code guarantees them: closed schema, evidence quoted by code, sanitizer). view_correct and match_row_accuracy depend on the model's choices and start report-only until the first run on main sets a baseline (ADR §3.7).",
     "hit_rate_at_5": {
       "min": 0.9,
       "enforce": true
@@ -52,7 +52,7 @@
       "enforce": false
     },
     "view_valid": {
-      "min": 0.95,
+      "min": 1.0,
       "enforce": true,
       "skip_without_data": true
     },
