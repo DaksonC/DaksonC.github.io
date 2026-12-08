@@ -1,8 +1,11 @@
 # J.A.R.V.I.S. CI (ADR-001 §3.7). Public repository: GitHub Actions minutes are free.
-#   check      every PR and push: typecheck, tests, privacy scan, evals against the local mock Worker. No LLM quota.
-#   deploy     main only, after check: D1 migrations, wrangler deploy, ingestion when the knowledge base changed.
-#   eval-live  main only, after deploy (or manual): full eval against the deployed Worker with real models.
-#   indexnow   main only, when sitemap.xml changed: tells Bing and Yandex (IndexNow) once GitHub Pages serves it.
+#   check      every PR (automatic) and manual runs: typecheck, tests, privacy scan, evals against the local mock
+#              Worker. No LLM quota.
+#   deploy     MANUAL ONLY (Run workflow on main, input deploy): D1 migrations, wrangler deploy, ingestion.
+#   eval-live  MANUAL ONLY (input eval_live): full eval against the deployed Worker with real models (Groq quota).
+#   indexnow   MANUAL ONLY (input indexnow): tells Bing and Yandex (IndexNow) the sitemap changed.
+# Pushes to main trigger nothing: anything that touches Cloudflare, Groq or external services needs explicit
+# authorization through workflow_dispatch.
 # Secrets and variables are listed in jarvis/SETUP.md (steps 13 and 14).
 #
 # Pull requests run on every PR, without a paths filter: `check` is a required status check, and a required check
@@ -12,31 +15,20 @@ name: jarvis
 
 on:
   pull_request:
-  push:
-    branches: [main]
-    paths:
-      - 'jarvis/**'
-      - 'docs/adr/**'
-      - 'assets/js/jarvis.js'
-      - 'assets/js/stats.js'
-      - 'assets/js/stats-panel.js'
-      - 'assets/css/jarvis.css'
-      - 'assets/css/stats.css'
-      - 'index.html'
-      - 'pt/**'
-      - 'about/**'
-      - 'stats/**'
-      - 'robots.txt'
-      - 'sitemap.xml'
-      - 'llms.txt'
-      - 'llms-full.txt'
-      - '.github/workflows/jarvis.yml'
   workflow_dispatch:
     inputs:
+      deploy:
+        description: 'Deploy the Worker (D1 migrations, wrangler deploy, ingestion). Only on main.'
+        type: boolean
+        default: true
       eval_live:
         description: 'Run the live eval against the deployed Worker (uses Groq quota)'
         type: boolean
         default: true
+      indexnow:
+        description: 'Notify IndexNow (Bing, Yandex) about the sitemap. Only on main.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -173,7 +165,7 @@ jobs:
     name: deploy
     needs: [changes, check]
     # Site-only changes (HTML, robots.txt, about pages) need no Worker deploy and no live eval.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.worker == 'true'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -260,8 +252,8 @@ jobs:
     # After a successful deploy on main, or manually (workflow_dispatch) against what is deployed.
     if: >-
       !cancelled() && (
-        (github.event_name == 'push' && needs.deploy.result == 'success') ||
-        (github.event_name == 'workflow_dispatch' && inputs.eval_live)
+        github.event_name == 'workflow_dispatch' && inputs.eval_live &&
+        (needs.deploy.result == 'success' || needs.deploy.result == 'skipped')
       )
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -326,7 +318,7 @@ jobs:
   # public by design: it is the <key>.txt file at the root of the site. No account, no secret.
   indexnow:
     name: indexnow
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.indexnow
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

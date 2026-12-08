@@ -279,13 +279,13 @@ Contra `localhost` sem `EVAL_TOKEN`, o runner manda o token de teste do Turnstil
 
 | Job | Quando | O que faz | Cota de LLM |
 |---|---|---|---|
-| `changes` | todo PR e push | decide se a mudança toca o J.A.R.V.I.S. ou o site (`jarvis/**`, `docs/adr/**`, os JS e CSS do chat e das estatísticas, as páginas, `robots.txt`, `sitemap.xml`, `llms*.txt`, o workflow) e se precisa de deploy | nenhuma |
-| `check` | quando `changes` diz que sim | `npm ci`, typecheck, testes (com `PRIVATE_TERMS`), `build:pages --check`, `privacy-scan --require-private-terms`, Worker local (`wrangler dev --env local`) e `eval --profile mock`, com o relatório no resumo e como artefato | nenhuma |
-| `deploy` | push no `main` que muda o Worker ou a base (`jarvis/worker`, `knowledge`, `shared`, ingestão), depois do `check` | migrações do D1, `wrangler deploy` e `npm run ingest` se a base (ou o código de ingestão) mudou | só embeddings dos trechos alterados |
-| `eval-live` | depois do `deploy`, ou manual (`workflow_dispatch`) | `eval --profile live` contra `JARVIS_URL` com `EVAL_TOKEN`, sequencial com 10 s entre casos; relatório no resumo e como artefato | ver abaixo |
-| `indexnow` | push no `main` que muda o `sitemap.xml` | espera o GitHub Pages servir o sitemap novo e manda as URLs para `api.indexnow.org` | nenhuma |
+| `changes` | todo PR e toda execução manual | decide se a mudança toca o J.A.R.V.I.S. ou o site (`jarvis/**`, `docs/adr/**`, os JS e CSS do chat e das estatísticas, as páginas, `robots.txt`, `sitemap.xml`, `llms*.txt`, o workflow) e se precisa de deploy | nenhuma |
+| `check` | quando `changes` diz que sim (automático só em PR) | `npm ci`, typecheck, testes (com `PRIVATE_TERMS`), `build:pages --check`, `privacy-scan --require-private-terms`, Worker local (`wrangler dev --env local`) e `eval --profile mock`, com o relatório no resumo e como artefato | nenhuma |
+| `deploy` | só manual: *Run workflow* no `main` com `deploy` marcado, depois do `check` | migrações do D1, `wrangler deploy` e `npm run ingest` se a base (ou o código de ingestão) mudou | só embeddings dos trechos alterados |
+| `eval-live` | só manual: *Run workflow* com `eval_live` marcado, depois do `deploy` (ou sem deploy) | `eval --profile live` contra `JARVIS_URL` com `EVAL_TOKEN`, sequencial com 10 s entre casos; relatório no resumo e como artefato | ver abaixo |
+| `indexnow` | só manual: *Run workflow* no `main` com `indexnow` marcado | espera o GitHub Pages servir o sitemap novo e manda as URLs para `api.indexnow.org` | nenhuma |
 
-O `check` é o status obrigatório nos PRs. Num PR que não toca o J.A.R.V.I.S. ele é pulado, e um job pulado conta como sucesso, por isso o workflow roda em todos os PRs em vez de usar `paths`: um check obrigatório num workflow com filtro de caminho fica "Expected" para sempre nos outros PRs. Cada job falha com uma mensagem clara, sem expor valores, quando falta um secret, a variável `JARVIS_URL` ou o `database_id`.
+Push no `main` não dispara nada: o que usa Cloudflare, Groq ou serviços externos só roda com autorização explícita, por `workflow_dispatch`. O `check` é o status obrigatório nos PRs. Num PR que não toca o J.A.R.V.I.S. ele é pulado, e um job pulado conta como sucesso, por isso o workflow roda em todos os PRs em vez de usar `paths`: um check obrigatório num workflow com filtro de caminho fica "Expected" para sempre nos outros PRs. Cada job falha com uma mensagem clara, sem expor valores, quando falta um secret, a variável `JARVIS_URL` ou o `database_id`.
 
 **Quanto uma rodada do `eval-live` consome.** São 89 casos. Cerca de 44 deles são decididos pelas heurísticas (privacidade, injection, fora de escopo) e não chamam modelo nenhum. Nas rodadas locais, 45 casos chegaram ao gerador, com cerca de 880 tokens por resposta.
 
