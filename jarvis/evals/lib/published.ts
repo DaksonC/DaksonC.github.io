@@ -93,3 +93,15 @@ export function publishBlocker(info: RunInfo): string | null {
   if (info.filter) return `the run was filtered (${info.filter})`;
   return null;
 }
+
+/** What --summary-out writes: the run summary, and why --publish would refuse it (null when it would not). */
+export const SummaryFile = z.strictObject({ publish_blocker: z.string().nullable(), run: PublishedRun });
+export type SummaryFile = z.infer<typeof SummaryFile>;
+
+/** Appends a --summary-out file to the history, with the same rules as --publish. Throws when it may not. */
+export function publishSummaryFile(history: History, file: unknown): History {
+  const parsed = SummaryFile.parse(file);
+  if (parsed.publish_blocker) throw new Error(`not publishable: ${parsed.publish_blocker}`);
+  if (parsed.run.profile !== 'live') throw new Error('not publishable: profile is not live');
+  return appendRun(history, parsed.run);
+}

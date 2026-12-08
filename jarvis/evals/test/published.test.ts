@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { CaseResult, Metrics } from '../lib/metrics.js';
-import { appendRun, EMPTY_HISTORY, History, HISTORY_MAX, publishBlocker, PublishedRun, summarizeRun } from '../lib/published.js';
+import { appendRun, EMPTY_HISTORY, History, HISTORY_MAX, publishBlocker, PublishedRun, publishSummaryFile, summarizeRun } from '../lib/published.js';
 import type { RunInfo } from '../lib/report.js';
 
 const info: RunInfo = {
@@ -43,6 +43,15 @@ const results = [
 ] as unknown as CaseResult[];
 
 describe('published eval runs', () => {
+  it('a --summary-out file from Actions is published only when --publish would have been', () => {
+    const run = summarizeRun(info, metrics, gate, results, 'abc1234def56');
+    expect(publishSummaryFile(EMPTY_HISTORY, { publish_blocker: null, run }).runs).toEqual([run]);
+    expect(() => publishSummaryFile(EMPTY_HISTORY, { publish_blocker: 'target env is local', run })).toThrow(/not publishable/);
+    const mock = summarizeRun({ ...info, profile: 'mock' }, metrics, gate, results, 'abc1234def56');
+    expect(() => publishSummaryFile(EMPTY_HISTORY, { publish_blocker: null, run: mock })).toThrow(/profile/);
+    expect(() => publishSummaryFile(EMPTY_HISTORY, run)).toThrow(); // a bare summary, without the blocker, is refused
+  });
+
   it('summarizes a run as aggregates only, valid against the schema', () => {
     const run = summarizeRun(info, metrics, gate, results, 'abc1234def56');
     expect(PublishedRun.parse(run)).toEqual(run);

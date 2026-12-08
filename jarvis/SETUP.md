@@ -273,3 +273,35 @@ Se a tabela não existir, os limites por sessão ficam abertos (o Worker não fa
 3. Rode o `eval-live` pelo Actions (`workflow_dispatch`) **uma vez** e anote `view_correct` e `match_row_accuracy`. Eles começam só reportados no perfil live (`jarvis/evals/thresholds.json`). Com a linha de base medida, decida se passam a bloquear. Uma rodada gasta cerca de 63% dos tokens diários do gpt-oss-120b: não rode duas no mesmo dia.
 
 Os limites e orçamentos ficam no `[vars]` do `jarvis/worker/wrangler.toml` (`VIEW_*` e `MATCH_*`). Mudar um deles é só fazer commit e deploy, sem nenhum passo de conta.
+
+## Fase 4: vitrine (ADR rev. 9)
+
+Nenhuma conta, secret ou serviço novo. O painel, a página de testes e o "Falar com o Cruz" não chamam nenhum modelo.
+
+## 22. Deploy da fase 4 e primeira rodada publicada
+
+1. **Deploy e ingestão.** A fase 4 muda o Worker (`meta` público, `guardrails.layer`) e a base (`projeto-jarvis.md`). No Actions, rode **jarvis → Run workflow** em `main` com `deploy` marcado. Isso aplica as migrações, publica o Worker e reingere a base. Confira em `https://jarvis.<sub>.workers.dev/health` que a `kb_version` mudou.
+2. **Rodada real.** Escolha um dia em que o chat ainda não gastou a cota do Groq. Um único caminho por dia:
+   - **Na sua máquina** (precisa de `JARVIS_URL` e `EVAL_TOKEN` no `jarvis/.env`):
+     ```sh
+     cd jarvis
+     npm run eval -- --url "$JARVIS_URL" --profile live --publish
+     ```
+   - **Pelo Actions:** rode o workflow com `eval_live` marcado. Baixe o artefato `eval-live-<run>` e, na sua máquina, acrescente o resumo ao histórico:
+     ```sh
+     cd jarvis
+     npx tsx scripts/publish-summary.ts ~/Downloads/eval-live-<run>/published-summary.json
+     ```
+   O `--publish` recusa (código 2) um alvo que não seja `env: production`, o perfil mock ou uma rodada com `--filter`.
+3. **Linhas de base.** Anote `view_correct` e `match_row_accuracy` da rodada. Se ficarem acima do alvo de `jarvis/evals/thresholds.json` (0,85), mude `enforce` para `true` no perfil `live`. Nunca baixe um limite do ADR §7.
+4. **Gerar as páginas e abrir o PR:**
+   ```sh
+   npm run build:pages     # testing/, pt/testes/, card, READMEs, llms-full.txt
+   npm test
+   git checkout -b evals/rodada-AAAA-MM-DD
+   git add evals/published/history.json ../testing ../pt/testes ../index.html ../pt/index.html ../README.md ../README.pt.md ../llms-full.txt pages.lock.json ../sitemap.xml
+   git commit -m "evals: publica a rodada de AAAA-MM-DD"
+   ```
+   O CI confere com `build:pages --check` que as páginas batem com o histórico.
+
+Sem nenhuma rodada publicada, a página mostra "Nenhuma rodada publicada ainda" e o CI passa.

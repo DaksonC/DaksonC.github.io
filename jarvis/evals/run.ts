@@ -8,7 +8,8 @@
  *   npm run eval -- --concurrency 1 --delay-ms 2500  # gentle on free-tier rate limits
  *   npm run eval -- --match-delay-ms 30000         # pause after each job match case (default 30 s on remote targets)
  *   npm run eval -- --profile mock                 # thresholds profile: live | mock | auto (default)
- *   npm run eval -- --summary-out file.json        # the aggregate summary of the run (as published), any profile
+ *   npm run eval -- --summary-out file.json        # the aggregate summary of the run (as published), any profile;
+ *                                                  # scripts/publish-summary.ts appends it to the history later
  *   npm run eval -- --publish                      # live profile against production only: append the summary to
  *                                                  # evals/published/history.json (last 30), then npm run build:pages
  *
@@ -38,7 +39,7 @@ import {
   type ThresholdFile,
 } from './lib/metrics.js';
 import { renderMarkdown } from './lib/report.js';
-import { appendRun, EMPTY_HISTORY, History, publishBlocker, summarizeRun } from './lib/published.js';
+import { appendRun, EMPTY_HISTORY, History, publishBlocker, summarizeRun, type SummaryFile } from './lib/published.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -161,7 +162,9 @@ async function main(argv: string[]): Promise<number> {
   if (summaryOut || publish) {
     const summary = summarizeRun(info, metrics, gate, results, commitSha());
     if (summaryOut) {
-      await writeFile(resolve(summaryOut), `${JSON.stringify(summary, null, 2)}\n`);
+      // The blocker travels with the summary: scripts/publish-summary.ts refuses a run that --publish would refuse.
+      const file: SummaryFile = { publish_blocker: publishBlocker(info), run: summary };
+      await writeFile(resolve(summaryOut), `${JSON.stringify(file, null, 2)}\n`);
       console.log(`eval: summary written to ${summaryOut}`);
     }
     if (publish) {
