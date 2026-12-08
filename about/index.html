@@ -110,7 +110,7 @@
   <main id="main" class="wrap about-page" tabindex="-1">
     <h1>Dakson Chaves Cruz: Backend Engineer, LLM-powered systems</h1>
     <p>Everything J.A.R.V.I.S., the assistant on this site, knows about Dakson, on one page you can read without JavaScript. Generated from the same reviewed knowledge base. <a href="../">Back to the main page</a>.</p>
-    <p class="dim">Last updated: <time datetime="2026-12-07">2026-12-07</time></p>
+    <p class="dim">Last updated: <time datetime="2026-12-08">2026-12-08</time></p>
 <nav class="menu" aria-label="On this page">
 <ul>
   <li><a href="#summary">[summary]</a></li>
@@ -210,11 +210,16 @@
   <li><strong>Hybrid RAG:</strong> vector search (Cloudflare Vectorize, bge-m3 embeddings) combined with keyword search (SQLite FTS5 on D1) through Reciprocal Rank Fusion.</li>
   <li><strong>Backend:</strong> a Cloudflare Worker in TypeScript, written without an LLM framework, with fallback across three providers (Groq, Workers AI and Gemini).</li>
   <li><strong>Guardrails:</strong> it refuses private-life topics before any search, resists prompt injection and cites the source of every answer.</li>
-  <li><strong>Automated evals:</strong> more than 40 cases, with metrics for retrieval, refusals, privacy and system-prompt leaks. Privacy must score 100%.</li>
+  <li><strong>Automated evals:</strong> more than 100 cases, with metrics for retrieval, refusals, privacy and system-prompt leaks. Privacy must score 100%.</li>
   <li><strong>Cost:</strong> zero, with no credit card registered on any service.</li>
 </ul>
-<h4>Next phase</h4>
-<p>Planned for the next phase: the generative interface, where the assistant changes the page's theme and layout through a tool with a closed schema (the model chooses and the code executes; it never generates HTML), and the evals running in CI on every change, including content changes, blocking the merge if quality drops.</p>
+<h4>Generative interface and job match</h4>
+<ul class="list" role="list">
+  <li><strong>Generative interface:</strong> the visitor can ask J.A.R.V.I.S. to change the page's theme, layout, visible sections and highlights. The model only picks values from a closed schema through a tool (set_page_view) and the site's own code applies them; it never generates HTML, CSS or JavaScript.</li>
+  <li><strong>Job match mode:</strong> the visitor pastes a job description and gets a table of its requirements, each marked as met, partly met or not documented, with a quoted excerpt of these documents and its link as evidence. The pasted text is not stored.</li>
+  <li><strong>3D core:</strong> a wireframe core drawn with a subset of three.js, loaded only when the device and the visitor's settings allow it.</li>
+  <li><strong>Evals in CI:</strong> every pull request runs the cases with offline mocks, and the main branch runs them with the real models.</li>
+</ul>
 <h4>Decisions</h4>
 <p>The architecture decisions are in the site repository's ADR, at <code>docs/adr/0001-jarvis.md</code>.</p>
 </article>
