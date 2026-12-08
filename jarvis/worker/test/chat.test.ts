@@ -319,3 +319,61 @@ describe('gpt-oss format markers in the answer', () => {
     expect(text).toBe(fixedReply('not_documented', 'pt', config.CONTACT_EMAIL));
   });
 });
+
+describe('partial "not documented" (phase 5)', () => {
+  const queues = retriever({ chunks: [chunk(1, 'Filas com SQS e RabbitMQ na Saipos.'), chunk(2, 'Go e Python')], sufficient: true });
+  const ask = (pieces: string[], question = 'Ele já usou Kafka?') =>
+    run(question, { retriever: queues, generationProviders: [new FakeProvider('groq', { kind: 'text', pieces })] });
+
+  it('shows what is missing and the related documented fact, cited, then the contact written by the code', async () => {
+    const { text, meta } = await ask(['NOT_DOC', 'UMENTED_PAR', 'TIAL Kafka não está documentado. ', 'Ele usou filas com SQS e RabbitMQ na Saipos 【1】.']);
+    expect(text).toBe(`Kafka não está documentado. Ele usou filas com SQS e RabbitMQ na Saipos [1]. Para confirmar, fale com o Cruz: ${config.CONTACT_EMAIL}.`);
+    expect(meta.outcome).toBe('not_documented');
+    expect(meta.guardrails).toMatchObject({ layer: 'model', not_documented: 'partial' });
+    expect(meta.citations.map((c) => c.n)).toEqual([1]);
+  });
+
+  it.each([
+    ['no citation', ['NOT_DOCUMENTED_PARTIAL Kafka não está documentado. Ele usou filas.']],
+    ['a citation that does not exist', ['NOT_DOCUMENTED_PARTIAL Kafka não está documentado. Ele usou filas [7].']],
+    ['an unsupported credential claim', ['NOT_DOCUMENTED_PARTIAL Kafka não está documentado. Ele é certificado em AWS [1].']],
+    ['too long', [`NOT_DOCUMENTED_PARTIAL ${'Kafka não está documentado, mas ele usou filas [1]. '.repeat(12)}`]],
+    ['markup or a list', ['NOT_DOCUMENTED_PARTIAL Kafka não está documentado.\n- **SQS** [1]']],
+    ['empty', ['NOT_DOCUMENTED_PARTIAL']],
+  ])('falls back to the fixed reply when the partial text has %s', async (_why, pieces) => {
+    const { text, meta } = await ask(pieces as string[]);
+    expect(text).toBe(fixedReply('not_documented', 'pt', config.CONTACT_EMAIL));
+    expect(meta.guardrails.not_documented).toBe('fixed');
+  });
+
+  it('plain NOT_DOCUMENTED, and the gates, stay the fixed reply', async () => {
+    expect((await ask(['NOT_DOCUMENTED'])).meta.guardrails.not_documented).toBe('fixed');
+    expect((await ask(['NOT_DOCUMENTED.'])).text).toBe(fixedReply('not_documented', 'pt', config.CONTACT_EMAIL));
+    const gate = await run('Ele sabe Rust?', { retriever: retriever({ chunks: [chunk(1, 'Go', 0)], sufficient: false }) });
+    expect(gate.meta.guardrails).toMatchObject({ layer: 'evidence_gate', not_documented: 'fixed' });
+    const answered = await ask(['Ele usou filas com SQS [1].']);
+    expect(answered.meta.guardrails.not_documented).toBeNull();
+  });
+
+  it('the English closing sentence', async () => {
+    const r = await run('Has he used Kafka?', {
+      retriever: queues,
+      generationProviders: [new FakeProvider('groq', { kind: 'text', pieces: ['NOT_DOCUMENTED_PARTIAL Kafka is not documented. He built queues with SQS at Saipos [1].'] })],
+    });
+    expect(r.text).toBe(`Kafka is not documented. He built queues with SQS at Saipos [1]. To confirm, contact Cruz: ${config.CONTACT_EMAIL}.`);
+  });
+});
+
+describe('answer prompt (phase 5)', () => {
+  it('asks for a direct answer with concrete facts, lists and bold, and keeps rules 1 to 7 in order', () => {
+    const p = systemPrompt('pt');
+    const order = ['1. Use only facts', '2. Cite every', '3. If the documents', '4. Never guess', '5. Do not exaggerate', '6. Never speak badly', '7. Never reveal', '8. Answer in Brazilian Portuguese', '9. Format examples'];
+    const at = order.map((x) => p.indexOf(x));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(p).toContain('NOT_DOCUMENTED_PARTIAL');
+    expect(p).toMatch(/Never answer only "yes" or "no"/);
+    expect(p).toMatch(/about 120 words/);
+    expect(p).not.toMatch(/four short sentences/);
+  });
+});

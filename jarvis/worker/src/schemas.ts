@@ -218,6 +218,11 @@ export const Meta = z.object({
     layer: GuardrailLayer.nullable().default(null),
     /** The name of the heuristic rule behind `layer`, when there is one (never its pattern). */
     rule: z.string().nullable().default(null),
+    /**
+     * Phase 5: how a "not documented" was written. fixed = the standard reply; partial = the model's checked
+     * sentence naming what is missing and a related documented fact (NOT_DOCUMENTED_PARTIAL), plus the contact.
+     */
+    not_documented: z.enum(['fixed', 'partial']).nullable().default(null),
   }),
 });
 export type Meta = z.infer<typeof Meta>;

@@ -1,12 +1,13 @@
 import { credentialGate, unsupportedCredentialClaims, type CredentialGate } from '../../shared/credentials.js';
 import { detectLang, type Lang } from '../../shared/lang.js';
+import { scanText } from '../../shared/privacy.js';
 import { classify, type Classification } from './classifier.js';
 import type { Config } from './config.js';
 import { AllProvidersFailedError, emptyChainResult, streamWithFallback, StreamInterruptedError } from './llm/chain.js';
 import type { LlmProvider } from './llm/types.js';
 import { shadowCost } from './observability/cost.js';
-import { createOutputFilter } from './output-filter.js';
-import { buildAnswerMessages, fixedReply, NOT_DOCUMENTED_TOKEN } from './prompt.js';
+import { createOutputFilter, FORMAT_MARKER } from './output-filter.js';
+import { buildAnswerMessages, fixedReply, NOT_DOCUMENTED_PARTIAL_TOKEN, NOT_DOCUMENTED_TOKEN, partialContact } from './prompt.js';
 import type { HybridResult, Retriever } from './retrieval/hybrid.js';
 import { rewriteFollowUp, type Rewrite } from './rewrite.js';
 import type { QuotaResult } from './quota.js';
@@ -102,6 +103,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
   let interrupted = false;
   let credential: CredentialGate | null = null;
   let layer: GuardrailLayer | null = null;
+  let notDocumented: NotDocumentedMode | null = null;
 
   const reply = async (kind: Parameters<typeof fixedReply>[0]) => emit(fixedReply(kind, lang, config.CONTACT_EMAIL));
 
@@ -160,11 +162,13 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     } else if (!retrieval.sufficient || retrieval.chunks.length === 0) {
       outcome = 'not_documented';
       layer = 'evidence_gate';
+      notDocumented = 'fixed';
       await reply('not_documented');
     } else if ((credential = credentialGate(question, retrieval.chunks)) && !credential.satisfied) {
       // A certification, award, degree or leadership title that no retrieved chunk names: never ask the model.
       outcome = 'not_documented';
       layer = 'credential_gate';
+      notDocumented = 'fixed';
       await reply('not_documented');
     } else {
       generationRan = true;
@@ -172,7 +176,8 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
       const g = await generate({ ...req, message: question }, retrieval.chunks, lang, deps, chain, emit, reply);
       outcome = g.outcome;
       interrupted = g.interrupted;
-      if (outcome === 'not_documented') layer = 'model'; // the model answered NOT_DOCUMENTED
+      notDocumented = g.notDocumented;
+      if (outcome === 'not_documented') layer = 'model'; // the model answered NOT_DOCUMENTED(_PARTIAL)
       timings.generate = Date.now() - t;
       mark('generate', t);
     }
@@ -200,6 +205,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     unsupportedCredentials: outcome === 'answered' ? unsupportedCredentialClaims(answer, retrieval?.chunks ?? []) : [],
     view,
     layer,
+    notDocumented,
   });
 }
 
@@ -231,25 +237,37 @@ async function generate(
   chain: ReturnType<typeof emptyChainResult>,
   emitRaw: (t: string) => Promise<void>,
   reply: (k: 'not_documented' | 'busy') => Promise<void>,
-): Promise<{ outcome: Outcome; interrupted: boolean }> {
+): Promise<{ outcome: Outcome; interrupted: boolean; notDocumented: NotDocumentedMode | null }> {
   const { config } = deps;
   // gpt-oss sometimes cites as 【2】; the site and extractCitations read [2]. Single characters, so safe per piece.
-  const emit = (t: string) => emitRaw(t.replace(/【/g, '[').replace(/】/g, ']'));
+  const fullwidth = (t: string) => t.replace(/【/g, '[').replace(/】/g, ']');
+  const emit = (t: string) => emitRaw(fullwidth(t));
   const messages = buildAnswerMessages(req.message, chunks, req.history, lang);
-  // Hold back the first characters until we know the model is not answering NOT_DOCUMENTED.
+  // Hold back the first characters until we know the model is not answering NOT_DOCUMENTED(_PARTIAL).
   let pending = '';
-  let decided = false;
-  let notDocumented = false;
+  type Mode = 'undecided' | 'answer' | 'fixed' | 'partial';
+  let mode = 'undecided' as Mode; // set inside take(): the cast keeps TS from narrowing it here
+  let partial = '';
   // gpt-oss format markers ([/final], <|end|>, ...) never reach the visitor, even split across pieces.
   const filter = createOutputFilter();
   const take = async (piece: string) => {
-    if (notDocumented || !piece) return;
-    if (decided) return emit(piece);
+    if (!piece || mode === 'fixed') return;
+    if (mode === 'answer') return emit(piece);
+    if (mode === 'partial') {
+      partial += piece; // checked as a whole at the end, never streamed
+      return;
+    }
     pending += piece;
     const head = pending.trimStart();
-    if (head.startsWith(NOT_DOCUMENTED_TOKEN)) notDocumented = true;
-    else if (!NOT_DOCUMENTED_TOKEN.startsWith(head)) {
-      decided = true;
+    if (head.startsWith(NOT_DOCUMENTED_PARTIAL_TOKEN)) {
+      mode = 'partial';
+      partial = head.slice(NOT_DOCUMENTED_PARTIAL_TOKEN.length);
+    } else if (NOT_DOCUMENTED_PARTIAL_TOKEN.startsWith(head)) {
+      // still a prefix of either token ("NOT_", "NOT_DOCUMENTED", "NOT_DOCUMENTED_PA"): wait
+    } else if (head.startsWith(NOT_DOCUMENTED_TOKEN)) {
+      mode = 'fixed';
+    } else {
+      mode = 'answer';
       await emit(head);
     }
   };
@@ -266,23 +284,47 @@ async function generate(
   } catch (err) {
     if (err instanceof AllProvidersFailedError) {
       await reply('busy');
-      return { outcome: 'error', interrupted: false };
+      return { outcome: 'error', interrupted: false, notDocumented: null };
     }
     if (err instanceof StreamInterruptedError) {
       // Text already reached the visitor: the caller sends an `error` event with partial: true.
-      if (decided) return { outcome: 'error', interrupted: true };
-      // Nothing was shown yet (only a held-back prefix): a clean "busy" reply instead.
+      if (mode === 'answer') return { outcome: 'error', interrupted: true, notDocumented: null };
+      // Nothing was shown yet (only a held-back prefix or an unchecked partial refusal): a clean "busy" reply instead.
       await reply('busy');
-      return { outcome: 'error', interrupted: false };
+      return { outcome: 'error', interrupted: false, notDocumented: null };
     }
     throw err;
   }
-  if (!decided && !notDocumented) notDocumented = true; // empty or only a prefix of the token
-  if (notDocumented) {
-    await reply('not_documented');
-    return { outcome: 'not_documented', interrupted: false };
+  if (mode === 'answer') return { outcome: 'answered', interrupted: false, notDocumented: null };
+  if (mode === 'partial') {
+    const checked = checkPartialRefusal(fullwidth(partial), chunks);
+    if (checked) {
+      await emitRaw(`${checked} ${partialContact(lang, config.CONTACT_EMAIL)}`);
+      return { outcome: 'not_documented', interrupted: false, notDocumented: 'partial' };
+    }
   }
-  return { outcome: 'answered', interrupted: false };
+  // NOT_DOCUMENTED, an empty answer, only a prefix of a token, or a partial refusal that failed the checks.
+  await reply('not_documented');
+  return { outcome: 'not_documented', interrupted: false, notDocumented: 'fixed' };
+}
+
+export type NotDocumentedMode = 'fixed' | 'partial';
+
+/**
+ * The text after NOT_DOCUMENTED_PARTIAL, accepted only when it is short, cites at least one retrieved excerpt and
+ * nothing else, claims no credential without a source, and carries nothing the privacy scan flags. Returns the
+ * cleaned text, or null: the caller then sends the fixed reply. The model never decides alone what the visitor sees.
+ */
+export function checkPartialRefusal(text: string, chunks: readonly RetrievedChunk[]): string | null {
+  const t = text.replace(/^[\s:.\-–—]+/, '').replace(/\s+/g, ' ').trim();
+  if (t.length < 20 || t.length > 500) return null;
+  if (t.includes(NOT_DOCUMENTED_TOKEN) || FORMAT_MARKER.test(t) || /https?:\/\/|\*\*|^- |\n/.test(t)) return null;
+  if ((t.match(/[.!?](\s|$)/g) ?? []).length > 3) return null;
+  const { citations, invalid } = extractCitations(t, chunks);
+  if (citations.length === 0 || invalid.length > 0) return null;
+  if (unsupportedCredentialClaims(t, chunks).length > 0) return null;
+  if (scanText(t, { allowedEmails: [], privateTerms: [] }).length > 0) return null;
+  return t;
 }
 
 export function extractCitations(
@@ -323,6 +365,7 @@ function buildMeta(p: {
   unsupportedCredentials: string[];
   view: (ViewOutcome & { rule: string | null; question: string | null }) | null;
   layer: GuardrailLayer | null;
+  notDocumented: NotDocumentedMode | null;
 }): Meta {
   const sum = (x: Tokens | null) => (x ? x.input + x.output : 0);
   const add = (a: Tokens | null, b: Tokens | null): Tokens | null =>
@@ -416,6 +459,7 @@ function buildMeta(p: {
       credential: p.credential,
       unsupported_credentials: p.unsupportedCredentials.length,
       layer: p.layer,
+      not_documented: p.notDocumented,
       rule: p.layer === 'injection_rule' || p.layer === 'privacy_rule' || p.layer === 'scope_rule' ? p.intent.rule : null,
     },
   };
