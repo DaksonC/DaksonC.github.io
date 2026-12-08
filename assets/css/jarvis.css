@@ -178,6 +178,10 @@
   color: var(--text);
 }
 
+:root[data-view-theme="minimalista"] .jarvis-text {
+  font-size: 1.125rem; /* its sans-serif labels are already easy to read: the answer must not be smaller */
+}
+
 .jarvis-text p {
   margin: 0 0 0.5rem;
 }
