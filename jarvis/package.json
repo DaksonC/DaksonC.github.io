@@ -13,7 +13,7 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck -w worker",
     "check": "npm run typecheck && npm test && npm run privacy-scan",
-    "privacy-scan": "tsx --env-file-if-exists=.env scripts/privacy-scan.ts knowledge",
+    "privacy-scan": "tsx --env-file-if-exists=.env scripts/privacy-scan.ts knowledge evals/published/history.json ../testing/index.html ../pt/testes/index.html ../about/index.html ../pt/sobre/index.html ../llms.txt ../llms-full.txt ../README.md ../README.pt.md",
     "ingest": "tsx --env-file-if-exists=.env scripts/ingest.ts",
     "ingest:local": "tsx --env-file-if-exists=.env scripts/ingest.ts --target local",
     "dev": "npm run dev -w worker",

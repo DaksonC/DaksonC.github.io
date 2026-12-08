@@ -2,7 +2,7 @@
  * Privacy scan for knowledge/ (ADR §3.3). Fails (exit 1) if any file contains a CEP, phone, CPF, an email that is
  * not allow-listed, an address, health or finance terms, or a term from PRIVATE_TERMS.
  *
- *   npm run privacy-scan                          # scans knowledge/
+ *   npm run privacy-scan                          # knowledge/, history.json and the generated public pages
  *   tsx scripts/privacy-scan.ts <dir-or-file...>  # scans other paths
  *   --require-private-terms                       # fail if PRIVATE_TERMS is empty (use in CI)
  */
@@ -29,9 +29,12 @@ export async function scanPaths(
     files.push(...(s.isDirectory() ? await listFiles(p, ['.md', '.markdown', '.txt']) : [p]));
   }
   const findings: ScanReport['findings'] = [];
+  const knowledge = join(ROOT, 'knowledge');
   for (const file of files) {
     const text = await readFile(file, 'utf8');
-    for (const f of scanText(text, opts)) findings.push({ ...f, file });
+    // Generated pages publish costs ("US$ 0"): amounts are only forbidden in the knowledge base (salary, debts).
+    const ignore = file.startsWith(knowledge) ? [] : (['currency'] as const);
+    for (const f of scanText(text, { ...opts, ignore })) findings.push({ ...f, file });
   }
   return { files: files.length, findings };
 }

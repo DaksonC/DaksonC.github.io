@@ -13,6 +13,8 @@ export type PrivacyRule =
   | 'address'
   | 'health'
   | 'finance'
+  /** An amount of money ("R$ 12 mil", "US$ 5"): in the knowledge base it would be a salary or a debt. */
+  | 'currency'
   | 'private-term';
 
 export interface PrivacyFinding {
@@ -28,6 +30,8 @@ export interface PrivacyOptions {
   allowedEmails?: readonly string[];
   /** Private names and terms (family, school, street...). Matched case- and accent-insensitively, whole words. */
   privateTerms?: readonly string[];
+  /** Rules to skip. Only the scan of generated pages uses it, for `currency`: they publish costs (US$ 0). */
+  ignore?: readonly PrivacyRule[];
 }
 
 const REGEX_RULES: ReadonlyArray<{ rule: PrivacyRule; re: RegExp }> = [
@@ -57,7 +61,7 @@ const REGEX_RULES: ReadonlyArray<{ rule: PrivacyRule; re: RegExp }> = [
     rule: 'finance',
     re: /\b(?:sal[aá]rio|pretens[aã]o salarial|renda mensal|d[ií]vidas?|financiamento|patrim[oô]nio|salary|income|debts?|mortgage)\b/giu,
   },
-  { rule: 'finance', re: /(?:R\$|US\$|€|£)\s?\d/g },
+  { rule: 'currency', re: /(?:R\$|US\$|€|£)\s?\d/g },
 ];
 
 const EMAIL_RE = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
@@ -72,6 +76,7 @@ export function scanText(text: string, opts: PrivacyOptions = {}): PrivacyFindin
       findings.push({ rule, match, line: i + 1, column: index + 1 });
 
     for (const { rule, re } of REGEX_RULES) {
+      if (opts.ignore?.includes(rule)) continue;
       for (const m of lineText.matchAll(re)) push(rule, m[0], m.index ?? 0);
     }
     for (const m of lineText.matchAll(EMAIL_RE)) {

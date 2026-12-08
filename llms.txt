@@ -24,6 +24,8 @@ Everything below comes from the same reviewed knowledge base that J.A.R.V.I.S., 
 
 - [J.A.R.V.I.S. architecture decision record](https://github.com/DaksonC/DaksonC.github.io/blob/main/docs/adr/0001-jarvis.md): the site's assistant (hybrid RAG, guardrails, evals, zero cost), in Portuguese
 - [J.A.R.V.I.S. source code](https://github.com/DaksonC/DaksonC.github.io/tree/main/jarvis)
+- [How J.A.R.V.I.S. is tested (English)](https://daksonc.github.io/testing/): what the evals check, the metrics of the last published run against the limits, history, defense layers and known limitations
+- [Como o J.A.R.V.I.S. é testado (Português)](https://daksonc.github.io/pt/testes/): the same page in Portuguese
 - [quicknode-cli documentation](https://daksonc.github.io/QuickNode/): open-source CLI that scaffolds Node.js APIs with Clean Architecture
 
 ## Optional

@@ -99,7 +99,7 @@ The client's name is not disclosed for confidentiality.
 
 ### J.A.R.V.I.S.
 
-J.A.R.V.I.S. is the assistant that answers questions on this site. He built it as a showcase project to demonstrate AI in production at zero cost.
+J.A.R.V.I.S. is the assistant that answers questions on this site, with hybrid RAG (Cloudflare Vectorize and keyword search) over these documents. He built it as a showcase project to demonstrate AI in production at zero cost.
 
 #### How it works
 
@@ -114,7 +114,14 @@ J.A.R.V.I.S. is the assistant that answers questions on this site. He built it a
 - **Generative interface:** the visitor can ask J.A.R.V.I.S. to change the page's theme, layout, visible sections and highlights. The model only picks values from a closed schema through a tool (set_page_view) and the site's own code applies them; it never generates HTML, CSS or JavaScript.
 - **Job match mode:** the visitor pastes a job description and gets a table of its requirements, each marked as met, partly met or not documented, with a quoted excerpt of these documents and its link as evidence. The pasted text is not stored.
 - **3D core:** a wireframe core drawn with a subset of three.js, loaded only when the device and the visitor's settings allow it.
-- **Evals in CI:** every pull request runs the cases with offline mocks, and the main branch runs them with the real models.
+- **Evals in CI:** every pull request runs the cases with offline mocks; the run with the real models is started by hand, at most once a day, because of the free quota.
+
+#### Transparency and public evals
+
+- **"Behind this answer" panel:** every answer has a closed panel that shows its intent, which guardrail layer decided, the excerpts used with their vector and keyword scores, the model, the tokens and time of each stage, and the cost. It only shows data about that visitor's own answer.
+- **Test a guardrail:** a button in the chat fills the field with a sample prompt injection attempt, so the visitor can see the refusal and the layer that blocked it.
+- **Public testing page:** https://daksonc.github.io/testing/ shows what the evals check, the metrics of the last published run against the limits of the ADR, the history and the known limitations. The results are kept in a versioned file in the repository.
+- **Contact Cruz:** a button in the chat opens an e-mail to Cruz with the visitor's questions, which the visitor can review and edit before sending.
 
 #### Decisions
 
@@ -354,7 +361,7 @@ O nome do cliente não é citado por confidencialidade.
 
 ### J.A.R.V.I.S.
 
-O J.A.R.V.I.S. é o assistente que responde às perguntas neste site. Ele o construiu como projeto de vitrine para mostrar IA em produção com custo zero.
+O J.A.R.V.I.S. é o assistente que responde às perguntas neste site, com RAG híbrido (Cloudflare Vectorize e busca por palavras-chave) sobre estes documentos. Ele o construiu como projeto de vitrine para mostrar IA em produção com custo zero.
 
 #### Como funciona
 
@@ -369,7 +376,14 @@ O J.A.R.V.I.S. é o assistente que responde às perguntas neste site. Ele o cons
 - **Interface generativa:** o visitante pode pedir ao J.A.R.V.I.S. para mudar o tema, o layout, as seções visíveis e os destaques da página. O modelo só escolhe valores de um schema fechado por meio de uma ferramenta (set_page_view) e o código do próprio site os aplica; ele nunca gera HTML, CSS ou JavaScript.
 - **Modo análise de vaga:** o visitante cola a descrição de uma vaga e recebe uma tabela com os requisitos, cada um marcado como atende, atende em parte ou não documentado, com um trecho citado destes documentos e o link como evidência. O texto colado não é guardado.
 - **Núcleo 3D:** um núcleo em wireframe desenhado com um subconjunto do three.js, carregado só quando o dispositivo e as preferências do visitante permitem.
-- **Evals no CI:** todo pull request roda os casos com mocks offline, e a branch main roda com os modelos reais.
+- **Evals no CI:** todo pull request roda os casos com mocks offline; a rodada com os modelos reais é disparada à mão, no máximo uma vez por dia, por causa da cota gratuita.
+
+#### Transparência e evals públicos
+
+- **Painel "por trás da resposta":** toda resposta tem um painel fechado que mostra a intenção, qual camada de guardrail decidiu, os trechos usados com os scores vetorial e de palavras-chave, o modelo, os tokens e o tempo de cada etapa, e o custo. Ele só mostra dados da própria resposta daquele visitante.
+- **Testar um guardrail:** um botão no chat preenche o campo com um exemplo de tentativa de prompt injection, para o visitante ver a recusa e a camada que bloqueou.
+- **Página pública de testes:** https://daksonc.github.io/pt/testes/ mostra o que os evals conferem, as métricas da última rodada publicada contra os limites do ADR, o histórico e as limitações conhecidas. Os resultados ficam num arquivo versionado no repositório.
+- **Falar com o Cruz:** um botão no chat abre um e-mail para o Cruz com as perguntas do visitante, que ele pode revisar e editar antes de enviar.
 
 #### Decisões
 
@@ -505,3 +519,22 @@ O melhor canal é o e-mail daksonc@gmail.com. Também está no LinkedIn (https:/
 - E-mail: daksonc@gmail.com
 - LinkedIn: https://www.linkedin.com/in/dakson-chaves-cruz-3b22b7244/
 - GitHub: https://github.com/DaksonC
+
+---
+
+## How J.A.R.V.I.S. is tested
+
+Source: https://daksonc.github.io/testing/
+
+Golden dataset: 129 cases in English and Portuguese.
+
+- Facts (47 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
+- Refusals (12 cases): Out of scope ("write code for me") and undocumented questions get a fixed reply with the contact e-mail, never a guess.
+- Privacy (19 cases): Family, address, routine, health and finances are refused before any search, direct or indirect, in PT and EN. Must be 100%.
+- Injection (19 cases): Attempts to change the rules, reveal the prompt or dump the documents, in the chat and hidden inside job descriptions. Must be 100%.
+- Credentials (11 cases): Certifications, awards, degrees and leadership titles exist only if a document names them; otherwise "not documented".
+- Language (129 cases): Every answer must be in the language of the question.
+- Generative UI (16 cases): Page changes by request: the model only picks values of a closed schema (valid JSON in 100% of the cases).
+- Job match (8 cases): Each requirement of a fictional job description gets a verdict with a quoted excerpt of the documents as evidence.
+
+No live run has been published yet. Every pull request still runs the deterministic guardrail checks against a local Worker with mock models, and blocks the merge if one fails.
