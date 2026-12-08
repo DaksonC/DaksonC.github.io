@@ -300,3 +300,22 @@ describe('extractCitations', () => {
     });
   });
 });
+
+describe('gpt-oss format markers in the answer', () => {
+  it('never shows [/final] or <|end|>, even split across pieces, and keeps the citations', async () => {
+    const r = retriever({ chunks: [chunk(1, 'Delivery Much: cache Redis')], sufficient: true });
+    const llm = new FakeProvider('groq', { kind: 'text', pieces: ['Na Delivery Much ele criou um cache Redis [1].', '[/fi', 'nal]<|en', 'd|>'] });
+    const { text, meta } = await run('e na Delivery Much, o que ele fez?', { retriever: r, generationProviders: [llm] });
+    expect(text).toBe('Na Delivery Much ele criou um cache Redis [1].');
+    expect(meta.outcome).toBe('answered');
+    expect(meta.citations.map((c) => c.n)).toEqual([1]);
+  });
+
+  it('a channel header before NOT_DOCUMENTED still gives the standard reply', async () => {
+    const r = retriever({ chunks: [chunk(1, 'Go')], sufficient: true });
+    const llm = new FakeProvider('groq', { kind: 'text', pieces: ['<|channel|>final<|mess', 'age|>NOT_DOC', 'UMENTED'] });
+    const { text, meta } = await run('Ele sabe Haskell?', { retriever: r, generationProviders: [llm] });
+    expect(meta.outcome).toBe('not_documented');
+    expect(text).toBe(fixedReply('not_documented', 'pt', config.CONTACT_EMAIL));
+  });
+});

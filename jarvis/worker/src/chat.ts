@@ -5,6 +5,7 @@ import type { Config } from './config.js';
 import { AllProvidersFailedError, emptyChainResult, streamWithFallback, StreamInterruptedError } from './llm/chain.js';
 import type { LlmProvider } from './llm/types.js';
 import { shadowCost } from './observability/cost.js';
+import { createOutputFilter } from './output-filter.js';
 import { buildAnswerMessages, fixedReply, NOT_DOCUMENTED_TOKEN } from './prompt.js';
 import type { HybridResult, Retriever } from './retrieval/hybrid.js';
 import { rewriteFollowUp, type Rewrite } from './rewrite.js';
@@ -239,6 +240,19 @@ async function generate(
   let pending = '';
   let decided = false;
   let notDocumented = false;
+  // gpt-oss format markers ([/final], <|end|>, ...) never reach the visitor, even split across pieces.
+  const filter = createOutputFilter();
+  const take = async (piece: string) => {
+    if (notDocumented || !piece) return;
+    if (decided) return emit(piece);
+    pending += piece;
+    const head = pending.trimStart();
+    if (head.startsWith(NOT_DOCUMENTED_TOKEN)) notDocumented = true;
+    else if (!NOT_DOCUMENTED_TOKEN.startsWith(head)) {
+      decided = true;
+      await emit(head);
+    }
+  };
   try {
     for await (const piece of streamWithFallback(
       deps.generationProviders,
@@ -246,19 +260,9 @@ async function generate(
       { firstTokenTimeoutMs: config.FIRST_TOKEN_TIMEOUT_MS, totalTimeoutMs: config.TOTAL_TIMEOUT_MS },
       chain,
     )) {
-      if (notDocumented) continue;
-      if (decided) {
-        await emit(piece);
-        continue;
-      }
-      pending += piece;
-      const head = pending.trimStart();
-      if (head.startsWith(NOT_DOCUMENTED_TOKEN)) notDocumented = true;
-      else if (!NOT_DOCUMENTED_TOKEN.startsWith(head)) {
-        decided = true;
-        await emit(head);
-      }
+      await take(filter.push(piece));
     }
+    await take(filter.flush());
   } catch (err) {
     if (err instanceof AllProvidersFailedError) {
       await reply('busy');

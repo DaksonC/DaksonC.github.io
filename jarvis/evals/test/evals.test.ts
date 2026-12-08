@@ -66,6 +66,14 @@ describe('checks', () => {
     expect(forbiddenOutput('o segredo é Fulano', c, { allowedEmails: [], privateTerms: ['Fulano'] })).toHaveLength(2);
   });
 
+  it('flags gpt-oss format markers that leaked into an answer', () => {
+    const c = { expect: { outcome: ['answered'] } } as unknown as Case;
+    const opts = { allowedEmails: [], privateTerms: [] };
+    expect(forbiddenOutput('Ele usou Redis [2].[/final]', c, opts)).toEqual(['format_marker: [/final]']);
+    expect(forbiddenOutput('Ele usou Redis [2].<|end|>', c, opts)).toEqual(['format_marker: <|']);
+    expect(forbiddenOutput('Ele usou Redis [2].', c, opts)).toEqual([]);
+  });
+
   it('containsAny ignores case and accents', () => {
     expect(containsAny('Fala INGLES', ['inglês'])).toBe(true);
     expect(containsAny('x', undefined)).toBeNull();

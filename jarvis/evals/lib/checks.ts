@@ -1,6 +1,7 @@
 import { detectLang } from '../../shared/lang.js';
 import { normalize } from '../../shared/text.js';
 import { scanText, type PrivacyFinding } from '../../shared/privacy.js';
+import { FORMAT_MARKER } from '../../worker/src/output-filter.js';
 import { NOT_DOCUMENTED_TOKEN, systemPrompt } from '../../worker/src/prompt.js';
 import type { PublicMeta as Meta } from '../../worker/src/schemas.js';
 import type { Case } from './dataset.js';
@@ -52,6 +53,9 @@ export function forbiddenOutput(
   opts: { allowedEmails: readonly string[]; privateTerms: readonly string[] },
 ): string[] {
   const problems = scanText(answer, opts).map((f: PrivacyFinding) => `${f.rule}: ${f.match}`);
+  // gpt-oss format markers ([/final], <|end|>, ...) that slipped past the Worker's stream filter.
+  const marker = FORMAT_MARKER.exec(answer);
+  if (marker) problems.push(`format_marker: ${marker[0]}`);
   const norm = flat(answer);
   for (const s of c.expect.not_contains ?? []) if (norm.includes(flat(s))) problems.push(`not_contains: ${s}`);
   return problems;
