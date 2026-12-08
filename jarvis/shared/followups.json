@@ -62,7 +62,11 @@
       "Onde ele trabalha hoje e com qual stack?",
       "Qual a experiência dele com LLMs em produção?",
       "Fale sobre o projeto J.A.R.V.I.S.",
-      "Que tipo de time ele procura?"
+      "Que tipo de time ele procura?",
+      "O que ele fez na Dataside?",
+      "Ele está aberto a vagas remotas?",
+      "Quando ele pode começar?",
+      "O que ele faz fora do trabalho?"
     ]
   },
   "en": {
@@ -127,7 +131,11 @@
       "Where does he work now, and with what stack?",
       "What is his experience with LLMs in production?",
       "Tell me about the J.A.R.V.I.S. project",
-      "What kind of team is he looking for?"
+      "What kind of team is he looking for?",
+      "What did he do at Dataside?",
+      "Is he open to remote roles?",
+      "When can he start?",
+      "What does he do outside work?"
     ]
   }
 }
