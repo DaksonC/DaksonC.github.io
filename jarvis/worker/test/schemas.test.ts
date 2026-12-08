@@ -38,6 +38,8 @@ describe('config', () => {
     expect(c.CLASSIFIER_PROVIDERS).toEqual([]);
     expect(c.MAX_MESSAGE_CHARS).toBe(1000);
     expect(c.GROQ_LARGE_EXTRA_BODY).toEqual({ reasoning_effort: 'low' });
+    expect(c.GROQ_SMALL_EXTRA_BODY).toEqual({ reasoning_effort: 'low' });
+    expect(c.WORKERS_AI_EXTRA_BODY).toEqual({ reasoning_effort: 'low' });
   });
 
   it('treats empty secrets as unset and validates EVAL_TOKEN length', () => {

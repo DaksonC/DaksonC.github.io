@@ -71,8 +71,11 @@ export const ConfigSchema = z.object({
   GROQ_MODEL_SMALL: z.string().min(1),
   GROQ_MODEL_LARGE: z.string().min(1),
   GROQ_LARGE_EXTRA_BODY: jsonObject,
+  GROQ_SMALL_EXTRA_BODY: jsonObject,
   WORKERS_AI_MODEL_SMALL: z.string().min(1),
   WORKERS_AI_MODEL_LARGE: z.string().min(1),
+  /** Extra fields merged into every Workers AI request (reasoning models need reasoning_effort to leave room for the answer). */
+  WORKERS_AI_EXTRA_BODY: jsonObject,
   GEMINI_BASE_URL: z.url(),
   GEMINI_MODEL_SMALL: z.string().min(1),
   GEMINI_MODEL_LARGE: z.string().min(1),

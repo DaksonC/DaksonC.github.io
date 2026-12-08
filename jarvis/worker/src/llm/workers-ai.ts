@@ -13,7 +13,9 @@ const Event = z
 
 /**
  * Workers AI through the binding (fallback 1, ADR §3.2). Expects a model that takes `messages`
- * (e.g. @cf/meta/llama-3.1-8b-instruct). Counts against the 10k neurons/day free allocation.
+ * (e.g. @cf/openai/gpt-oss-20b). Counts against the 10k neurons/day free allocation.
+ * `extraBody` is merged into the inputs: gpt-oss reasons before answering and, without
+ * `reasoning_effort: "low"`, spends a small max_tokens budget on reasoning and returns no text.
  */
 export class WorkersAiProvider implements LlmProvider {
   readonly name = 'workers-ai';
@@ -22,6 +24,7 @@ export class WorkersAiProvider implements LlmProvider {
     private readonly ai: AiLike,
     readonly model: string,
     private readonly runOptions: AiRunOptions = {},
+    private readonly extraBody: Record<string, unknown> = {},
   ) {}
 
   async *stream(req: CompletionRequest): AsyncGenerator<StreamEvent> {
@@ -32,6 +35,7 @@ export class WorkersAiProvider implements LlmProvider {
         max_tokens: req.maxTokens,
         temperature: req.temperature,
         stream: true,
+        ...this.extraBody,
       }, this.runOptions);
     } catch (err) {
       throw new ProviderError(this.name, err instanceof Error ? err.message : String(err));

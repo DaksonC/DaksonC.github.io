@@ -18,7 +18,7 @@ Cloudflare Worker (plano Free)
    ├─ CORS (só o site; localhost só em dev) · limite de tamanho · Zod
    ├─ Turnstile na 1ª mensagem → token de sessão HMAC (30 min, header X-Jarvis-Session) · X-Eval-Token pula
    ├─ rate limit por IP (D1), compartilhado por /chat e /feedback
-   ├─ classificador: heurísticas PT/EN → modelo pequeno (Groq llama-3.1-8b-instant)
+   ├─ classificador: heurísticas PT/EN → modelo pequeno (Groq openai/gpt-oss-20b)
    │     vida privada / injection / fora de escopo → resposta fixa, SEM busca
    ├─ continuação (há histórico): reescrita pelo modelo pequeno → classifica de novo
    │     recusa se a original OU a reescrita for privada ou injection
@@ -135,8 +135,8 @@ Um trace por `/chat`, enviado com `fetch` puro dentro de `ctx.waitUntil`, depois
 | Modelo | Entrada | Saída | Fonte |
 |---|---|---|---|
 | `openai/gpt-oss-120b` | 0,33 | 0,71 | Groq, plano pago |
-| `llama-3.1-8b-instant` | 0,282 | 0,827 | O Groq não publica preço ("Contact Sales"); usa o preço do mesmo modelo no Workers AI |
-| `@cf/meta/llama-3.1-8b-instruct` | 0,282 | 0,827 | Workers AI |
+| `openai/gpt-oss-20b` | 0,17 | 0,36 | Groq, plano pago (consultado em 08/12/2026) |
+| `@cf/openai/gpt-oss-20b` | 0,20 | 0,30 | Workers AI (consultado em 08/12/2026) |
 | `gemini-flash-latest` | 0,75 | 3,75 | Gemini 3.8 Flash, plano pago, até 31/12/2026 (1,50 e 7,50 a partir de 01/01/2027) |
 
 Um modelo fora da tabela aparece em `shadow_cost.unpriced`, em vez de contar como zero sem aviso. O custo real continua US$ 0.
@@ -292,7 +292,7 @@ O `check` é o status obrigatório nos PRs. Num PR que não toca o J.A.R.V.I.S. 
 | Modelo (free tier) | Chamadas por rodada | Tokens por rodada | Limite diário | Uso |
 |---|---|---|---|---|
 | `openai/gpt-oss-120b` (resposta) | ~45 | ~45 × 1.500 ≈ 68 mil (com folga para o raciocínio do gpt-oss) | 1.000 req, 200 mil tokens | ~5% das req, **~34% dos tokens** |
-| `llama-3.1-8b-instant` (classificador e reescrita) | ~50 | ~50 × 400 ≈ 20 mil | 14.400 req, 500 mil tokens | <1% das req, ~4% dos tokens |
+| `openai/gpt-oss-20b` (classificador e reescrita) | ~50 | ~50 × 700 ≈ 35 mil (exemplos da reescrita e raciocínio `low`) | 1.000 req, 200 mil tokens | ~5% das req, ~18% dos tokens |
 | bge-m3 (Workers AI, embeddings) | ~47 | irrelevante | 10 mil neurons | <1% |
 
 Cabe com folga numa rodada por dia, e ainda sobram cerca de 130 mil tokens do gpt-oss, perto de 90 respostas, para os visitantes. O gargalo real é o limite por minuto (8 mil tokens/min no gpt-oss-120b). Por isso a rodada é sequencial e espaçada (cerca de 15 minutos) e o grupo de concorrência `jarvis-eval-live` impede duas rodadas ao mesmo tempo. Se o Groq devolver 429, a resposta cai no fallback, e o `fallback_cases` do relatório mostra quantas vezes isso aconteceu. Evite mais de duas rodadas por dia.

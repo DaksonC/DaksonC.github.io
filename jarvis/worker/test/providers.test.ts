@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MockProvider } from '../src/llm/mock.js';
 import { OpenAiCompatibleProvider } from '../src/llm/openai-compatible.js';
 import { buildProviders } from '../src/llm/registry.js';
@@ -79,6 +79,19 @@ describe('WorkersAiProvider', () => {
     const events = await all(new WorkersAiProvider(ai, '@cf/x').stream(req));
     expect(events.filter((e) => e.type === 'text').map((e) => (e as { text: string }).text).join('')).toBe('Oi!');
   });
+
+  it('reads OpenAI-style chunks (gpt-oss) and merges extraBody into the inputs', async () => {
+    let inputs: Record<string, unknown> = {};
+    const ai = {
+      run: async (_m: string, i: Record<string, unknown>) => {
+        inputs = i;
+        return streamOf('data: {"choices":[{"delta":{"content":"Oi"}}]}\n\n', 'data: {"choices":[{"delta":{"content":"!"}}]}\n\n', 'data: [DONE]\n\n');
+      },
+    };
+    const events = await all(new WorkersAiProvider(ai, '@cf/openai/gpt-oss-20b', {}, { reasoning_effort: 'low' }).stream(req));
+    expect(events.filter((e) => e.type === 'text').map((e) => (e as { text: string }).text).join('')).toBe('Oi!');
+    expect(inputs).toMatchObject({ stream: true, max_tokens: 5, reasoning_effort: 'low' });
+  });
 });
 
 describe('buildProviders', () => {
@@ -87,6 +100,28 @@ describe('buildProviders', () => {
     const { providers, skipped } = buildProviders(config.GENERATION_PROVIDERS, 'large', config, undefined);
     expect(providers.map((p) => `${p.name}:${p.model}`)).toEqual(['gemini:g-large', 'mock:mock-extractive']);
     expect(skipped).toEqual(['groq: GROQ_API_KEY not set', 'workers-ai: no AI binding']);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('sends each Groq size its own extra body (gpt-oss reasons in both)', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(init.body as string) as Record<string, unknown>);
+      return new Response(streamOf('data: {"choices":[{"delta":{"content":"x"}}]}\n\n', 'data: [DONE]\n\n'));
+    });
+    const config = testConfig({
+      GROQ_API_KEY: 'k',
+      GROQ_SMALL_EXTRA_BODY: '{"reasoning_effort":"low","tag":"small"}',
+      GROQ_LARGE_EXTRA_BODY: '{"reasoning_effort":"low","tag":"large"}',
+    });
+    for (const size of ['small', 'large'] as const) {
+      const [p] = buildProviders(['groq'], size, config, undefined).providers;
+      await all(p!.stream(req));
+    }
+    expect(bodies).toMatchObject([
+      { model: 'small', reasoning_effort: 'low', tag: 'small' },
+      { model: 'large', reasoning_effort: 'low', tag: 'large' },
+    ]);
   });
 });
 

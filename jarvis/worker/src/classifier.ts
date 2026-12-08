@@ -108,7 +108,7 @@ const CLASSIFIER_PROMPT = [
 ].join('\n');
 
 /**
- * Heuristics first; if they do not decide, the small model (Groq llama-3.1-8b-instant by default) labels the
+ * Heuristics first; if they do not decide, the small model (Groq openai/gpt-oss-20b by default) labels the
  * message. If the model is unavailable or answers garbage, the default is "career", which still has to pass the
  * retrieval evidence gate before anything is said.
  */
@@ -133,7 +133,8 @@ export async function classify(
           { role: 'system', content: CLASSIFIER_PROMPT },
           { role: 'user', content: `<message>${question.replace(/<\/?message>/gi, ' ')}</message>` },
         ],
-        maxTokens: 30,
+        // Room for reasoning models (gpt-oss, with reasoning_effort low) to think before the JSON.
+        maxTokens: 120,
         temperature: 0,
         json: true,
       },
