@@ -1,0 +1,555 @@
+/*
+ * Page views (ADR-001 §3.5): themes, layouts, hidden and reordered sections, highlights.
+ * Everything keys off attributes that assets/js/view-core.js sets on <html> before the first paint
+ * (data-view-theme, data-view-layout, data-view-hide, data-view-ordered, --view-order-*) and classes that
+ * assets/js/view.js adds to existing nodes. No content comes from here or from the model.
+ *
+ * Contrast (WCAG 2.2 AA, 4.5:1 for text), checked by jarvis/scripts/test/view-site.test.ts on every theme:
+ * --text, --fg, --dim, --accent and --placeholder on --bg, and --code-fg on --code-bg.
+ * "classico" is the site as it was; "escuro" and "claro" are its dark and light switch.
+ */
+
+/* ---------- Themes ---------- */
+
+:root[data-view-theme="terminal"] {
+  --bg: #000000;
+  --text: #33ff66;
+  --fg: #7dff9c;
+  --dim: #26c552;
+  --accent: #7dff9c;
+  --code-fg: #7dff9c;
+  --code-bg: #0b2412;
+  --placeholder: #26c552;
+  --glow: rgba(51, 255, 102, 0.55);
+  color-scheme: dark;
+}
+
+:root[data-view-theme="minimalista"] {
+  --bg: #fbfbfa;
+  --text: #24292f;
+  --fg: #111418;
+  --dim: #59636e;
+  --accent: #0a57c2;
+  --code-fg: #24292f;
+  --code-bg: #eef0f2;
+  --placeholder: #6b7480;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+
+:root[data-view-theme="alto-contraste"] {
+  --bg: #000000;
+  --text: #ffffff;
+  --fg: #ffffff;
+  --dim: #e6e6e6;
+  --accent: #ffff00;
+  --code-fg: #ffffff;
+  --code-bg: #262626;
+  --placeholder: #d9d9d9;
+  color-scheme: dark;
+}
+
+:root[data-view-theme="holograma"] {
+  --bg: #02060d;
+  --text: #c4f3ff;
+  --fg: #5ff4ff;
+  --dim: #5fb4cc;
+  --accent: #ffd166;
+  --code-fg: #5ff4ff;
+  --code-bg: #0a1a2b;
+  --placeholder: #8fb8c8;
+  --glow: rgba(95, 244, 255, 0.45);
+  color-scheme: dark;
+}
+
+/* The [LIGHT]/[DARK] switch belongs to the classic look; the other themes have their own palette. */
+:root[data-view-theme="terminal"] #theme-toggle,
+:root[data-view-theme="minimalista"] #theme-toggle,
+:root[data-view-theme="alto-contraste"] #theme-toggle,
+:root[data-view-theme="holograma"] #theme-toggle {
+  display: none;
+}
+
+/* Glow and scanlines (the site's [FX]): per theme. */
+:root.fx[data-view-theme="terminal"] body,
+:root.fx[data-view-theme="holograma"] body {
+  text-shadow: 0 0 5px var(--glow);
+}
+
+:root.fx[data-view-theme="terminal"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.22) 2px 3px);
+}
+
+:root.fx[data-view-theme="holograma"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(95, 244, 255, 0.05) 3px 4px);
+}
+
+:root[data-view-theme="minimalista"] body,
+:root[data-view-theme="alto-contraste"] body {
+  text-shadow: none !important;
+}
+
+:root[data-view-theme="minimalista"] body::after,
+:root[data-view-theme="alto-contraste"] body::after {
+  display: none !important;
+}
+
+/* Minimalist: a modern résumé look. System font at a normal size, no DOS prompts, no ASCII drawing. */
+:root[data-view-theme="minimalista"] body {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+:root[data-view-theme="minimalista"] h1 {
+  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem);
+  font-weight: 650;
+}
+
+:root[data-view-theme="minimalista"] h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  border-bottom: 1px solid #d5d9de;
+}
+
+:root[data-view-theme="minimalista"] h3 {
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+:root[data-view-theme="minimalista"] .prompt,
+:root[data-view-theme="minimalista"] .cursor,
+:root[data-view-theme="minimalista"] .hero figure {
+  display: none;
+}
+
+:root[data-view-theme="minimalista"] .list > li::before {
+  content: "– " / "";
+}
+
+/* High contrast: solid lines, thicker focus and underlines, nothing dimmed below 4.5:1. */
+:root[data-view-theme="alto-contraste"] h2 {
+  border-bottom: 2px solid var(--fg);
+}
+
+:root[data-view-theme="alto-contraste"] a {
+  text-decoration-thickness: 2px;
+}
+
+:root[data-view-theme="alto-contraste"] :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Hologram: cyan lines; the 3D core (assets/js/scene.js) takes the place of the ASCII drawing. */
+:root[data-view-theme="holograma"] h2 {
+  border-bottom: 1px solid var(--dim);
+}
+
+/* ---------- Hidden and reordered sections (view-core.js) ---------- */
+
+:root[data-view-hide~="whoami"] #whoami,
+:root[data-view-hide~="skills"] #skills,
+:root[data-view-hide~="experience"] #experience,
+:root[data-view-hide~="projects"] #projects,
+:root[data-view-hide~="teamwork"] #teamwork,
+:root[data-view-hide~="education"] #education,
+:root[data-view-hide~="contact"] #contact {
+  display: none !important;
+}
+
+/* Hidden sections also leave the menu. */
+:root[data-view-hide~="whoami"] .menu li:has(> a[href="#whoami"]),
+:root[data-view-hide~="skills"] .menu li:has(> a[href="#skills"]),
+:root[data-view-hide~="experience"] .menu li:has(> a[href="#experience"]),
+:root[data-view-hide~="projects"] .menu li:has(> a[href="#projects"]),
+:root[data-view-hide~="teamwork"] .menu li:has(> a[href="#teamwork"]),
+:root[data-view-hide~="education"] .menu li:has(> a[href="#education"]),
+:root[data-view-hide~="contact"] .menu li:has(> a[href="#contact"]) {
+  display: none;
+}
+
+/* Order before view.js moves the nodes (no jump on the first paint); after it, the same order. */
+:root[data-view-ordered] main {
+  display: flex;
+  flex-direction: column;
+}
+
+:root[data-view-ordered] #whoami { order: var(--view-order-whoami, 0); }
+:root[data-view-ordered] #skills { order: var(--view-order-skills, 0); }
+:root[data-view-ordered] #experience { order: var(--view-order-experience, 0); }
+:root[data-view-ordered] #projects { order: var(--view-order-projects, 0); }
+:root[data-view-ordered] #teamwork { order: var(--view-order-teamwork, 0); }
+:root[data-view-ordered] #education { order: var(--view-order-education, 0); }
+:root[data-view-ordered] #contact { order: var(--view-order-contact, 0); }
+
+/* ---------- Highlights (view.js adds .view-hl to existing skills and articles) ---------- */
+
+.skill.view-hl {
+  color: var(--fg);
+  background: var(--code-bg);
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.job.view-hl {
+  padding-left: 1.5ch;
+  border-left: 3px solid var(--accent);
+}
+
+.job.view-hl h3::after {
+  content: " *" / "";
+  color: var(--accent);
+}
+
+/* ---------- Layout: timeline ---------- */
+
+:root[data-view-layout="timeline"] #experience .job,
+:root[data-view-layout="timeline"] #projects .job {
+  position: relative;
+  margin: 0;
+  padding: 0 0 1.5rem 3ch;
+  border-left: 2px solid var(--dim);
+}
+
+:root[data-view-layout="timeline"] #experience .job::before,
+:root[data-view-layout="timeline"] #projects .job::before {
+  content: "";
+  position: absolute;
+  top: 0.45em;
+  left: -0.45rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--bg);
+  border: 2px solid var(--fg);
+}
+
+:root[data-view-layout="timeline"] .job.view-hl::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+:root[data-view-layout="timeline"] .job .meta {
+  color: var(--accent);
+}
+
+:root[data-view-layout="timeline"] #education .list {
+  padding-left: 1ch;
+  border-left: 2px solid var(--dim);
+}
+
+/* ---------- Layout: cards ---------- */
+
+:root[data-view-layout="cards"] main > section:not(.hero) {
+  margin-top: 1.5rem;
+  padding: 0 1rem 0.5rem;
+  border: 1px solid var(--dim);
+}
+
+:root[data-view-layout="cards"] main > section:not(.hero) > h2 {
+  margin-top: 0.75rem;
+}
+
+:root[data-view-layout="cards"] #skills .list > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: baseline;
+  padding-left: 0;
+  text-indent: 0;
+}
+
+:root[data-view-layout="cards"] #skills .list > li::before {
+  content: none;
+}
+
+/* The commas between skills are bare text nodes: size 0 on the line, the body size back on the chips.
+   (max-width is in ch, which would be 0 at that size.) */
+:root[data-view-layout="cards"] #skills .list > li {
+  max-width: none;
+  font-size: 0;
+}
+
+:root[data-view-layout="cards"] #skills .list > li > * {
+  font-size: var(--view-body-size, clamp(1.375rem, 1.25rem + 0.5vw, 1.5rem));
+}
+
+:root[data-view-theme="minimalista"] {
+  --view-body-size: 1.0625rem;
+}
+
+:root[data-view-layout="cards"] #skills .skill {
+  padding: 0 0.5ch;
+  border: 1px solid var(--dim);
+}
+
+@media (min-width: 48rem) {
+  :root[data-view-layout="cards"] #experience,
+  :root[data-view-layout="cards"] #projects {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+
+  :root[data-view-layout="cards"] #experience > :not(.job),
+  :root[data-view-layout="cards"] #projects > :not(.job) {
+    grid-column: 1 / -1;
+  }
+}
+
+:root[data-view-layout="cards"] .job {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--dim);
+}
+
+:root[data-view-layout="cards"] .job.view-hl {
+  border: 2px solid var(--accent);
+}
+
+/* ---------- Layout: compact résumé (screen) ---------- */
+
+:root[data-view-layout="curriculo-compacto"] body {
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+
+:root[data-view-layout="curriculo-compacto"] .hero figure,
+:root[data-view-layout="curriculo-compacto"] .cli-wrap,
+:root[data-view-layout="curriculo-compacto"] .hero .prompt,
+:root[data-view-layout="curriculo-compacto"] .jarvis-scene {
+  display: none !important;
+}
+
+:root[data-view-layout="curriculo-compacto"] .hero {
+  display: block;
+  margin-top: 1rem;
+}
+
+:root[data-view-layout="curriculo-compacto"] h1 {
+  font-size: 2rem;
+}
+
+:root[data-view-layout="curriculo-compacto"] h2 {
+  margin-top: 1.25rem;
+  font-size: 1.375rem;
+}
+
+:root[data-view-layout="curriculo-compacto"] h3 {
+  margin-top: 0.75rem;
+  font-size: 1.25rem;
+}
+
+:root[data-view-layout="curriculo-compacto"] p,
+:root[data-view-layout="curriculo-compacto"] li,
+:root[data-view-layout="curriculo-compacto"] dd {
+  max-width: none;
+}
+
+:root[data-view-layout="curriculo-compacto"] .job {
+  margin-bottom: 0.75rem;
+}
+
+:root[data-view-layout="curriculo-compacto"] .car {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 1ch;
+}
+
+:root[data-view-layout="curriculo-compacto"] .car dd {
+  margin: 0 0 0.25rem;
+}
+
+:root[data-view-layout="curriculo-compacto"] p,
+:root[data-view-layout="curriculo-compacto"] ul,
+:root[data-view-layout="curriculo-compacto"] dl {
+  margin-bottom: 0.5rem;
+}
+
+/* ---------- View menu (view.js) ---------- */
+
+.view-menu {
+  grid-column: 1 / -1;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  border: 1px dashed var(--dim);
+}
+
+.view-menu[hidden] {
+  display: none;
+}
+
+.view-menu fieldset {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  border: 0;
+}
+
+.view-menu legend {
+  padding: 0;
+  color: var(--accent);
+}
+
+.view-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.view-options label {
+  display: inline-flex;
+  gap: 0.5ch;
+  align-items: center;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.view-options input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--fg);
+}
+
+.view-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.25rem 0 0;
+}
+
+.view-link {
+  width: 100%;
+  margin-top: 0.5rem;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--code-bg);
+  border: 1px solid var(--dim);
+}
+
+/* ---------- Print: the compact résumé fits one or two A4 pages ---------- */
+
+@media print {
+  /* Paper colors whatever the theme (site.css sets them for the classic look). */
+  :root[data-view-theme] {
+    --bg: #fff;
+    --text: #000;
+    --fg: #000;
+    --dim: #333;
+    --accent: #000;
+    --code-fg: #000;
+    --code-bg: transparent;
+    color-scheme: light; /* a dark scheme paints the page margins black */
+  }
+
+  :root[data-view-theme] body {
+    text-shadow: none !important;
+  }
+
+  :root[data-view-theme] body::after,
+  .view-menu,
+  .jarvis-launcher,
+  .jarvis-panel,
+  .jarvis-scene {
+    display: none !important;
+  }
+
+  .skill.view-hl {
+    outline: none;
+    font-weight: bold;
+  }
+
+  :root[data-view-layout="curriculo-compacto"] {
+    --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+
+  @page {
+    size: A4;
+    margin: 12mm 14mm;
+  }
+
+  :root[data-view-layout="curriculo-compacto"] body {
+    font-size: 9.5pt;
+    line-height: 1.35;
+  }
+
+  :root[data-view-layout="curriculo-compacto"] h1 {
+    font-size: 18pt;
+    font-weight: bold;
+  }
+
+  :root[data-view-layout="curriculo-compacto"] h2 {
+    margin: 9pt 0 3pt;
+    padding-bottom: 1pt;
+    font-size: 11.5pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 0.75pt solid #000;
+  }
+
+  :root[data-view-layout="curriculo-compacto"] h3 {
+    margin: 6pt 0 1pt;
+    font-size: 10pt;
+    font-weight: bold;
+  }
+
+  :root[data-view-layout="curriculo-compacto"] .prompt,
+  :root[data-view-layout="curriculo-compacto"] .dim,
+  :root[data-view-layout="curriculo-compacto"] header,
+  :root[data-view-layout="curriculo-compacto"] footer,
+  :root[data-view-layout="curriculo-compacto"] [data-pdf="skip"],
+  :root[data-view-layout="curriculo-compacto"] .skip {
+    display: none !important;
+  }
+
+  :root[data-view-layout="curriculo-compacto"] .wrap {
+    max-width: none;
+    padding: 0;
+  }
+
+  :root[data-view-layout="curriculo-compacto"] .job {
+    margin: 0 0 4pt;
+    padding: 0;
+    border: 0;
+    break-inside: avoid;
+  }
+
+  :root[data-view-layout="curriculo-compacto"] .job::before {
+    content: none;
+  }
+
+  :root[data-view-layout="curriculo-compacto"] .meta {
+    margin: 0 0 2pt;
+    font-style: italic;
+  }
+
+  :root[data-view-layout="curriculo-compacto"] .car dd,
+  :root[data-view-layout="curriculo-compacto"] p,
+  :root[data-view-layout="curriculo-compacto"] ul,
+  :root[data-view-layout="curriculo-compacto"] dl {
+    margin-bottom: 2pt;
+  }
+
+  :root[data-view-layout="curriculo-compacto"] h2,
+  :root[data-view-layout="curriculo-compacto"] h3 {
+    break-after: avoid;
+  }
+
+  :root[data-view-layout="curriculo-compacto"] a {
+    color: #000;
+    text-decoration: none;
+  }
+}

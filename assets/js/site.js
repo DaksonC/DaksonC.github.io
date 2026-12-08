@@ -62,8 +62,9 @@
   /* ---------- Visual effects switch: [FX: ON/OFF] ---------- */
 
   // Glow and scanlines are not motion, so FX defaults to on; reduced motion only stops the animations.
+  // "Animations: off" in the view menu (assets/js/view.js) also stops them, without turning the glow off.
   let fx = store.get('fx') === 'off' ? 'off' : 'on';
-  const motionAllowed = () => fx === 'on' && !reducedMotion.matches;
+  const motionAllowed = () => fx === 'on' && !reducedMotion.matches && store.get('anim') !== 'off';
 
   /** MediaQueryList change listener, with the pre-Safari-14 fallback. */
   function onMediaChange(query, listener) {
@@ -382,6 +383,11 @@
   themeButton.hidden = false;
   setTheme(theme, false);
   onMediaChange(reducedMotion, () => setFx(fx, false));
+  // The view menu and the chat (assets/js/view.js): "escuro"/"claro" drive this switch, "Animations" the motion.
+  window.addEventListener('jarvis-theme', (event) => {
+    if (event.detail === 'light' || event.detail === 'dark') setTheme(event.detail, true);
+  });
+  window.addEventListener('jarvis-motion-change', () => setFx(fx, false));
   setFx(fx, false);
   boot();
   cli();
