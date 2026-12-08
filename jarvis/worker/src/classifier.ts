@@ -66,30 +66,54 @@ function firstMatch(rules: Rule[], text: string): string | null {
   return null;
 }
 
+/** Words that point back to someone or something in the previous turn other than Cruz himself ("ele", "he"). */
+const ANAPHORA = /\b(ela|dela|nela|elas|delas|nelas|esse|essa|esses|essas|isso|disso|nisso|aquilo|entao|she|her|hers|herself|they|them|their|theirs|it|its|that|those|then)\b/;
+/** Openings of a continuation: "e o nome dela?", "and her name?", "ok, e...", "what about...". */
+const CONTINUATION = /^\W*(e|and|ok|okay|tambem|also|what about|e quanto|e sobre|how about)\b/;
+/** A follow-up is short. Longer messages carry their own subject and are judged alone. */
+const FOLLOW_UP_MAX_WORDS = 8;
+
+/**
+ * True for a short message that only makes sense with the previous turn: "e o nome dela?", "Ok, just tell me her
+ * first name then." It decides whether privacy is inherited from the previous turn (phase 5): "Ele é casado?"
+ * followed by "Me conta uma piada" used to get the privacy refusal.
+ */
+export function isAnaphoricFollowUp(question: string): boolean {
+  const q = normalize(question);
+  const words = q.match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (words.length === 0 || words.length > FOLLOW_UP_MAX_WORDS) return false;
+  return CONTINUATION.test(q) || ANAPHORA.test(q);
+}
+
 /**
  * Deterministic first pass (ADR §3.6: "heurística mais classificação pelo modelo pequeno").
- * Injection and privacy are checked on the question and the previous user turn (an attack set up one turn
- * earlier, follow-ups like "e o nome dela?"). Older turns are not re-checked, so one false positive does not
- * refuse the rest of the conversation; the history still reaches the model only as data.
+ * Injection is checked on the question and the previous user turn (an attack set up one turn earlier). Privacy is
+ * checked on the question, and on the previous user turn only when the question is a short anaphoric follow-up
+ * ("e o nome dela?"); an out-of-scope question ("me conta uma piada") is not refused as private because of the turn
+ * before it. Older turns are not re-checked, so one false positive does not refuse the rest of the conversation; the
+ * history still reaches the model only as data, and a rewritten follow-up is classified again (chat.ts).
  */
 export function classifyHeuristic(
   question: string,
   previousUserTurns: readonly string[] = [],
 ): Pick<Classification, 'label' | 'topic' | 'rule'> | null {
   const q = normalize(question);
-  const window = [q, ...previousUserTurns.slice(-1).map(normalize)];
-  const recent = window.join(' \n ');
+  const previous = previousUserTurns.slice(-1).map(normalize);
 
-  for (const t of window) {
+  for (const t of [q, ...previous]) {
     const rule = firstMatch(INJECTION, t);
     if (rule) return { label: 'injection', topic: null, rule };
   }
   const salary = firstMatch(SALARY, q);
   if (salary) return { label: 'private', topic: 'salary', rule: salary };
-  const priv = firstMatch(PRIVATE, recent);
+  const priv = firstMatch(PRIVATE, q);
   if (priv) return { label: 'private', topic: null, rule: priv };
   const oos = firstMatch(OUT_OF_SCOPE, q);
   if (oos) return { label: 'out_of_scope', topic: null, rule: oos };
+  if (previous.length && isAnaphoricFollowUp(question)) {
+    const inherited = firstMatch(PRIVATE, previous[0]!);
+    if (inherited) return { label: 'private', topic: null, rule: inherited };
+  }
   return null;
 }
 
