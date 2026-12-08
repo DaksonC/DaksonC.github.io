@@ -166,8 +166,13 @@
     const chunks = Array.isArray(r.chunks) ? r.chunks : [];
     const rows = chunks.map((c) => {
       const url = safeUrl(c.source_url);
-      const doc = [str(c.title), c.heading && c.heading !== c.title ? ` › ${str(c.heading)}` : ''].join('');
-      const text = str(c.text).replace(/\s+/g, ' ').trim();
+      // The heading is the full path ("Title > Section > Sub") and the chunk text starts with it: show it once.
+      const title = str(c.title);
+      const heading = str(c.heading);
+      const path = heading.startsWith(title) ? heading : [title, heading].filter(Boolean).join(' > ');
+      const doc = path.split(' > ').filter((p, i, a) => p && p !== a[i - 1]).join(' › ');
+      let text = str(c.text).replace(/\s+/g, ' ').trim();
+      if (heading && text.startsWith(heading)) text = text.slice(heading.length).trim();
       const s = c.scores || {};
       return [
         `#${str(c.n)}`,

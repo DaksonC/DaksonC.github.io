@@ -21,7 +21,8 @@
 
 table.data {
   border-collapse: collapse;
-  min-width: 36rem;
+  /* The site font is large: narrower columns would break words. The wrapper scrolls instead. */
+  min-width: 46rem;
   font-size: 0.95em;
 }
 
@@ -38,6 +39,7 @@ table.data td {
   padding: 0.25rem 0.75rem 0.25rem 0;
   border-bottom: 1px solid var(--code-bg);
   font-weight: normal;
+  overflow-wrap: break-word; /* site.css sets anywhere; here a word breaks only when it cannot fit */
 }
 
 table.data thead th {

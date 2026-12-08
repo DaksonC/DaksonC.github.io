@@ -105,7 +105,7 @@
 
 .jp-table {
   border-collapse: collapse;
-  min-width: 34rem;
+  min-width: 40rem;
   font-size: 0.9em;
 }
 
@@ -121,6 +121,7 @@
   padding: 0.125rem 0.5rem 0.125rem 0;
   border-bottom: 1px solid var(--code-bg);
   font-weight: normal;
+  overflow-wrap: break-word; /* long words break only when they cannot fit, never mid-word otherwise */
 }
 
 .jp-table thead th {

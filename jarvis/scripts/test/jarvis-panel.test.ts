@@ -214,6 +214,14 @@ describe('jarvis-panel.js: "behind this answer"', () => {
     expect(hrefs).not.toContain('https://evil.example/x');
   });
 
+  it('the heading path of a chunk shows once: not repeated in the document column nor at the start of the excerpt', () => {
+    const { render } = loadPanel();
+    const heading = 'Saipos > Saipos > Stack';
+    const node = render(baseMeta({ retrieval: { query_terms: [], degraded: null, sufficient: true, chunks: [chunk(1, { heading, text: `${heading} Go e Python em produção.` })] } }), { lang: 'pt', kind: 'chat' })!;
+    expect(node.find('a').map((a) => a.textContent)).toContain('Saipos › Stack');
+    expect(node.find('td').map((td) => td.textContent)).toContain('Go e Python em produção.');
+  });
+
   it('time bars: width through the CSSOM, proportional to the total, with the number in the text', () => {
     const { render } = loadPanel();
     const node = render(baseMeta(), { lang: 'en', kind: 'chat' })!;
