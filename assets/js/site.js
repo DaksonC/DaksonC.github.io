@@ -351,7 +351,9 @@
     });
     // Leaving the small-screen layout (rotation, resize) resets the panel.
     onMediaChange(window.matchMedia('(max-width: 40rem)'), () => setOpen(false));
-    root.classList.add('has-menu'); // CSS shows [MENU] only when this script runs
+    // CSS shows [MENU] only when this script runs. theme.js already set has-menu before the first paint (no layout
+    // shift); menu-ready tells it the button works, so it keeps the fold after `load`.
+    root.classList.add('has-menu', 'menu-ready');
   }
 
   /* ---------- Back to top: shown only once the header has scrolled out of view ---------- */
