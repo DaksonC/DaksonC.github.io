@@ -67,7 +67,7 @@ jobs:
             echo "jarvis=true" >> "$GITHUB_OUTPUT"; echo "worker=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           FILES="$(git diff --name-only "$RANGE")"
-          if echo "$FILES" | grep -qE '^(jarvis/|docs/adr/|assets/js/(jarvis|stats|stats-panel)\.js$|assets/css/(jarvis|stats)\.css$|index\.html$|pt/|about/|stats/|robots\.txt$|sitemap\.xml$|llms(-full)?\.txt$|\.github/workflows/jarvis\.yml$)'; then
+          if echo "$FILES" | grep -qE '^(jarvis/|docs/adr/|assets/js/(jarvis|stats|stats-panel|view|view-core|scene|scene-3d)\.js$|assets/css/(jarvis|stats|view)\.css$|assets/vendor/|assets/img/jarvis-core\.svg$|index\.html$|pt/|about/|stats/|robots\.txt$|sitemap\.xml$|llms(-full)?\.txt$|\.github/workflows/jarvis\.yml$)'; then
             echo "jarvis=true" >> "$GITHUB_OUTPUT"
           else
             echo "jarvis=false" >> "$GITHUB_OUTPUT"
@@ -118,6 +118,15 @@ jobs:
       # GitHub Pages has no build step: the generated pages are committed and must match the knowledge base.
       - name: Generated pages up to date (about/, pt/sobre/, llms*.txt, sitemap.xml, JSON-LD)
         run: npm run build:pages -- --check
+
+      # Page views (ADR §3.5): the closed lists of sections, skills and experiences come from the site and the
+      # knowledge base, and are inlined in assets/js/view-core.js.
+      - name: View IDs up to date (jarvis/shared/view-ids.json, assets/js/view-core.js)
+        run: npm run build:view -- --check
+
+      # The one generated script the site serves: the three.js subset, its license and the static frame of the core.
+      - name: three.js subset up to date (assets/vendor/, assets/img/jarvis-core.svg)
+        run: npm run build:vendor -- --check
 
       - name: Privacy scan of the knowledge base
         env:

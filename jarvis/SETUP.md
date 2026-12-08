@@ -257,7 +257,7 @@ Nenhuma conta, secret ou serviço novo. Tudo roda no mesmo Worker, com os mesmos
 
 ## 20. Migração `0004_session_usage.sql`
 
-Cria a tabela `session_usage`, que conta por sessão as mudanças de página (`VIEW_MAX_PER_SESSION`, 15) e as análises de vaga (`MATCH_MAX_PER_SESSION`, 3). O job `deploy` do CI aplica sozinho. Para aplicar à mão:
+Cria a tabela `session_usage`, que conta por sessão as mudanças de página (`VIEW_MAX_PER_SESSION`, 15) e as análises de vaga (`MATCH_MAX_PER_SESSION`, 3). O job `deploy` do CI aplica quando você dispara o workflow (**Actions → jarvis → Run workflow**, com `deploy` marcado). Para aplicar à mão:
 
 ```sh
 cd jarvis/worker

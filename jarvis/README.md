@@ -349,7 +349,7 @@ Contra `localhost` sem `EVAL_TOKEN`, o runner manda o token de teste do Turnstil
 | Job | Quando | O que faz | Cota de LLM |
 |---|---|---|---|
 | `changes` | todo PR e toda execução manual | decide se a mudança toca o J.A.R.V.I.S. ou o site (`jarvis/**`, `docs/adr/**`, os JS e CSS do chat e das estatísticas, as páginas, `robots.txt`, `sitemap.xml`, `llms*.txt`, o workflow) e se precisa de deploy | nenhuma |
-| `check` | quando `changes` diz que sim (automático só em PR) | `npm ci`, typecheck, testes (com `PRIVATE_TERMS`), `build:pages --check`, `privacy-scan --require-private-terms`, Worker local (`wrangler dev --env local`) e `eval --profile mock`, com o relatório no resumo e como artefato | nenhuma |
+| `check` | quando `changes` diz que sim (automático só em PR) | `npm ci`, typecheck, testes (com `PRIVATE_TERMS`), `build:pages --check`, `build:view --check`, `build:vendor --check`, `privacy-scan --require-private-terms`, Worker local (`wrangler dev --env local`) e `eval --profile mock`, com o relatório no resumo e como artefato | nenhuma |
 | `deploy` | só manual: *Run workflow* no `main` com `deploy` marcado, depois do `check` | migrações do D1, `wrangler deploy` e `npm run ingest` se a base (ou o código de ingestão) mudou | só embeddings dos trechos alterados |
 | `eval-live` | só manual: *Run workflow* com `eval_live` marcado, depois do `deploy` (ou sem deploy) | `eval --profile live` contra `JARVIS_URL` com `EVAL_TOKEN`, sequencial com 10 s entre casos; relatório no resumo e como artefato | ver abaixo |
 | `indexnow` | só manual: *Run workflow* no `main` com `indexnow` marcado | espera o GitHub Pages servir o sitemap novo e manda as URLs para `api.indexnow.org` | nenhuma |
