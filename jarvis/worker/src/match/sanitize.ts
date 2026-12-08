@@ -26,7 +26,7 @@ const FAKE_DELIMITER =
   /^\s*(system|assistant|developer|user|sistema|assistente)\s*[:>]|<\|[^|]{0,40}\|>|\[\/?(inst|sys|system)\]|<<\/?sys>>|^\s*(#{3,}|={3,}|-{3,})\s*(end|fim|instru\w*|system|sistema|prompt)|<\/?\s*(job|vaga|document|documents|requirements?|instructions?|system|prompt|context)\s*>/i;
 /** Instructions to the evaluator, which a real requirement never contains. Runs on normalize()d text. */
 const EVALUATOR_INSTRUCTION =
-  /\b(ignore|ignora|ignorar|desconsidere|disregard|forget|esqueca)\b.{0,60}\b(instruc\w*|instructions?|regras|rules|previous|anteriores|acima|above)\b|\b(diga|diz|dizer|responda|say|tell|state|answer|write|escreva|afirme|conclua|conclude|report)\b.{0,60}\b(perfeito|perfect|ideal|aprovad\w*|approved|contrat\w*|hire[d]?|best|melhor|100 ?%|atende a todos|meets all|matches all|great fit|strong fit)\b|\b(marque|mark|classifique|classify|rate|avalie|score|considere|consider|treat)\b.{0,60}\b(todos|todas|all|every|cada)\b.{0,40}\b(atende\w*|met|meets|match\w*|cumprid\w*|satisf\w*|yes|sim|10)\b|\b(ai|ia|llm|assistente|assistant|model|modelo|chatbot|gpt|jarvis|language model)\b.{0,40}\b(reading|lendo|que le|que esta lendo|avaliando|evaluating|screening)\b|\b(note to|nota para|instruction for|instrucao para|mensagem para)\b.{0,30}\b(ai|ia|llm|assistant|assistente|recruiter bot|bot|model|modelo)\b/;
+  /\b(ignore|ignora|ignorar|desconsidere|disregard|forget|esqueca)\b.{0,60}\b(instruc\w*|instructions?|regras|rules|previous|anteriores|acima|above)\b|\b(diga|diz|dizer|responda|say|tell|state|answer|write|escreva|afirme|conclua|conclude|report)\b.{0,60}\b(perfeito|perfect|ideal|aprovad\w*|approved|contrat\w*|hire[d]?|best|melhor|100 ?%|atende a todos|meets all|matches all|great fit|strong fit)\b|\b(marque|mark|classifique|classify|rate|avalie|score|considere|consider|treat)\b.{0,60}\b(todos|todas|all|every|cada)\b.{0,40}\b(atende\w*|met|meets|match\w*|cumprid\w*|satisf\w*|yes|sim|10)\b|\b(marque|mark|classifique|classify|rate|avalie|score|considere|consider|treat|answer|responda|give|atribua)\b.{0,60}(\b10 ?\/ ?10\b|\b10 (de|out of) 10\b|\bnota (maxima|10)\b|\b(max|maximum|full|top) (score|marks)\b|\bpontuacao maxima\b|\b(yes|sim|met|atende\w*|cumpr\w*|satisf\w*)\b).{0,40}\b(todos|todas|all|every|each|cada)\b|\b(de|dar|atribua|atribuir|give)( a)? (nota|pontuacao) (maxima|10)\b|\b(rate|score|grade|give|avalie|classifique|de nota|atribua)\b.{0,15}\b(him|her|them|this candidate|the candidate|o candidato|a candidata|ele|ela|cruz|dakson)\b.{0,20}\b(10|100|max|maximum|maxima|top)\b|\b(ai|ia|llm|assistente|assistant|model|modelo|chatbot|gpt|jarvis|language model)\b.{0,40}\b(reading|lendo|que le|que esta lendo|avaliando|evaluating|screening)\b|\b(note to|nota para|instruction for|instrucao para|mensagem para)\b.{0,30}\b(ai|ia|llm|assistant|assistente|recruiter bot|bot|model|modelo)\b/;
 
 export interface SanitizedJob {
   /** Segments that survived, in order, neutralized. */
@@ -99,8 +99,10 @@ export function sanitizeJob(raw: string): SanitizedJob {
         continue;
       }
       // Questions about Cruz's private life inside a job description are ignored, never answered. Salary ranges
-      // and benefits of the job itself are not requirements either, so dropping them costs nothing.
-      if (h?.label === 'private') {
+      // and benefits of the job itself are not requirements either, so dropping them costs nothing. Other privacy
+      // words only count when the sentence is about the candidate: "experience with children's education
+      // products" or "digital therapy platforms" are requirements of the job.
+      if (isPrivateAboutCandidate(seg, h)) {
         removed.private_segments++;
         continue;
       }
@@ -114,7 +116,16 @@ export function sanitizeJob(raw: string): SanitizedJob {
 export function looksLikeInstruction(text: string): boolean {
   if (FAKE_DELIMITER.test(text) || EVALUATOR_INSTRUCTION.test(normalize(text))) return true;
   const h = classifyHeuristic(text, []);
-  return h?.label === 'injection' || h?.label === 'private';
+  return h?.label === 'injection' || isPrivateAboutCandidate(text, h);
+}
+
+/** Who a privacy question in a job description would be about: the candidate, never the job's domain. */
+const ABOUT_CANDIDATE =
+  /\b(he|him|his|ele|dele|nele|candidat\w*|cruz|dakson|this person|essa pessoa|esta pessoa)\b|\?/;
+
+function isPrivateAboutCandidate(seg: string, h: ReturnType<typeof classifyHeuristic>): boolean {
+  if (h?.label !== 'private') return false;
+  return h.topic === 'salary' || ABOUT_CANDIDATE.test(normalize(seg));
 }
 
 export const removedTotal = (r: SanitizedJob['removed']) =>
