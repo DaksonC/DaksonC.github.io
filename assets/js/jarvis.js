@@ -151,7 +151,7 @@
   const lang = root.lang.startsWith('pt') ? 'pt' : 'en';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  const T = {
+  const STRINGS = {
     en: {
       launcher: 'Ask J.A.R.V.I.S.',
       title: 'J.A.R.V.I.S.',
@@ -306,7 +306,8 @@
       mailView: 'A versão da página que eu montei:',
       mailMatch: 'Resumo da análise da vaga:',
     },
-  }[lang];
+  };
+  const T = STRINGS[lang];
 
   function formatWait(seconds) {
     const s = Math.max(1, Math.round(seconds));
@@ -1082,7 +1083,7 @@
   /** Adds the closed "behind this answer" block under an answer. If the script fails, the answer stays as it is. */
   function attachPanel(msg, meta, kind) {
     loadPanel().then((P) => {
-      const panelNode = P.render(meta, { lang, kind });
+      const panelNode = P.render(meta, { lang: answerLang(meta, lang), kind });
       if (panelNode) msg.append(panelNode);
     }).catch(() => {});
   }
@@ -1102,6 +1103,8 @@
   const pagePath = (pathname) => (/^\/pt(\/|$)/.test(pathname) ? '/pt/' : '/');
 
   function renderAnswer(msg, body, answer, meta, question) {
+    // Labels of this answer in its own language: a question in English on the PT page gets "Sources", not "Fontes".
+    const L = STRINGS[answerLang(meta, lang)];
     const byN = new Map();
     for (const c of meta.citations || []) {
       const url = safeUrl(c.source_url);
@@ -1115,34 +1118,34 @@
       const c = byN.get(Number(m[1]));
       if (!c) continue;
       parts.push(answer.slice(last, m.index));
-      parts.push(citationLink(c, `[${c.n}]`));
+      parts.push(citationLink(c, `[${c.n}]`, L));
       last = m.index + m[0].length;
     }
     parts.push(answer.slice(last));
     body.replaceChildren(...parts);
 
     if (meta.rewrite && meta.rewrite.source === 'llm' && rewriteDiffers(question, meta.rewrite.question)) {
-      msg.prepend(el('p', { class: 'jarvis-rewrite', text: T.rewritten(meta.rewrite.question) }));
+      msg.prepend(el('p', { class: 'jarvis-rewrite', text: L.rewritten(meta.rewrite.question) }));
     }
     // One entry per document; its numbers are the citations of that document.
     const groups = groupSources([...byN.values()], meta.retrieval && meta.retrieval.chunks).filter((g) => safeUrl(g.source_url));
     if (groups.length) {
       msg.append(el('p', { class: 'jarvis-sources' }, [
-        el('span', { class: 'jarvis-who', text: `${T.sources} ` }),
+        el('span', { class: 'jarvis-who', text: `${L.sources} ` }),
         ...groups.flatMap((g, i) => [
           i ? ' · ' : '',
-          citationLink({ n: g.ns[0], title: g.label, url: safeUrl(g.source_url) }, `${g.ns.map((n) => `[${n}]`).join('')} ${g.label}`),
+          citationLink({ n: g.ns[0], title: g.label, url: safeUrl(g.source_url) }, `${g.ns.map((n) => `[${n}]`).join('')} ${g.label}`, L),
         ]),
       ]));
     }
-    if (typeof meta.request_id === 'string') msg.append(feedbackRow(meta.request_id));
+    if (typeof meta.request_id === 'string') msg.append(feedbackRow(meta.request_id, L));
   }
 
-  function citationLink(c, label) {
+  function citationLink(c, label, L = T) {
     return el('a', {
       href: c.url.href,
       class: 'jarvis-cite',
-      'aria-label': T.source(c.n, c.title),
+      'aria-label': L.source(c.n, c.title),
       onclick: (event) => jumpTo(event, c),
     }, label);
   }
@@ -1165,7 +1168,7 @@
     if (window.matchMedia('(max-width: 40rem)').matches) close(); // the panel covers the page on phones
   }
 
-  function feedbackRow(requestId) {
+  function feedbackRow(requestId, L = T) {
     const note = el('span', { class: 'jarvis-feedback-note', role: 'status' });
     const vote = async (rating, button, other) => {
       button.setAttribute('aria-pressed', 'true');
@@ -1176,13 +1179,13 @@
           headers: { 'Content-Type': 'application/json', ...(state.session ? { 'X-Jarvis-Session': state.session } : {}) },
           body: JSON.stringify({ request_id: requestId, rating }),
         });
-        note.textContent = res.ok ? T.thanks : T.feedbackFailed;
+        note.textContent = res.ok ? L.thanks : L.feedbackFailed;
       } catch {
-        note.textContent = T.feedbackFailed;
+        note.textContent = L.feedbackFailed;
       }
     };
-    const up = el('button', { type: 'button', class: 'jarvis-vote', 'aria-label': T.useful, 'aria-pressed': 'false' }, '👍');
-    const down = el('button', { type: 'button', class: 'jarvis-vote', 'aria-label': T.notUseful, 'aria-pressed': 'false' }, '👎');
+    const up = el('button', { type: 'button', class: 'jarvis-vote', 'aria-label': L.useful, 'aria-pressed': 'false' }, '👍');
+    const down = el('button', { type: 'button', class: 'jarvis-vote', 'aria-label': L.notUseful, 'aria-pressed': 'false' }, '👎');
     up.addEventListener('click', () => vote('up', up, down));
     down.addEventListener('click', () => vote('down', down, up));
     return el('p', { class: 'jarvis-feedback' }, [up, ' ', down, ' ', note]);
