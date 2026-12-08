@@ -15,11 +15,16 @@ export const STOPWORDS: ReadonlySet<string> = new Set(
     'elas voce voces meu minha seu sua seus suas qual quais quem como onde quando quanto quantos quanta ' +
     'porque por que ha faz fez vai vou pode poderia sabe conte fale diga me te lhe nele nela tambem ' +
     'algum alguma alguns algumas experiencia ' +
+    // phase 5: request verbs and quantifiers that carry no subject ("Liste todas as tecnologias que ele usa"
+    // scored 0.536 < 0.55 and was refused; the useful term must decide the overlap)
+    'liste listar fale conte diga explique descreva usa usou teve mostre todas todos ' +
     // EN
     'the an and or but of to in on at by for with without from about as is are was were be been being ' +
     'has have had do does did can could would should will shall may might must he she it they them his ' +
     'her its their what which who whom how where when why this that these those there here any some me ' +
     'you your tell us please give show does experience ' +
+    // phase 5: request verbs and quantifiers (see PT above)
+    'list describe explain use uses used all ' +
     // owner name and assistant name
     'dakson chaves cruz jarvis'
   ).split(/\s+/),
