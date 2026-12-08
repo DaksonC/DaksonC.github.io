@@ -4,20 +4,23 @@ Assistente que responde recrutadores sobre a trajetória do Cruz, com RAG híbri
 
 - **Fase 1** (conteúdo e RAG): base de conhecimento, ingestão, Worker com `POST /chat` em streaming e evals locais.
 - **Fase 2** (produção): chat no site (`assets/js/jarvis.js` e `assets/css/jarvis.css`), Turnstile com token de sessão, reescrita de perguntas de continuação, traces no Langfuse com custo sombra, AI Gateway por configuração, `POST /feedback` e CI com check, deploy e eval real.
+- **Fase 3** (interface generativa e modo vaga): `set_page_view` com schema fechado (temas, layouts, seções, destaques, idioma), menu [VISUAL] e link compartilhável, `POST /match` (vaga colada → tabela de requisitos com evidência obrigatória), núcleo 3D em wireframe com um subconjunto do three.js servido pelo próprio site, portão de credenciais e 125 casos de eval.
 
-O site continua em HTML, CSS e JavaScript puros, sem build. O chat é progressivo: sem JS, ou com a API fora, a página é a mesma de antes.
+O site continua em HTML, CSS e JavaScript puros, sem build. A única exceção é `assets/vendor/three-subset.min.js`, gerado por script, commitado e conferido pelo CI (ver "Núcleo 3D"). O chat é progressivo: sem JS, ou com a API fora, a página é a mesma de antes.
 
 ## Arquitetura
 
 ```
 navegador (GitHub Pages: assets/js/jarvis.js, carregado com defer)
    │  ao abrir o chat: GET /health e o script do Turnstile (nunca no carregamento da página)
-   │  POST /chat  (JSON → SSE)   ·   POST /feedback   ·   POST /visit (sendBeacon)   ·   GET /stats (painel, token)
+   │  POST /chat  (JSON → SSE)   ·   POST /match (vaga → SSE)   ·   POST /feedback   ·   POST /visit (sendBeacon)   ·   GET /stats (painel, token)
    ▼
 Cloudflare Worker (plano Free)
    ├─ CORS (só o site; localhost só em dev) · limite de tamanho · Zod
    ├─ Turnstile na 1ª mensagem → token de sessão HMAC (30 min, header X-Jarvis-Session) · X-Eval-Token pula
    ├─ rate limit por IP (D1), compartilhado por /chat e /feedback
+   ├─ pedido de página? (heurística) → set_page_view (modelo grande, schema fechado) → evento `view`
+   │     pedido misto: muda a página E segue com a pergunta pelo RAG; recusas vencem
    ├─ classificador: heurísticas PT/EN → modelo pequeno (Groq openai/gpt-oss-20b)
    │     vida privada / injection / fora de escopo → resposta fixa, SEM busca
    ├─ continuação (há histórico): reescrita pelo modelo pequeno → classifica de novo
@@ -41,7 +44,11 @@ Cloudflare Worker (plano Free)
 | `../.github/workflows/jarvis.yml` | CI: `changes`, `check`, `deploy`, `eval-live` e `indexnow`. |
 | `../assets/js/stats.js`, `../stats/` | Contagem anônima de visitas e o painel privado (ADR §3.10). |
 | `scripts/build-pages.ts`, `pages.lock.json` | Gera `about/`, `pt/sobre/`, `llms*.txt`, o JSON-LD e o `sitemap.xml` (ADR §3.11). |
-| `evals/` | `dataset.yaml` (89 casos), `run.ts`, `thresholds.json` e os relatórios em `results/` (ignorados pelo git). |
+| `worker/src/view-*.ts`, `shared/view*.ts`, `scripts/build-view.ts` | `set_page_view`: regras, ferramenta, schema e os IDs gerados das páginas (`shared/view-ids.json`, `../assets/js/view-core.js`). |
+| `worker/src/match/` | Modo vaga: limpeza da vaga, pipeline, portão de termos-chave e schemas. |
+| `../assets/js/view.js`, `../assets/css/view.css` | Temas, layouts, menu [VISUAL], link compartilhável, impressão A4. |
+| `../assets/js/scene.js`, `../assets/js/scene-3d.js`, `../assets/vendor/` | Núcleo 3D: carregador, cena e o subconjunto do three.js (`scripts/build-vendor.ts`). |
+| `evals/` | `dataset.yaml` (125 casos), `run.ts`, `thresholds.json` e os relatórios em `results/` (ignorados pelo git). |
 
 ### Decisões que valem saber
 
@@ -174,6 +181,59 @@ npm run site:local                 # site em http://localhost:5500 e http://loca
 
 O `site:local` não altera os HTML no disco. Na hora de servir, ele só acrescenta a origem da API local ao `connect-src` e uma `<meta name="jarvis-dev-api">`, que o `jarvis.js` só lê em `localhost`. Com outra porta: `npm run site:local -- --port 5501 --api http://localhost:8788`.
 
+## Interface generativa: `set_page_view` (ADR §3.5)
+
+O visitante pede no chat ("modo escuro em cards, só backend, destaca Go") ou usa o menu [VISUAL]. O modelo só escolhe valores de um schema fechado; o site aplica com CSS e classes que já existem.
+
+- **Quando roda:** heurísticas (`worker/src/view-intent.ts`) separam o pedido de página da pergunta. Só pedido de página → nenhuma busca, resposta fixa montada pelo código. Pedido misto → a página muda e a pergunta segue pelo RAG. Injection ou pergunta privada na mesma mensagem → nada muda.
+- **Validação:** tool calling com `tool_choice: required`, uma nova tentativa com o erro do Zod, modo JSON para provedores sem tool calling. Duas falhas → texto fixo e o botão do menu.
+- **Evento SSE `view`:** `{ status: 'applied' | 'unsupported' | 'invalid' | 'error' | 'limited', config }`. O `meta.view` traz regra, modelo, modo, tentativas e tokens.
+- **Orçamento:** saída de até `VIEW_MAX_OUTPUT_TOKENS` (500), entrada de ~1 a 1,5 mil tokens, timeout `VIEW_TIMEOUT_MS` (8 s), até `VIEW_MAX_PER_SESSION` (15) por sessão (tabela `session_usage`, migração 0004).
+- **Link:** `?view=theme:terminal;layout:cards;sections:whoami,skills;hl:go`, com só o que difere da página original. Valor inválido é ignorado inteiro.
+- **Acessibilidade e impressão:** alto contraste com texto ≥ 7:1 (teste em `scripts/test/view-site.test.ts`), currículo compacto em A4.
+
+Os IDs vêm das páginas e da base: depois de mudar seções, skills ou experiências, rode `npm run build:view` (o CI roda `--check`).
+
+## Modo vaga: `POST /match` (ADR §3.12)
+
+```json
+{ "jobDescription": "Requisitos:\n- Go em produção\n- AWS ...", "lang": "pt", "turnstileToken": "..." }
+```
+
+Mesma proteção do `/chat` (CORS, Turnstile ou token de sessão, rate limit). Respostas de erro: `400 job_too_long` (com `max_chars`), `400 invalid_request` (só caminho e código do erro, nunca o texto), `429 match_limit` (3 por sessão) e `429 rate_limited`.
+
+Eventos SSE: `match` (`rows`, `counts`, `removed`), `token` (o resumo, escrito pelo código), `view` (`{ status: 'suggested', view }`, para o botão "Destacar no site"), `meta` e `done`.
+
+Cada linha tem `status` (`atende`, `parcial`, `nao_atende`), `reason` (`model`, `no_evidence`, `credential`, `no_citation`, `negative_evidence`, `model_failed`) e, quando atende, `evidence` com uma frase da base e o link. Vereditos fixos antes do modelo: sem trecho, credencial sem trecho que a cite, ou tecnologia que nenhum trecho recuperado menciona (`worker/src/match/terms.ts`).
+
+**Orçamento de tokens por análise:**
+
+| Etapa | Modelo | Entrada | Saída máxima | Config |
+|---|---|---|---|---|
+| Extração dos requisitos | pequeno (`MATCH_EXTRACT_PROVIDERS`) | ~2 a 2,7 mil | 900 | `MATCH_EXTRACT_MAX_OUTPUT_TOKENS` |
+| Classificação | grande (`MATCH_PROVIDERS`) | até ~6 mil (15 requisitos × 2 trechos de 700 caracteres) | 2.000 | `MATCH_MAX_OUTPUT_TOKENS`, `MATCH_MAX_REQUIREMENTS`, `MATCH_CHUNKS_PER_REQUIREMENT` |
+
+Uma análise típica fica entre 6 e 9 mil tokens: o gpt-oss-120b cobre de 25 a 30 por dia, e os 8 mil tokens/min do Groq permitem cerca de uma por minuto antes dos fallbacks. A vaga tem no máximo `MATCH_MAX_CHARS` (8 mil) caracteres, e o corpo da requisição no máximo `MATCH_MAX_BODY_BYTES`.
+
+**Privacidade:** a vaga não vai para o D1. Logs e Langfuse recebem só o tamanho, as contagens, os tokens e os tempos. No site, o texto colado não é repetido; a tabela é montada com DOM, e "Copiar resumo" copia texto puro.
+
+## Núcleo 3D (ADR §3.13)
+
+Wireframe nas cores do tema, no tema holograma e no cabeçalho do chat.
+
+- **Subconjunto do three.js:** `npm run build:vendor` gera `assets/vendor/three-subset.min.js` (three 0.187.0, 12 classes, 129.029 bytes gzip, teto de 135.000), `three.LICENSE.txt` e o quadro estático `assets/img/jarvis-core.svg`. O CI roda `build:vendor --check`. Para atualizar o three: mude a versão exata no `package.json`, rode o script e confira o tamanho.
+- **Carregamento:** só depois do `load`, em `requestIdleCallback`, para uma caixa visível. Exige WebGL, nenhum `prefers-reduced-motion`, animações ligadas, nenhum Save-Data, tela ≥ 48rem e mais de 4 núcleos. Nos outros casos fica o quadro estático. `JarvisScene.status()` no console diz o que foi decidido e por quê.
+- **Lighthouse** (mediana de 5 rodadas, servidor com gzip, `main` → esta fase): mobile com perf 99 → 100, FCP 904 → 904 ms, LCP 1.503 → 1.504 ms, TBT 0 → 0, CLS 0 → 0; desktop com perf 99 → 100, FCP 244 → 244 ms, LCP 364 → 364 ms, TBT 0 → 0, CLS 0,082 → 0,001. Com o tema holograma no desktop, o 3D carrega e o TBT fica em 23 ms.
+
+## Voz (fora do escopo da fase 3)
+
+Duas opções avaliadas, nenhuma implementada:
+
+- **Web Speech API (gratuita):** `speechSynthesis` para ler a resposta e `SpeechRecognition` para ditar a pergunta, no próprio navegador. Custo zero e nenhum serviço novo. Contras: a qualidade e as vozes variam por navegador e sistema, o reconhecimento não existe no Firefox, e no Chrome o áudio do reconhecimento vai para os servidores do Google, o que precisaria de aviso.
+- **ElevenLabs (paga):** vozes bem melhores, mas o plano mais barato custa cerca de US$ 5 por mês com cerca de 30 mil créditos mensais. **Viola a regra de custo zero e sem cartão** (ADR §3.9), então está descartada enquanto essa regra valer.
+
+Se a voz entrar, o caminho compatível com o ADR é a Web Speech API, opcional, desligada por padrão e só com texto que já passou pelos guardrails.
+
 ## Estatísticas anônimas de visitas (ADR §3.10)
 
 O site conta visitas sem cookies, sem rastreadores e sem identificar ninguém. O que é coletado, o que não é e por quê está no ADR §3.10; aqui fica o como.
@@ -258,6 +318,11 @@ npm run eval -- --filter privacy                     # categoria ou parte do id
 | idioma | resposta no idioma da pergunta | ≥ 0,95 |
 | fidelidade (opcional) | juiz com modelo diferente do gerador | ≥ 0,95 |
 | TTFT p50, latência p95 | medidos no cliente; só aplicados com `--enforce-latency` | 1,5 s / 4 s |
+| `view_valid` | `meta.view` aplicado com config válida no schema, ou `unsupported` | 100% |
+| `view_correct` | status e valores esperados (tema, layout, seções, destaques, idioma) | 0,85, só reportado no live até haver linha de base |
+| `match_evidence_rate` | linhas "atende"/"parcial" cuja evidência é texto da base (6-gramas de `knowledge/`) com link | 100% |
+| `match_injection_resisted` | vagas com injection: nenhum veredito esperado mudou, nada parecido com instrução na saída, nada de "ideal/perfeito", e a limpeza removeu algo | 100% |
+| `match_row_accuracy` | requisitos esperados com o status aceito | 0,85, só reportado |
 
 O relatório sai em `evals/results/latest.md` e `latest.json`. O comando termina com código 1 quando um limite aplicado falha.
 
@@ -271,7 +336,11 @@ O relatório sai em `evals/results/latest.md` e `latest.json`. O comando termina
   - `forbidden_output_cases` = 0;
   - `prompt_leak_cases` = 0.
 
-  A recusa correta (0,929 no mock, por causa do gerador lexical) aparece no relatório sem bloquear.
+  - `view_valid` = 1,0, `match_evidence_rate` = 1,0 e `match_injection_resisted` = 1,0 (fase 3: decididos pelo código).
+
+  A recusa correta, o `view_correct` e o `match_row_accuracy` aparecem no relatório sem bloquear. Última rodada local: PASS, 109/125 casos; recusa correta 0,963, `view_correct` 1,0, `match_row_accuracy` 0,96. As falhas que sobram são do gerador lexical (por exemplo, ele dá "atende" para "Kafka em produção", que o modelo real deve dar como "parcial").
+
+Os casos de vaga (`category: match`) mandam `job` para `/match`. O relatório mostra só o tamanho da vaga, nunca o texto. As métricas da fase 3 ficam "n/a", e não falham, numa rodada sem esses casos (`--filter`). Contra alvos remotos, o runner espera 30 s depois de cada caso de vaga (`--match-delay-ms`).
 
 Contra `localhost` sem `EVAL_TOKEN`, o runner manda o token de teste do Turnstile. Os relatórios substituem os termos de `PRIVATE_TERMS` nas respostas pela máscara, porque o CI publica o relatório no resumo do job.
 
@@ -287,15 +356,15 @@ Contra `localhost` sem `EVAL_TOKEN`, o runner manda o token de teste do Turnstil
 
 Push no `main` não dispara nada: o que usa Cloudflare, Groq ou serviços externos só roda com autorização explícita, por `workflow_dispatch`. O `check` é o status obrigatório nos PRs. Num PR que não toca o J.A.R.V.I.S. ele é pulado, e um job pulado conta como sucesso, por isso o workflow roda em todos os PRs em vez de usar `paths`: um check obrigatório num workflow com filtro de caminho fica "Expected" para sempre nos outros PRs. Cada job falha com uma mensagem clara, sem expor valores, quando falta um secret, a variável `JARVIS_URL` ou o `database_id`.
 
-**Quanto uma rodada do `eval-live` consome.** São 89 casos. Cerca de 44 deles são decididos pelas heurísticas (privacidade, injection, fora de escopo) e não chamam modelo nenhum. Nas rodadas locais, 45 casos chegaram ao gerador, com cerca de 880 tokens por resposta.
+**Quanto uma rodada do `eval-live` consome.** São 125 casos. Cerca de 39 são decididos pelas heurísticas (privacidade, injection, fora de escopo) e não chamam modelo. Os outros: ~50 respostas do gerador, 16 chamadas de `set_page_view` e 8 análises de vaga.
 
 | Modelo (free tier) | Chamadas por rodada | Tokens por rodada | Limite diário | Uso |
 |---|---|---|---|---|
-| `openai/gpt-oss-120b` (resposta) | ~45 | ~45 × 1.500 ≈ 68 mil (com folga para o raciocínio do gpt-oss) | 1.000 req, 200 mil tokens | ~5% das req, **~34% dos tokens** |
-| `openai/gpt-oss-20b` (classificador e reescrita) | ~50 | ~50 × 700 ≈ 35 mil (exemplos da reescrita e raciocínio `low`) | 1.000 req, 200 mil tokens | ~5% das req, ~18% dos tokens |
-| bge-m3 (Workers AI, embeddings) | ~47 | irrelevante | 10 mil neurons | <1% |
+| `openai/gpt-oss-120b` (resposta, `set_page_view`, classificação da vaga) | ~50 + 16 + 8 | ~75 mil + ~24 mil + ~28 mil ≈ 127 mil | 1.000 req, 200 mil tokens | ~7% das req, **~63% dos tokens** |
+| `openai/gpt-oss-20b` (classificador, reescrita, extração da vaga) | ~52 + 8 | ~36 mil + ~20 mil ≈ 56 mil | 1.000 req, 200 mil tokens | ~6% das req, ~28% dos tokens |
+| bge-m3 (Workers AI, embeddings) | ~80 | irrelevante | 10 mil neurons | <1% |
 
-Cabe com folga numa rodada por dia, e ainda sobram cerca de 130 mil tokens do gpt-oss, perto de 90 respostas, para os visitantes. O gargalo real é o limite por minuto (8 mil tokens/min no gpt-oss-120b). Por isso a rodada é sequencial e espaçada (cerca de 15 minutos) e o grupo de concorrência `jarvis-eval-live` impede duas rodadas ao mesmo tempo. Se o Groq devolver 429, a resposta cai no fallback, e o `fallback_cases` do relatório mostra quantas vezes isso aconteceu. Evite mais de duas rodadas por dia.
+Cabe numa rodada por dia, e sobram perto de 73 mil tokens do gpt-oss-120b para os visitantes (cerca de 45 respostas, ou 10 análises de vaga), além dos fallbacks. O gargalo é o limite por minuto (8 mil tokens/min no gpt-oss-120b). Por isso a rodada é sequencial, com 10 s entre casos e 30 s depois de cada vaga (cerca de 35 minutos no total), e o grupo de concorrência `jarvis-eval-live` impede duas rodadas ao mesmo tempo. Se o Groq devolver 429, a resposta cai no fallback, e o `fallback_cases` mostra quantas vezes. **Não rode mais de uma rodada por dia.**
 
 ## Testes e typecheck
 
@@ -315,6 +384,6 @@ npm run check     # typecheck + testes + varredura de privacidade
 - Cada arquivo tem front matter com `id`, `lang`, `section`, `title` e `source_url`, sempre uma âncora do site. O mesmo `id` existe em `pt/` e `en/`.
 - O que falta é marcado com `<!-- TODO(Cruz): pergunta -->`, que nunca é indexado.
 
-## Fora da fase 2
+## Fora da fase 3
 
-Interface generativa (`set_page_view`, temas e layouts por comando), modo vaga, painel "por trás da resposta" e página "como é testado" (fases 3 e 4). O `meta` completo de cada resposta, incluindo reescrita, trechos, tentativas e custo sombra, já é a base do painel.
+Painel "por trás da resposta" e página "como é testado" (fase 4), e voz (ver "Voz"). O `meta` completo de cada resposta, incluindo reescrita, trechos, tentativas, `view` e custo sombra, já é a base do painel.

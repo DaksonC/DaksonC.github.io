@@ -256,8 +256,8 @@ jobs:
         (needs.deploy.result == 'success' || needs.deploy.result == 'skipped')
       )
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # One live run at a time: each one uses about a third of the daily gpt-oss-120b token quota (jarvis/README.md).
+    timeout-minutes: 60  # 125 cases, 10 s apart, 30 s after each job description
+    # One live run at a time: each one uses about 63% of the daily gpt-oss-120b token quota (jarvis/README.md).
     concurrency:
       group: jarvis-eval-live
       cancel-in-progress: false
