@@ -1121,7 +1121,7 @@
     parts.push(answer.slice(last));
     body.replaceChildren(...parts);
 
-    if (meta.rewrite && meta.rewrite.source === 'llm' && typeof meta.rewrite.question === 'string') {
+    if (meta.rewrite && meta.rewrite.source === 'llm' && rewriteDiffers(question, meta.rewrite.question)) {
       msg.prepend(el('p', { class: 'jarvis-rewrite', text: T.rewritten(meta.rewrite.question) }));
     }
     // One entry per document; its numbers are the citations of that document.
