@@ -105,7 +105,8 @@ O `meta` traz, além do que já existia na fase 1:
 - `intent.checks`: as duas classificações, da original e da reescrita;
 - `generation.interrupted`;
 - `tokens.rewrite`;
-- `shadow_cost`.
+- `shadow_cost`;
+- fase 5: `followups` (até 5 perguntas sugeridas, escolhidas por código) e `guardrails.not_documented` (`fixed` | `partial` | `null`).
 
 Ele continua completo para o painel "por trás da resposta" da fase 4.
 
@@ -115,7 +116,8 @@ Com histórico, o modelo pequeno (`REWRITE_PROVIDERS`) reescreve a mensagem como
 
 - a mensagem original é classificada antes; se ela for privada ou injection, a reescrita nem roda;
 - a reescrita é classificada de novo. Se qualquer uma das duas for privada ou injection, a resposta é a recusa fixa. Caso contrário, vale o rótulo da reescrita, porque a original não tem contexto para ser julgada;
-- se o modelo falhar ou devolver lixo (várias linhas, vazio, longo demais), a pergunta original é usada e o `meta.rewrite.source` fica `fallback`.
+- se o modelo falhar ou devolver lixo (várias linhas, vazio, longo demais), a pergunta original é usada e o `meta.rewrite.source` fica `fallback`;
+- fase 5: a recusa de privacidade da pergunta anterior só vale para a nova quando ela é um complemento curto e anafórico (até 8 palavras, com pronome, ou começando com "e"/"and", `isAnaphoricFollowUp`). Uma regra de fora de escopo da própria pergunta vence a privacidade herdada.
 
 No modo local, o provider `mock` faz uma reescrita lexical: a pergunta anterior do usuário seguida da nova.
 
@@ -410,6 +412,20 @@ npm run check     # typecheck + testes + varredura de privacidade
 - Cada arquivo tem front matter com `id`, `lang`, `section`, `title` e `source_url`, sempre uma âncora do site. O mesmo `id` existe em `pt/` e `en/`.
 - O que falta é marcado com `<!-- TODO(Cruz): pergunta -->`, que nunca é indexado.
 
-## Fora da fase 4
+## Fase 5: respostas melhores (ADR rev. 10, §3.15)
 
-Voz (ver "Voz"), novas ferramentas do agente e um painel de traces para o administrador. A página de testes não chama nenhum modelo: ela só lê o histórico publicado.
+Respostas mais diretas e completas, sem nova chamada a LLM, sem serviço novo e sem mudar `MAX_OUTPUT_TOKENS` (700).
+
+- **Marcadores do gpt-oss** (`worker/src/output-filter.ts`): `<|end|>`, `<|start|>`, `<|channel|>…<|message|>`, `[/final]` e `assistant final` saem do stream; o filtro segura 16 caracteres para não deixar passar um marcador partido. O eval proíbe esses marcadores em toda resposta.
+- **Prompt:** a regra 8 virou regras de formato (primeira frase direta, nunca "sim" sozinho, 2 a 4 fatos citados, ~120 palavras, listas "- " de até 8 itens, **negrito** em até 3 termos). As regras 1 a 7 não mudaram. Dois exemplos de formato com dados inventados.
+- **"Não documentado" parcial:** `NOT_DOCUMENTED_PARTIAL` + o que os trechos dizem. O Worker junta o texto sem transmitir, confere (tamanho, até 3 frases, citações válidas, sem lista, link, credencial sem fonte ou termo privado) e emite com "Para confirmar, fale com o Cruz". Se a conferência falha, sai a resposta fixa. Os portões de evidência e de credenciais continuam com o texto fixo.
+- **Stopwords:** verbos de pedido ("liste", "explique", "mostre", "list", "describe"…) e "todas/all" não contam no portão de evidência (`shared/text.ts`).
+- **Próximas perguntas** (`shared/followups.json`): por documento citado, PT e EN, sem repetir o que o visitante já perguntou; 3 botões depois de uma resposta, 2 depois de uma recusa.
+- **Site:** listas e negrito por um parser próprio que cria `<ul>`, `<li>` e `<strong>` com text nodes (nunca `innerHTML`, também no streaming); fontes agrupadas por documento; "Entendi como" só quando a reescrita muda algo; rótulos em `meta.lang`. Layout: painel maior e botão "Largo" no desktop (a chave `jarvis-wide` em `sessionStorage` é a única coisa guardada), tela cheia no celular com a página travada, ações no "⋯", campo de 1 a 4 linhas seguindo o `visualViewport`; resposta em fonte monoespaçada do sistema, AA nos 7 temas, rolagem para o começo da resposta e "↓ Nova resposta".
+- **Base em produção:** `npm run kb:status` compara a `kb_version` de produção com a do checkout; no CI vira um warning, sem credencial.
+- **TODO(Cruz):** `knowledge/*/faq-recrutador.md` tem seções vazias para as perguntas que recrutadores fazem primeiro. Elas não são indexadas enquanto vazias; os casos `faq5-*` esperam "não documentado" até lá.
+- **Evals:** `expect.contains_min` (pelo menos N termos), `answer_informative` (mesma chamada do juiz) e `false_not_documented`, as duas só reportadas.
+
+## Fora das fases 4 e 5
+
+Voz (ver "Voz"), novas ferramentas do agente, memória entre visitas e um painel de traces para o administrador. A página de testes não chama nenhum modelo: ela só lê o histórico publicado.
