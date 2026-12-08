@@ -243,7 +243,7 @@ O mínimo de sessões para uma cidade aparecer pelo nome fica em `STATS_MIN_CITY
 
 A chave do IndexNow está no arquivo `<32 caracteres hex>.txt` na raiz do repositório. Ela é pública por definição do protocolo: o buscador confirma que o site é seu lendo esse arquivo. Não há conta nem secret.
 
-A cada push no `main` que muda o `sitemap.xml`, o job `indexnow` espera o GitHub Pages servir a versão nova e manda as URLs para `api.indexnow.org`, que repassa ao Bing, ao Yandex e aos outros participantes. O resultado aparece no log do job:
+Quando você roda o workflow manualmente no `main` com a opção `indexnow` marcada, o job `indexnow` espera o GitHub Pages servir a versão nova e manda as URLs para `api.indexnow.org`, que repassa ao Bing, ao Yandex e aos outros participantes. O resultado aparece no log do job:
 
 - 200 ou 202: aceito;
 - 403: a chave ainda não está publicada;
