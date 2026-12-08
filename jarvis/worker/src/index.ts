@@ -14,6 +14,7 @@ import { MockEmbedder, WorkersAiEmbedder, type QueryEmbedder } from './retrieval
 import { HybridRetriever } from './retrieval/hybrid.js';
 import { getKbMeta } from './retrieval/store.js';
 import { MemoryIndex, VectorizeIndex, type VectorIndex } from './retrieval/vector.js';
+import { publicMatchMeta, publicMeta } from './public-meta.js';
 import { chatRequestSchema, FeedbackRequest, type Meta } from './schemas.js';
 import { stats, statsGeo, visit, VISIT_MAX_BYTES } from './stats/handlers.js';
 import { recordChat } from './stats/store.js';
@@ -153,7 +154,8 @@ async function chat(
         // Per session (signed token) or, with verification off, per IP; never for the evals.
         ...(isEval ? {} : { viewQuota: () => quota.take('view', human.session?.sid ?? `ip:${ip}`, config.VIEW_MAX_PER_SESSION, config.SESSION_TTL_SECONDS) }),
       });
-      await send('meta', meta);
+      // The public contract (public-meta.ts): error codes instead of provider messages, no internal ids.
+      await send('meta', publicMeta(meta));
       if (meta.generation?.interrupted) {
         // The answer broke mid-stream (StreamInterruptedError): the site shows "incomplete answer" + retry.
         await send('error', { error: 'stream_interrupted', partial: true, request_id: requestId });
@@ -286,7 +288,7 @@ async function match(request: Request, env: Env, ctx: ExecutionContext, config: 
   const pipeline = (async () => {
     try {
       const { meta } = await runMatch(parsed.data, deps, { requestId, startedAt, rateLimitRemaining: rate.remaining, sessionRemaining: taken.remaining, send });
-      await send('meta', meta);
+      await send('meta', publicMatchMeta(meta));
       await send('done', {});
       // Counts only: never the description or the requirements (visitor data).
       console.log(

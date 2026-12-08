@@ -88,6 +88,7 @@ export type Attempt = z.infer<typeof Attempt>;
 
 export const RetrievedChunk = z.object({
   n: z.number().int().positive(),
+  /** Internal chunk id: in the private trace only, dropped from the public meta (public-meta.ts). */
   id: z.string(),
   doc_id: z.string(),
   title: z.string(),
@@ -103,6 +104,21 @@ export const RetrievedChunk = z.object({
   }),
 });
 export type RetrievedChunk = z.infer<typeof RetrievedChunk>;
+
+/**
+ * The guardrail layer that decided a refusal or a "not documented" (ADR §3.6), for the "behind this answer" panel.
+ * Names only, never the pattern: injection_rule, privacy_rule and scope_rule are the heuristic classifier, classifier
+ * is the small model, evidence_gate and credential_gate run after retrieval, model is the NOT_DOCUMENTED sentinel.
+ */
+export const GuardrailLayer = z.enum(['injection_rule', 'privacy_rule', 'scope_rule', 'classifier', 'evidence_gate', 'credential_gate', 'model']);
+export type GuardrailLayer = z.infer<typeof GuardrailLayer>;
+
+/**
+ * Provider and retrieval errors as they go to the browser (phase 4): a closed list of codes, never the provider's
+ * message, which can carry URLs, account ids or a stack. The full message stays in the private Langfuse trace.
+ */
+export const ErrorCode = z.enum(['timeout', 'rate_limited', 'unauthorized', 'http_4xx', 'http_5xx', 'network', 'aborted', 'empty_response', 'invalid_output', 'not_configured', 'error']);
+export type ErrorCode = z.infer<typeof ErrorCode>;
 
 const IntentCheck = z.object({
   label: Intent,
@@ -198,6 +214,10 @@ export const Meta = z.object({
     credential: z.object({ kinds: z.array(z.enum(['certification', 'award', 'degree', 'leadership'])), satisfied: z.boolean() }).nullable().default(null),
     /** Answer sentences claiming a credential without citing a chunk that names it (should always be 0). */
     unsupported_credentials: z.number().int().min(0).default(0),
+    /** Phase 4: which layer refused or answered "not documented" (null for answers and page changes). */
+    layer: GuardrailLayer.nullable().default(null),
+    /** The name of the heuristic rule behind `layer`, when there is one (never its pattern). */
+    rule: z.string().nullable().default(null),
   }),
 });
 export type Meta = z.infer<typeof Meta>;
