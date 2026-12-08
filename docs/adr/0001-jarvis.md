@@ -2,7 +2,7 @@
 
 > Transcrição em Markdown do documento original no Google Docs (PDF exportado em 06/12/2026). Em caso de divergência, vale o documento original.
 
-**Status:** Proposto (rev. 6: estatísticas anônimas de visitas e SEO para buscas com IA, §3.10 e §3.11; rev. 5: projeto nomeado J.A.R.V.I.S.; rev. 4 incluiu informações pessoais e guardrails de privacidade) | **Data:** 06/12/2026 | **Autor:** Cruz | **Revisão:** a cada fase concluída
+**Status:** Proposto (rev. 7: modelos trocados pelo gpt-oss-20b depois do desligamento dos Llama no Groq e no Workers AI, §3.2; rev. 6: estatísticas anônimas de visitas e SEO para buscas com IA, §3.10 e §3.11; rev. 5: projeto nomeado J.A.R.V.I.S.; rev. 4 incluiu informações pessoais e guardrails de privacidade) | **Data:** 06/12/2026 | **Autor:** Cruz | **Revisão:** a cada fase concluída
 
 ## 1. Contexto
 
@@ -47,20 +47,30 @@ Restrições:
 
 ### 3.2 Modelos de linguagem: Groq principal, Workers AI e Gemini como fallback
 
-- **Principal:** Groq Free. Modelo pequeno (llama-3.1-8b-instant) para classificar intenção e detectar injection; modelo maior (gpt-oss-120b ou llama-3.3-70b-versatile) para a resposta e o tool calling.
-- **Fallback 1:** Workers AI (gpt-oss-20b ou llama-3.1-8b), dentro dos 10 mil neurons/dia gratuitos.
-- **Fallback 2:** Gemini Flash pelo Google AI Studio (gratuito, sem cartão).
-- **Desenvolvimento e evals locais:** Ollama.
+- **Principal:** Groq Free. Modelo pequeno (`openai/gpt-oss-20b`) para classificar intenção e reescrever perguntas de continuação; modelo maior (`openai/gpt-oss-120b`) para a resposta e o tool calling.
+- **Fallback 1:** Workers AI (`@cf/openai/gpt-oss-20b`, nos dois papéis), dentro dos 10 mil neurons/dia gratuitos.
+- **Fallback 2:** Gemini Flash (`gemini-flash-latest`) pelo Google AI Studio (gratuito, sem cartão).
+- **Desenvolvimento e evals locais:** Ollama, ou o gerador extrativo `mock`, que não usa cota.
+
+**Troca de modelos (rev. 7, 08/12/2026):** a rev. 6 usava o Llama como modelo pequeno no Groq e como fallback no Workers AI. O Groq desligou o `llama-3.1-8b-instant` e o `llama-3.3-70b-versatile` em 16/08/2026 (as chamadas passaram a responder 404) e recomenda o `openai/gpt-oss-20b` no lugar. O Workers AI descontinuou o `@cf/meta/llama-3.1-8b-instruct` em 30/05/2026 (erro 5028). Como nenhum dos dois falhava de forma visível, o classificador e a reescrita caíam nos valores padrão sem aviso, e o fallback 1 nunca respondia. Os modelos novos continuam no plano gratuito e sem cartão.
+
+**Modelos de raciocínio:** toda a família gpt-oss raciocina antes de responder e gasta tokens de saída nisso. Com orçamentos curtos, a resposta vinha vazia. Por isso:
+- todas as chamadas ao gpt-oss levam `reasoning_effort: "low"`, configurado por provedor e por tamanho (`GROQ_SMALL_EXTRA_BODY`, `GROQ_LARGE_EXTRA_BODY`, `WORKERS_AI_EXTRA_BODY`);
+- o classificador tem 120 tokens de saída, e não 30, para caber o raciocínio antes do JSON;
+- a reescrita de continuações leva três exemplos resolvidos no prompt. No gpt-oss-20b do Workers AI, as continuações resolvidas subiram de 4/16 para 19/26; no Groq, todas as testadas foram resolvidas;
+- o prompt do classificador cita os empregadores e projetos do Cruz. Sem isso, perguntas sobre o J.A.R.V.I.S. e a quicknode-cli eram recusadas como fora de escopo. Medido no Groq: 69/83 → 78/83 rótulos certos, sem nenhuma pergunta legítima recusada;
+- o gpt-oss às vezes cita como `【2】`; o Worker converte para `[2]` antes de enviar o texto.
 
 | Modelo (free tier) | Req/min | Req/dia | Tokens/min | Tokens/dia |
 |---|---|---|---|---|
-| Groq llama-3.1-8b-instant | 30 | 14.400 | 6.000 | 500 mil |
-| Groq llama-3.3-70b-versatile | 30 | 1.000 | 12.000 | 100 mil |
+| Groq gpt-oss-20b | 30 | 1.000 | 8.000 | 200 mil |
 | Groq gpt-oss-120b | 30 | 1.000 | 8.000 | 200 mil |
 | Workers AI (todos os modelos) | 10 mil neurons/dia. gpt-oss-20b: cerca de 18 mil neurons por milhão de tokens de entrada e 27 mil por milhão de saída. | | | |
 | Gemini Flash | Varia por projeto; consultar no AI Studio. No plano gratuito, entradas e saídas podem ser usadas pelo Google. | | | |
 
-**Capacidade estimada:** com cerca de 3 mil tokens por resposta, só o gpt-oss-120b cobre perto de 60 respostas por dia, e os fallbacks somam bem mais. O tráfego de um portfólio é de dezenas de visitas por dia, então sobra margem. Os limites ficam em configuração, não no código.
+A página de limites do Groq não deixa claro se esses números são do plano Free ou do Developer; os limites reais da conta ficam em console.groq.com/settings/limits.
+
+**Capacidade estimada:** com cerca de 3 mil tokens por resposta, só o gpt-oss-120b cobre perto de 60 respostas por dia, e os fallbacks somam bem mais. O modelo pequeno gasta cerca de 700 tokens por pergunta (classificação e, quando há histórico, reescrita), perto de 280 perguntas por dia. O tráfego de um portfólio é de dezenas de visitas por dia, então sobra margem. Os limites ficam em configuração, não no código.
 
 **Privacidade:** o conteúdo da base é público (o próprio site e o currículo), então mandar para provedores gratuitos não expõe nada novo. O que o recrutador digita é tratado como dado pessoal: mascarado nos logs e nunca usado para treinar nada.
 
@@ -264,7 +274,7 @@ Navegador (GitHub Pages) → Turnstile → Worker (rate limit, CORS, guardrails 
 - O assistente expõe o nível real de inglês e de skills: isso é intencional; honestidade vira ponto a favor.
 - Manutenção: toda mudança de emprego ou projeto exige atualizar a base; os evals no CI pegam respostas desatualizadas.
 
-## 9. Fontes dos limites (consultadas em 06/12/2026)
+## 9. Fontes dos limites (consultadas em 06/12/2026; modelos revistos em 08/12/2026)
 
 - Cloudflare Workers, limites: https://developers.cloudflare.com/workers/platform/limits/
 - Workers AI, preços e cota gratuita: https://developers.cloudflare.com/workers-ai/platform/pricing/
@@ -272,6 +282,9 @@ Navegador (GitHub Pages) → Turnstile → Worker (rate limit, CORS, guardrails 
 - D1, preços e limites: https://developers.cloudflare.com/d1/platform/pricing/
 - AI Gateway, preços: https://developers.cloudflare.com/ai-gateway/reference/pricing/
 - Groq, limites por modelo: https://www.grizzlypeaksoftware.com/articles/p/groq-api-free-tier-limits-in-2026-what-you-actually-get-uwysd6mb
+- Groq, modelos e limites atuais: https://console.groq.com/docs/models e https://console.groq.com/docs/rate-limits
+- Groq, desligamentos (llama-3.1-8b-instant e llama-3.3-70b-versatile, 16/08/2026): https://console.groq.com/docs/deprecations
+- Workers AI, gpt-oss-20b: https://developers.cloudflare.com/workers-ai/models/gpt-oss-20b/
 - Gemini free tier e uso de dados: https://neuraplus-ai.github.io/blog/gemini-api-free-tier.html
 - Langfuse, preços: https://langfuse.com/pricing
 - Render Free (alternativa descartada): https://render.com/docs/free
