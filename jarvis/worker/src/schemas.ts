@@ -56,8 +56,26 @@ export const Outcome = z.enum([
 ]);
 export type Outcome = z.infer<typeof Outcome>;
 
-const Tokens = z.object({ input: z.number(), output: z.number(), estimated: z.boolean() });
+export const Tokens = z.object({ input: z.number(), output: z.number(), estimated: z.boolean() });
 export type Tokens = z.infer<typeof Tokens>;
+
+/** What a request would cost at paid prices (ADR §3.8). The real cost is zero. */
+export const ShadowCost = z.object({
+  usd: z.number(),
+  items: z.array(
+    z.object({
+      stage: z.enum(['classifier', 'rewrite', 'generation', 'view', 'match_extract', 'match_classify']),
+      model: z.string(),
+      input_tokens: z.number(),
+      output_tokens: z.number(),
+      input_usd: z.number(),
+      output_usd: z.number(),
+      usd: z.number(),
+      priced: z.boolean(),
+    }),
+  ),
+  unpriced: z.array(z.string()),
+});
 
 export const Attempt = z.object({
   provider: z.string(),
@@ -154,22 +172,7 @@ export const Meta = z.object({
   }),
   timings_ms: z.record(z.string(), z.number()),
   /** What this answer would cost at paid prices (ADR §3.8). The real cost is zero. */
-  shadow_cost: z.object({
-    usd: z.number(),
-    items: z.array(
-      z.object({
-        stage: z.enum(['classifier', 'rewrite', 'generation', 'view']),
-        model: z.string(),
-        input_tokens: z.number(),
-        output_tokens: z.number(),
-        input_usd: z.number(),
-        output_usd: z.number(),
-        usd: z.number(),
-        priced: z.boolean(),
-      }),
-    ),
-    unpriced: z.array(z.string()),
-  }),
+  shadow_cost: ShadowCost,
   /** set_page_view (ADR §3.5): null when the message did not ask to change the page. */
   view: z
     .object({

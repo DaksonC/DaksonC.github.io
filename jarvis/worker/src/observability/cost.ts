@@ -13,7 +13,7 @@ export interface Price {
 }
 
 export interface ShadowCostItem {
-  stage: 'classifier' | 'rewrite' | 'generation' | 'view';
+  stage: 'classifier' | 'rewrite' | 'generation' | 'view' | 'match_extract' | 'match_classify';
   model: string;
   input_tokens: number;
   output_tokens: number;
