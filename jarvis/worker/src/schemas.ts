@@ -221,3 +221,19 @@ export const Meta = z.object({
   }),
 });
 export type Meta = z.infer<typeof Meta>;
+
+/**
+ * What the browser (and the evals) receive: Meta without the internal chunk ids, with provider errors reduced to
+ * ErrorCode values by public-meta.ts. Kept as a string here so a client still reads a Worker from before phase 4.
+ */
+export const PublicMeta = Meta.extend({
+  retrieval: z
+    .object({
+      query_terms: z.array(z.string()),
+      degraded: z.string().nullable(),
+      sufficient: z.boolean(),
+      chunks: z.array(RetrievedChunk.omit({ id: true })),
+    })
+    .nullable(),
+});
+export type PublicMeta = z.infer<typeof PublicMeta>;

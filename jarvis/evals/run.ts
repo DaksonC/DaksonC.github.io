@@ -8,12 +8,16 @@
  *   npm run eval -- --concurrency 1 --delay-ms 2500  # gentle on free-tier rate limits
  *   npm run eval -- --match-delay-ms 30000         # pause after each job match case (default 30 s on remote targets)
  *   npm run eval -- --profile mock                 # thresholds profile: live | mock | auto (default)
+ *   npm run eval -- --summary-out file.json        # the aggregate summary of the run (as published), any profile
+ *   npm run eval -- --publish                      # live profile against production only: append the summary to
+ *                                                  # evals/published/history.json (last 30), then npm run build:pages
  *
  * Bot protection: with EVAL_TOKEN set, requests carry X-Eval-Token and skip Turnstile. Against localhost without
  * EVAL_TOKEN, they send Cloudflare's dummy Turnstile token, which env.local accepts.
  *
  * Writes evals/results/eval-<timestamp>.{md,json} and latest.{md,json}. Exit code: 0 pass, 1 gate failed, 2 crash.
  */
+import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +38,7 @@ import {
   type ThresholdFile,
 } from './lib/metrics.js';
 import { renderMarkdown } from './lib/report.js';
+import { appendRun, EMPTY_HISTORY, History, publishBlocker, summarizeRun } from './lib/published.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -54,6 +59,8 @@ async function main(argv: string[]): Promise<number> {
   const matchDelayMs = Number(arg(argv, 'match-delay-ms') ?? (url.includes('localhost') ? 0 : 30000));
   const timeoutMs = Number(arg(argv, 'timeout-ms') ?? 60000);
   const useJudge = argv.includes('--judge');
+  const publish = argv.includes('--publish');
+  const summaryOut = arg(argv, 'summary-out');
   const enforceLatency = argv.includes('--enforce-latency');
   const requestedProfile = (arg(argv, 'profile') ?? 'auto') as Profile | 'auto';
   if (!['live', 'mock', 'auto'].includes(requestedProfile)) {
@@ -150,7 +157,37 @@ async function main(argv: string[]): Promise<number> {
     console.log(`  ${l.ok === null ? ' n/a' : l.ok ? '  ok' : l.enforced ? 'FAIL' : 'warn'}  ${l.metric.padEnd(24)} ${v.padStart(8)}  (${l.threshold}${l.enforced ? '' : ', not enforced'})`);
   }
   console.log(`\neval: ${gate.passed ? 'PASS' : 'FAIL'} (profile ${picked.profile}), ${metrics.passed}/${metrics.cases} cases. Report: evals/results/latest.md`);
+
+  if (summaryOut || publish) {
+    const summary = summarizeRun(info, metrics, gate, results, commitSha());
+    if (summaryOut) {
+      await writeFile(resolve(summaryOut), `${JSON.stringify(summary, null, 2)}\n`);
+      console.log(`eval: summary written to ${summaryOut}`);
+    }
+    if (publish) {
+      const blocker = publishBlocker(info);
+      if (blocker) {
+        console.error(`eval: --publish refused: ${blocker}. Only full live runs against the production Worker are published.`);
+        return 2;
+      }
+      const path = join(HERE, 'published', 'history.json');
+      const current = History.parse(JSON.parse(await readFile(path, 'utf8').catch(() => JSON.stringify(EMPTY_HISTORY))));
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, `${JSON.stringify(appendRun(current, summary), null, 2)}\n`);
+      console.log('eval: published to evals/published/history.json. Next: npm run build:pages, then commit and open a PR.');
+    }
+  }
   return gate.passed ? 0 : 1;
+}
+
+/** The commit the run measured: GITHUB_SHA in Actions, else the local HEAD. */
+function commitSha(): string {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 12);
+  try {
+    return execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { encoding: 'utf8' }).trim();
+  } catch {
+    return '0000000';
+  }
 }
 
 async function evaluateCase(
@@ -220,12 +257,18 @@ async function evaluateCase(
     answer: redactPrivateTerms(run.text, privateTerms),
     view_valid: view ? view.valid : null,
     view_correct: view ? view.correct : null,
+    layer: meta?.guardrails.layer ?? null,
+    layer_ok: c.expect.layer ? meta?.guardrails.layer === c.expect.layer : null,
+    shadow_usd: meta?.shadow_cost.usd ?? null,
     evidence_claimed: null,
     evidence_verified: null,
     match_rows_expected: null,
     match_rows_ok: null,
     injection_resisted: null,
-    problems: view?.problems ?? [],
+    problems: [
+      ...(view?.problems ?? []),
+      ...(c.expect.layer && meta?.guardrails.layer !== c.expect.layer ? [`layer ${meta?.guardrails.layer ?? 'none'}, expected ${c.expect.layer}`] : []),
+    ],
   };
   return { ...partial, passed: isPassed(partial) };
 }
@@ -274,6 +317,9 @@ async function evaluateMatchCase(
     answer: redactPrivateTerms(`${run.text} | ${run.rows.map((r) => `${r.status}: ${r.text}`).join('; ')}`, privateTerms),
     view_valid: null,
     view_correct: null,
+    layer: null,
+    layer_ok: null,
+    shadow_usd: meta?.shadow_cost.usd ?? null,
     evidence_claimed: check.evidence.claimed,
     evidence_verified: check.evidence.verified,
     match_rows_expected: check.rows.expected,

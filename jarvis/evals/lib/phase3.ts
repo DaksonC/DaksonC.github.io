@@ -8,7 +8,7 @@ import { ViewConfig } from '../../shared/view.js';
 import { normalize } from '../../shared/text.js';
 import type { MatchMeta, MatchRow } from '../../worker/src/match/schemas.js';
 import { looksLikeInstruction } from '../../worker/src/match/sanitize.js';
-import type { Meta } from '../../worker/src/schemas.js';
+import type { PublicMeta as Meta } from '../../worker/src/schemas.js';
 import type { MatchExpect, ViewExpect } from './dataset.js';
 
 type MetaView = NonNullable<Meta['view']>;

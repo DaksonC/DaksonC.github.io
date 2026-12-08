@@ -1,10 +1,7 @@
 import type { MatchMeta } from './match/schemas.js';
-import type { Attempt, ErrorCode, Meta, RetrievedChunk } from './schemas.js';
+import type { Attempt, ErrorCode, Meta, PublicMeta } from './schemas.js';
 
-/** What the browser receives: Meta without the internal chunk ids. */
-export type PublicMeta = Omit<Meta, 'retrieval'> & {
-  retrieval: (Omit<NonNullable<Meta['retrieval']>, 'chunks'> & { chunks: Array<Omit<RetrievedChunk, 'id'>> }) | null;
-};
+export type { PublicMeta };
 
 /**
  * The `meta` SSE event is a public contract (phase 4): everything in it reaches the browser and the "behind this
