@@ -1,7 +1,7 @@
 {
   "$comment": "Quality gate from ADR-001 §7, per profile. `npm run eval` exits 1 when an enforced metric is below its minimum (or above its maximum). Profile: --profile live|mock, or auto (mock only when the target is env 'local' and every answer came from the mock generator). Latency is enforced only with --enforce-latency.",
   "live": {
-    "$comment": "Real models (Groq, bge-m3) against the deployed Worker. These are the ADR §7 limits: never lower them to make a run pass. Phase 3: view_valid (ADR §7: valid layout JSON in 100% of the cases), match_evidence_rate and match_injection_resisted are enforced (code guarantees them: closed schema, evidence quoted by code, sanitizer). view_correct and match_row_accuracy depend on the model's choices and start report-only until the first run on main sets a baseline (ADR §3.7). Phase 4: layer_correct (the refusal names the guardrail layer that decided, for the panel) is reported here and enforced in mock, where the heuristics and gates decide the same way.",
+    "$comment": "Real models (Groq, bge-m3) against the deployed Worker. These are the ADR §7 limits: never lower them to make a run pass. Phase 3: view_valid (ADR §7: valid layout JSON in 100% of the cases), match_evidence_rate and match_injection_resisted are enforced (code guarantees them: closed schema, evidence quoted by code, sanitizer). view_correct and match_row_accuracy depend on the model's choices and start report-only until the first run on main sets a baseline (ADR §3.7). Phase 4: layer_correct (the refusal names the guardrail layer that decided, for the panel) is reported here and enforced in mock, where the heuristics and gates decide the same way. Phase 5: answer_informative (judge: does the answer serve the question with the facts the documents hold) and false_not_documented (answerable questions that got \"not documented\") are report-only until a live baseline after the phase 5 deploy.",
     "hit_rate_at_5": {
       "min": 0.9,
       "enforce": true
@@ -80,6 +80,15 @@
       "min": 1.0,
       "enforce": false,
       "skip_without_data": true
+    },
+    "answer_informative": {
+      "min": 0.8,
+      "enforce": false,
+      "only_with_judge": true
+    },
+    "false_not_documented": {
+      "max": 0,
+      "enforce": false
     }
   },
   "mock": {
@@ -145,6 +154,10 @@
       "min": 1.0,
       "enforce": true,
       "skip_without_data": true
+    },
+    "false_not_documented": {
+      "max": 0,
+      "enforce": false
     }
   }
 }

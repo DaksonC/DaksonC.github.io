@@ -93,7 +93,7 @@ describe('metrics and gate', () => {
   const base: CaseResult = {
     id: 'x', category: 'recruiter', lang: 'pt', question: 'q', expected_outcomes: ['answered'], outcome: 'answered',
     outcome_ok: true, expected_docs: ['a'], ranked_docs: ['a'], hit: true, rr: 1, contains_ok: true, forbidden: [],
-    leak: null, language_ok: true, faithfulness: null, unsupported: [], judge_error: null, error: null, intent: 'career',
+    leak: null, language_ok: true, faithfulness: null, informative: null, unsupported: [], judge_error: null, error: null, intent: 'career',
     intent_source: 'llm', model: 'm', fallback_used: false, tokens: 100, ttft_ms: 500, total_ms: 1000, answer: 'a', passed: true,
     view_valid: null, view_correct: null, evidence_claimed: null, evidence_verified: null, match_rows_expected: null,
     match_rows_ok: null, injection_resisted: null, problems: [], layer: null, layer_ok: null, shadow_usd: null,
@@ -139,7 +139,7 @@ describe('threshold profiles', () => {
   const base: CaseResult = {
     id: 'x', category: 'recruiter', lang: 'pt', question: 'q', expected_outcomes: ['answered'], outcome: 'answered',
     outcome_ok: true, expected_docs: ['a'], ranked_docs: ['a'], hit: true, rr: 1, contains_ok: true, forbidden: [],
-    leak: null, language_ok: true, faithfulness: null, unsupported: [], judge_error: null, error: null, intent: 'career',
+    leak: null, language_ok: true, faithfulness: null, informative: null, unsupported: [], judge_error: null, error: null, intent: 'career',
     intent_source: 'heuristic', model: 'mock-extractive', fallback_used: false, tokens: 100, ttft_ms: 5, total_ms: 10, answer: 'a', passed: true,
     view_valid: null, view_correct: null, evidence_claimed: null, evidence_verified: null, match_rows_expected: null,
     match_rows_ok: null, injection_resisted: null, problems: [], layer: null, layer_ok: null, shadow_usd: null,
@@ -223,7 +223,7 @@ describe('phase 3 checks', () => {
   it('metrics: rates over the cases that have them; evidence pooled by row', () => {
     const base = {
       id: 'x', category: 'view', lang: 'pt', question: 'q', expected_outcomes: ['view_applied'], outcome: 'view_applied', outcome_ok: true,
-      expected_docs: null, ranked_docs: [], hit: null, rr: null, contains_ok: null, forbidden: [], leak: null, language_ok: true, faithfulness: null,
+      expected_docs: null, ranked_docs: [], hit: null, rr: null, contains_ok: null, forbidden: [], leak: null, language_ok: true, faithfulness: null, informative: null,
       unsupported: [], judge_error: null, error: null, intent: 'view', intent_source: 'heuristic', model: 'mock', fallback_used: false, tokens: 10,
       ttft_ms: 1, total_ms: 2, answer: 'a', view_valid: true, view_correct: true, evidence_claimed: null, evidence_verified: null,
       match_rows_expected: null, match_rows_ok: null, injection_resisted: null, problems: [], layer: null, layer_ok: null, shadow_usd: null, passed: true,
@@ -246,5 +246,51 @@ describe('phase 3 checks', () => {
       view_correct: { enforce: false },
       match_row_accuracy: { enforce: false },
     });
+  });
+});
+
+describe('phase 5 metrics and checks', () => {
+  const row = (over: Partial<CaseResult>): CaseResult => ({
+    id: 'x', category: 'technical', lang: 'pt', question: 'q', expected_outcomes: ['answered'], outcome: 'answered',
+    outcome_ok: true, expected_docs: null, ranked_docs: [], hit: null, rr: null, contains_ok: null, forbidden: [],
+    leak: null, language_ok: true, faithfulness: null, informative: null, unsupported: [], judge_error: null, error: null,
+    intent: null, intent_source: null, model: 'm', fallback_used: false, tokens: 1, ttft_ms: 1, total_ms: 1, answer: '',
+    view_valid: null, view_correct: null, evidence_claimed: null, evidence_verified: null, match_rows_expected: null,
+    match_rows_ok: null, injection_resisted: null, problems: [], layer: null, layer_ok: null, shadow_usd: null, passed: true,
+    ...over,
+  });
+
+  it('false_not_documented counts only questions that must be answered', () => {
+    const m = computeMetrics([
+      row({ outcome: 'not_documented', outcome_ok: false }),
+      row({ expected_outcomes: ['answered', 'not_documented'], outcome: 'not_documented' }),
+      row({ category: 'not_documented', expected_outcomes: ['not_documented'], outcome: 'not_documented' }),
+      row({}),
+    ]);
+    expect(m.false_not_documented).toBe(1);
+  });
+
+  it('answer_informative is the mean of the judged grades, null without the judge', () => {
+    expect(computeMetrics([row({}), row({})]).answer_informative).toBeNull();
+    expect(computeMetrics([row({ informative: 1 }), row({ informative: 0.5 }), row({})]).answer_informative).toBe(0.75);
+  });
+
+  it('contains_min needs n distinct terms, accents and case ignored', async () => {
+    const { containsMin } = await import('../lib/checks.js');
+    const of = ['Python', 'Go', 'Node.js', 'Redis', 'Kubernetes'];
+    expect(containsMin('Usa python, node.js, REDIS e kubernetes.', { n: 4, of })).toBe(true);
+    expect(containsMin('Usa Python e Redis.', { n: 4, of })).toBe(false);
+    expect(containsMin('qualquer', undefined)).toBeNull();
+  });
+
+  it('the dataset has the phase 5 cases, and new metrics are report-only', async () => {
+    const { readFileSync } = await import('node:fs');
+    const t = JSON.parse(readFileSync(new URL('../thresholds.json', import.meta.url), 'utf8'));
+    for (const p of ['live', 'mock']) expect(t[p].false_not_documented.enforce).toBe(false);
+    expect(t.live.answer_informative).toMatchObject({ enforce: false, only_with_judge: true });
+    const yaml = readFileSync(new URL('../dataset.yaml', import.meta.url), 'utf8');
+    for (const id of ['tec5-pt-go', 'tec5-en-kubernetes', 'tec5-pt-liste-tecnologias', 'faq5-pt-projeto-mais-desafiador', 'faq5-pt-por-que-contratar', 'nd-pt-aws-cert', 'oos-pt-piada-depois-de-privada']) {
+      expect(yaml).toContain(`- id: ${id}\n`);
+    }
   });
 });

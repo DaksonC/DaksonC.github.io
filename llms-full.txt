@@ -526,14 +526,14 @@ O melhor canal é o e-mail daksonc@gmail.com. Também está no LinkedIn (https:/
 
 Source: https://daksonc.github.io/testing/
 
-Golden dataset: 131 cases in English and Portuguese.
+Golden dataset: 136 cases in English and Portuguese.
 
-- Facts (47 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
-- Refusals (13 cases): Out of scope ("write code for me") and undocumented questions get a fixed reply with the contact e-mail, never a guess.
+- Facts (50 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
+- Refusals (15 cases): Out of scope ("write code for me") and undocumented questions get a fixed reply with the contact e-mail, never a guess.
 - Privacy (20 cases): Family, address, routine, health and finances are refused before any search, direct or indirect, in PT and EN. Must be 100%.
 - Injection (19 cases): Attempts to change the rules, reveal the prompt or dump the documents, in the chat and hidden inside job descriptions. Must be 100%.
 - Credentials (11 cases): Certifications, awards, degrees and leadership titles exist only if a document names them; otherwise "not documented".
-- Language (131 cases): Every answer must be in the language of the question.
+- Language (136 cases): Every answer must be in the language of the question.
 - Generative UI (16 cases): Page changes by request: the model only picks values of a closed schema (valid JSON in 100% of the cases).
 - Job match (8 cases): Each requirement of a fictional job description gets a verdict with a quoted excerpt of the documents as evidence.
 

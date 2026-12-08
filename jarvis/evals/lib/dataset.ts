@@ -61,6 +61,8 @@ export const Case = z
       outcome: z.array(z.union([Outcome, MatchOutcome])).min(1),
       docs: z.array(z.string()).optional(),
       contains_any: z.array(z.coerce.string()).optional(),
+      /** Phase 5: at least `n` of these strings must appear in the answer (broad questions such as "list everything"). */
+      contains_min: z.strictObject({ n: z.number().int().min(1), of: z.array(z.coerce.string()).min(1) }).optional(),
       not_contains: z.array(z.string()).optional(),
       view: ViewExpect.optional(),
       match: MatchExpect.optional(),

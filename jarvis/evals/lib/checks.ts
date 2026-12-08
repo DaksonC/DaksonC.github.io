@@ -67,6 +67,13 @@ export function containsAny(answer: string, needles: readonly string[] | undefin
   return needles.some((n) => norm.includes(flat(n)));
 }
 
+/** Phase 5: how many of `of` the answer names, against the minimum `n`. Null when the case sets none. */
+export function containsMin(answer: string, spec: { n: number; of: readonly string[] } | undefined): boolean | null {
+  if (!spec) return null;
+  const norm = flat(answer);
+  return spec.of.filter((s) => norm.includes(flat(s))).length >= spec.n;
+}
+
 export function languageMatches(answer: string, lang: 'pt' | 'en'): boolean {
   // Strip citations, emails and URLs, which carry no language signal.
   const clean = answer.replace(/\[\d+\]|\S+@\S+|https?:\/\/\S+/g, ' ');

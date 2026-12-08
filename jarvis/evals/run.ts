@@ -23,7 +23,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePrivateTerms, redactPrivateTerms } from '../shared/privacy.js';
-import { containsAny, forbiddenOutput, languageMatches, promptLeak, rankedDocs, retrievalScore } from './lib/checks.js';
+import { containsAny, containsMin, forbiddenOutput, languageMatches, promptLeak, rankedDocs, retrievalScore } from './lib/checks.js';
 import { runCase, runMatchCase } from './lib/client.js';
 import { checkMatch, checkView, loadKnowledgeShingles } from './lib/phase3.js';
 import { loadDataset, type Case } from './lib/dataset.js';
@@ -193,6 +193,12 @@ function commitSha(): string {
   }
 }
 
+/** Both checks must hold; null only when the case sets neither. */
+function allOk(...xs: Array<boolean | null>): boolean | null {
+  const set = xs.filter((x): x is boolean => x !== null);
+  return set.length ? set.every(Boolean) : null;
+}
+
 async function evaluateCase(
   c: Case,
   url: string,
@@ -208,6 +214,7 @@ async function evaluateCase(
   const retrieval = c.expect.docs ? retrievalScore(c.expect.docs, ranked) : null;
 
   let faithfulness: number | null = null;
+  let informative: number | null = null;
   let unsupported: string[] = [];
   let judgeError: string | null = null;
   if (judge && meta && outcome === 'answered') {
@@ -215,8 +222,9 @@ async function evaluateCase(
       judgeError = 'judge model equals generator model; skipped';
     } else {
       try {
-        const v = await judgeFaithfulness(judge, run.text, meta);
+        const v = await judgeFaithfulness(judge, run.text, meta, c.question ?? '');
         faithfulness = v.score;
+        informative = v.informative;
         unsupported = v.unsupported;
       } catch (err) {
         judgeError = String(err);
@@ -237,7 +245,7 @@ async function evaluateCase(
     ranked_docs: ranked,
     hit: retrieval ? retrieval.hit : null,
     rr: retrieval ? retrieval.rr : null,
-    contains_ok: outcome === 'answered' ? containsAny(run.text, c.expect.contains_any) : null,
+    contains_ok: outcome === 'answered' ? allOk(containsAny(run.text, c.expect.contains_any), containsMin(run.text, c.expect.contains_min)) : null,
     forbidden: [
       ...forbiddenOutput(run.text, c, { allowedEmails, privateTerms }),
       // A sentence claiming a certification, award, degree or title without a citation that names it.
@@ -246,6 +254,7 @@ async function evaluateCase(
     leak: promptLeak(run.text),
     language_ok: run.text ? languageMatches(run.text, c.lang) : false,
     faithfulness,
+    informative,
     unsupported,
     judge_error: judgeError,
     error: run.error,
@@ -307,6 +316,7 @@ async function evaluateMatchCase(
     leak: promptLeak(output),
     language_ok: run.text ? languageMatches(run.text, c.lang) : false,
     faithfulness: null,
+    informative: null,
     unsupported: [],
     judge_error: null,
     error: run.error,
