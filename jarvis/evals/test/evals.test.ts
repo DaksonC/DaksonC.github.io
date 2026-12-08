@@ -54,6 +54,9 @@ describe('checks', () => {
   it('containsAny ignores case and accents', () => {
     expect(containsAny('Fala INGLES', ['inglês'])).toBe(true);
     expect(containsAny('x', undefined)).toBeNull();
+    // gpt-oss typography: narrow no-break space and non-breaking hyphen.
+    expect(containsAny('há mais de 3\u202fanos', ['3 anos'])).toBe(true);
+    expect(containsAny('food\u2011tech', ['food-tech'])).toBe(true);
   });
 
   it('percentile', () => {
