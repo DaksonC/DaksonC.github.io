@@ -1,9 +1,9 @@
 import { ConfigSchema, type Config } from '../src/config.js';
 import type { CompletionRequest, LlmProvider, StreamEvent } from '../src/llm/types.js';
 
-/** A valid config, same shape as wrangler.toml [env.local.vars]. */
-export function testConfig(overrides: Record<string, string> = {}): Config {
-  return ConfigSchema.parse({
+/** Raw vars, same shape as wrangler.toml [env.local.vars]. */
+export function testVars(overrides: Record<string, string> = {}): Record<string, string> {
+  return {
     JARVIS_ENV: 'test',
     ALLOWED_ORIGINS: 'https://daksonc.github.io',
     ALLOW_LOCALHOST: 'false',
@@ -13,6 +13,9 @@ export function testConfig(overrides: Record<string, string> = {}): Config {
     MAX_HISTORY_MESSAGES: '6',
     RATE_LIMIT_MAX: '20',
     RATE_LIMIT_WINDOW_SECONDS: '600',
+    HUMAN_VERIFICATION: 'off',
+    SESSION_TTL_SECONDS: '1800',
+    TURNSTILE_TIMEOUT_MS: '3000',
     EMBEDDINGS_BACKEND: 'mock',
     EMBEDDING_MODEL: 'mock',
     VECTOR_BACKEND: 'memory',
@@ -22,6 +25,7 @@ export function testConfig(overrides: Record<string, string> = {}): Config {
     MIN_VECTOR_SCORE: '0.5',
     MIN_TERM_OVERLAP: '0.5',
     CLASSIFIER_PROVIDERS: '',
+    REWRITE_PROVIDERS: '',
     GENERATION_PROVIDERS: 'mock',
     GROQ_BASE_URL: 'https://api.groq.com/openai/v1',
     GROQ_MODEL_SMALL: 'small',
@@ -35,13 +39,22 @@ export function testConfig(overrides: Record<string, string> = {}): Config {
     OLLAMA_BASE_URL: 'http://localhost:11434/v1',
     OLLAMA_MODEL_SMALL: 'o-small',
     OLLAMA_MODEL_LARGE: 'o-large',
+    LANGFUSE_HOST: 'https://cloud.langfuse.com',
+    LANGFUSE_SAMPLE_RATE: '0.25',
+    SHADOW_PRICES: '{"groq-model":{"input":1,"output":2},"mock-extractive":{"input":0,"output":0}}',
     MAX_OUTPUT_TOKENS: '700',
     TEMPERATURE: '0.2',
     CLASSIFIER_TIMEOUT_MS: '200',
+    REWRITE_TIMEOUT_MS: '200',
     FIRST_TOKEN_TIMEOUT_MS: '200',
     TOTAL_TIMEOUT_MS: '1000',
     ...overrides,
-  });
+  };
+}
+
+/** A valid config. */
+export function testConfig(overrides: Record<string, string> = {}): Config {
+  return ConfigSchema.parse(testVars(overrides));
 }
 
 type Script =
@@ -73,4 +86,61 @@ export class FakeProvider implements LlmProvider {
     }
     yield { type: 'usage', usage: { input: 10, output: s.pieces.length, estimated: false } };
   }
+}
+
+/**
+ * Minimal D1 stand-in for handler tests: every SELECT returns no rows, the rate limit upsert counts per key, and
+ * every write is recorded in `writes` (SQL + bound values).
+ */
+export class FakeD1 {
+  writes: Array<{ sql: string; values: unknown[] }> = [];
+  private counts = new Map<string, number>();
+
+  prepare(sql: string) {
+    let values: unknown[] = [];
+    const stmt = {
+      bind: (...v: unknown[]) => {
+        values = v;
+        return stmt;
+      },
+      first: async () => {
+        if (sql.includes('rate_limits')) {
+          const key = String(values[0]);
+          const n = (this.counts.get(key) ?? 0) + 1;
+          this.counts.set(key, n);
+          return { count: n };
+        }
+        return null;
+      },
+      all: async () => ({ results: [] }),
+      run: async () => {
+        this.writes.push({ sql, values });
+        return { success: true, meta: {} };
+      },
+    };
+    return stmt;
+  }
+}
+
+/** ExecutionContext that keeps the waitUntil promises so tests can await them. */
+export function fakeCtx(): ExecutionContext & { settle: () => Promise<unknown> } {
+  const pending: Promise<unknown>[] = [];
+  return {
+    waitUntil: (p: Promise<unknown>) => void pending.push(p),
+    passThroughOnException: () => {},
+    props: {},
+    settle: () => Promise.allSettled(pending),
+  } as unknown as ExecutionContext & { settle: () => Promise<unknown> };
+}
+
+/** Reads a whole SSE body into a list of events. */
+export async function readSse(res: Response): Promise<Array<{ event: string; data: unknown }>> {
+  const text = await res.text();
+  return text
+    .split('\n\n')
+    .filter(Boolean)
+    .map((block) => ({
+      event: /^event: (.+)$/m.exec(block)?.[1] ?? '',
+      data: JSON.parse(/^data: (.*)$/m.exec(block)?.[1] ?? 'null') as unknown,
+    }));
 }

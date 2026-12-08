@@ -8,6 +8,20 @@ import { WorkersAiProvider } from './workers-ai.js';
 export type ModelSize = 'small' | 'large';
 
 /**
+ * AI Gateway (ADR §3.8) is configuration only: point GROQ_BASE_URL at
+ * https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/groq and set AI_GATEWAY_ID for the Workers AI
+ * binding. An authenticated gateway also needs AI_GATEWAY_TOKEN, sent only to gateway URLs.
+ * Gemini stays direct: the gateway documents only Gemini's native API, not the OpenAI-compatible one used here.
+ */
+export function gatewayHeaders(baseUrl: string, token: string | undefined): Record<string, string> {
+  return token && baseUrl.startsWith('https://gateway.ai.cloudflare.com/') ? { 'cf-aig-authorization': `Bearer ${token}` } : {};
+}
+
+export function workersAiRunOptions(config: Pick<Config, 'AI_GATEWAY_ID'>) {
+  return config.AI_GATEWAY_ID ? { gateway: { id: config.AI_GATEWAY_ID } } : {};
+}
+
+/**
  * Builds the provider chain for a role from config. Providers that cannot run (no API key, no AI binding)
  * are skipped and reported, so a missing secret degrades to the next fallback instead of failing.
  */
@@ -29,6 +43,7 @@ export function buildProviders(
               name,
               baseUrl: config.GROQ_BASE_URL,
               apiKey: config.GROQ_API_KEY,
+              extraHeaders: gatewayHeaders(config.GROQ_BASE_URL, config.AI_GATEWAY_TOKEN),
               model: size === 'small' ? config.GROQ_MODEL_SMALL : config.GROQ_MODEL_LARGE,
               ...(size === 'large' ? { extraBody: config.GROQ_LARGE_EXTRA_BODY } : {}),
             }),
@@ -42,6 +57,7 @@ export function buildProviders(
               name,
               baseUrl: config.GEMINI_BASE_URL,
               apiKey: config.GEMINI_API_KEY,
+              extraHeaders: gatewayHeaders(config.GEMINI_BASE_URL, config.AI_GATEWAY_TOKEN),
               model: size === 'small' ? config.GEMINI_MODEL_SMALL : config.GEMINI_MODEL_LARGE,
             }),
           );
@@ -57,7 +73,10 @@ export function buildProviders(
         break;
       case 'workers-ai':
         if (!ai) skipped.push('workers-ai: no AI binding');
-        else providers.push(new WorkersAiProvider(ai, size === 'small' ? config.WORKERS_AI_MODEL_SMALL : config.WORKERS_AI_MODEL_LARGE));
+        else
+          providers.push(
+            new WorkersAiProvider(ai, size === 'small' ? config.WORKERS_AI_MODEL_SMALL : config.WORKERS_AI_MODEL_LARGE, workersAiRunOptions(config)),
+          );
         break;
       case 'mock':
         providers.push(new MockProvider());

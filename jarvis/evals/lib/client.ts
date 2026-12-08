@@ -14,7 +14,7 @@ export interface ChatRun {
 export async function runCase(
   baseUrl: string,
   c: Case,
-  opts: { origin: string; evalToken?: string; timeoutMs: number },
+  opts: { origin: string; evalToken?: string | undefined; turnstileToken?: string | undefined; timeoutMs: number },
 ): Promise<ChatRun> {
   const started = performance.now();
   const controller = new AbortController();
@@ -32,7 +32,12 @@ export async function runCase(
         Origin: opts.origin,
         ...(opts.evalToken ? { 'X-Eval-Token': opts.evalToken } : {}),
       },
-      body: JSON.stringify({ message: c.question, history: c.history, lang: c.lang }),
+      body: JSON.stringify({
+        message: c.question,
+        history: c.history,
+        lang: c.lang,
+        ...(opts.turnstileToken ? { turnstileToken: opts.turnstileToken } : {}),
+      }),
     });
     if (!res.ok || !res.body) {
       return { status: res.status, text: '', meta: null, error: `HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`, ttftMs, totalMs: performance.now() - started };

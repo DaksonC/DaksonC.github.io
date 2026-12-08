@@ -18,6 +18,7 @@
     "ingest:local": "tsx --env-file-if-exists=.env scripts/ingest.ts --target local",
     "dev": "npm run dev -w worker",
     "dev:local": "npm run db:migrate:local -w worker && npm run ingest:local && npm run dev:local -w worker",
+    "site:local": "tsx scripts/serve-site.ts",
     "eval": "tsx --env-file-if-exists=.env evals/run.ts"
   },
   "devDependencies": {

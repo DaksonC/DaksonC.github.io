@@ -3,8 +3,10 @@ import { classify, type Classification } from './classifier.js';
 import type { Config } from './config.js';
 import { AllProvidersFailedError, emptyChainResult, streamWithFallback, StreamInterruptedError } from './llm/chain.js';
 import type { LlmProvider } from './llm/types.js';
+import { shadowCost } from './observability/cost.js';
 import { buildAnswerMessages, fixedReply, NOT_DOCUMENTED_TOKEN } from './prompt.js';
 import type { HybridResult, Retriever } from './retrieval/hybrid.js';
+import { rewriteFollowUp, type Rewrite } from './rewrite.js';
 import type { ChatRequest, Meta, Outcome, RetrievedChunk, Tokens } from './schemas.js';
 
 export interface ChatDeps {
@@ -12,6 +14,8 @@ export interface ChatDeps {
   kbVersion: string | null;
   retriever: Retriever;
   classifierProviders: LlmProvider[];
+  /** Small model for follow-up rewriting. Empty: follow-ups are searched as typed. */
+  rewriteProviders?: LlmProvider[];
   generationProviders: LlmProvider[];
 }
 
@@ -21,7 +25,11 @@ export interface ChatContext {
   rateLimitRemaining: number | null;
   /** Sends one piece of answer text to the visitor (an SSE `token` event). */
   emit: (text: string) => Promise<void>;
+  /** Filled with the start and end (epoch ms) of each stage that ran, for the trace exporter. */
+  stages?: Partial<Record<Stage, { start: number; end: number }>>;
 }
+
+export type Stage = 'classify' | 'rewrite' | 'classify_rewrite' | 'retrieve' | 'generate';
 
 /**
  * The /chat pipeline (ADR §5): classify -> [refuse | retrieve -> evidence gate -> generate with fallback] -> meta.
@@ -40,15 +48,44 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     await ctx.emit(text);
   };
 
+  const mark = (stage: Stage, start: number) => {
+    if (ctx.stages) ctx.stages[stage] = { start, end: Date.now() };
+  };
   let t = Date.now();
   const previousUserTurns = req.history.filter((h) => h.role === 'user').map((h) => h.content);
-  const intent = await classify(req.message, previousUserTurns, deps.classifierProviders, config.CLASSIFIER_TIMEOUT_MS);
+  const original = await classify(req.message, previousUserTurns, deps.classifierProviders, config.CLASSIFIER_TIMEOUT_MS);
   timings.classify = Date.now() - t;
+  mark('classify', t);
+
+  // Follow-ups: rewrite into a standalone question, then classify the rewrite too. Refuse when EITHER the original
+  // or the rewrite is injection or private, so the rewrite can never launder a refused question.
+  let rewrite: Rewrite | null = null;
+  let rewritten: Classification | null = null;
+  if (!isFinal(original)) {
+    t = Date.now();
+    rewrite = await rewriteFollowUp(req.message, req.history, deps.rewriteProviders ?? [], {
+      timeoutMs: config.REWRITE_TIMEOUT_MS,
+      maxChars: config.MAX_MESSAGE_CHARS,
+    });
+    if (rewrite) {
+      timings.rewrite = Date.now() - t;
+      mark('rewrite', t);
+    }
+    if (rewrite?.source === 'llm' && rewrite.question !== req.message) {
+      t = Date.now();
+      rewritten = await classify(rewrite.question, previousUserTurns, deps.classifierProviders, config.CLASSIFIER_TIMEOUT_MS);
+      timings.classify_rewrite = Date.now() - t;
+      mark('classify_rewrite', t);
+    }
+  }
+  const intent = decideIntent(original, rewritten);
+  const question = rewrite?.source === 'llm' ? rewrite.question : req.message;
 
   let outcome: Outcome;
   let retrieval: HybridResult | null = null;
   const chain = emptyChainResult();
   let generationRan = false;
+  let interrupted = false;
 
   const reply = async (kind: Parameters<typeof fixedReply>[0]) => emit(fixedReply(kind, lang, config.CONTACT_EMAIL));
 
@@ -63,7 +100,9 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     await reply('out_of_scope');
   } else {
     try {
-      retrieval = await deps.retriever.retrieve(req.message, lang);
+      t = Date.now();
+      retrieval = await deps.retriever.retrieve(question, lang);
+      mark('retrieve', t);
       Object.assign(timings, retrieval.timings);
     } catch (err) {
       console.error(JSON.stringify({ level: 'error', msg: 'retrieval failed', request_id: ctx.requestId, error: String(err) }));
@@ -78,8 +117,11 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     } else {
       generationRan = true;
       t = Date.now();
-      outcome = await generate(req, retrieval.chunks, lang, deps, chain, emit, reply);
+      const g = await generate({ ...req, message: question }, retrieval.chunks, lang, deps, chain, emit, reply);
+      outcome = g.outcome;
+      interrupted = g.interrupted;
       timings.generate = Date.now() - t;
+      mark('generate', t);
     }
   }
 
@@ -92,13 +134,35 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     deps,
     lang,
     intent,
+    checks: { original, rewritten },
+    rewrite,
     outcome,
     retrieval,
     citations,
     invalid,
     chain: generationRan ? chain : null,
+    interrupted,
     timings,
   });
+}
+
+const isBlocking = (label: Classification['label']) => label === 'injection' || label === 'private';
+/** Refusals the rewrite may not overturn: injection, private, and out of scope decided by a deterministic rule. */
+const isFinal = (c: Classification) => isBlocking(c.label) || (c.label === 'out_of_scope' && c.source === 'heuristic');
+
+/**
+ * Final intent: injection beats private, and either one on the original or the rewrite blocks. An out-of-scope
+ * original decided by a heuristic rule also stands. Otherwise the rewrite decides (the original "e na Saipos?"
+ * lacks the context to be judged), or the original when there is none.
+ */
+export function decideIntent(original: Classification, rewritten: Classification | null): Classification {
+  if (!rewritten) return original;
+  if (isFinal(original) && !isBlocking(rewritten.label)) return original;
+  for (const label of ['injection', 'private'] as const) {
+    if (original.label === label) return original;
+    if (rewritten.label === label) return rewritten;
+  }
+  return rewritten;
 }
 
 async function generate(
@@ -109,7 +173,7 @@ async function generate(
   chain: ReturnType<typeof emptyChainResult>,
   emit: (t: string) => Promise<void>,
   reply: (k: 'not_documented' | 'busy') => Promise<void>,
-): Promise<Outcome> {
+): Promise<{ outcome: Outcome; interrupted: boolean }> {
   const { config } = deps;
   const messages = buildAnswerMessages(req.message, chunks, req.history, lang);
   // Hold back the first characters until we know the model is not answering NOT_DOCUMENTED.
@@ -139,17 +203,23 @@ async function generate(
   } catch (err) {
     if (err instanceof AllProvidersFailedError) {
       await reply('busy');
-      return 'error';
+      return { outcome: 'error', interrupted: false };
     }
-    if (err instanceof StreamInterruptedError) return 'error';
+    if (err instanceof StreamInterruptedError) {
+      // Text already reached the visitor: the caller sends an `error` event with partial: true.
+      if (decided) return { outcome: 'error', interrupted: true };
+      // Nothing was shown yet (only a held-back prefix): a clean "busy" reply instead.
+      await reply('busy');
+      return { outcome: 'error', interrupted: false };
+    }
     throw err;
   }
   if (!decided && !notDocumented) notDocumented = true; // empty or only a prefix of the token
   if (notDocumented) {
     await reply('not_documented');
-    return 'not_documented';
+    return { outcome: 'not_documented', interrupted: false };
   }
-  return 'answered';
+  return { outcome: 'answered', interrupted: false };
 }
 
 export function extractCitations(
@@ -177,15 +247,23 @@ function buildMeta(p: {
   deps: ChatDeps;
   lang: Lang;
   intent: Classification;
+  checks: { original: Classification; rewritten: Classification | null };
+  rewrite: Rewrite | null;
   outcome: Outcome;
   retrieval: HybridResult | null;
   citations: Meta['citations'];
   invalid: number[];
   chain: ReturnType<typeof emptyChainResult> | null;
+  interrupted: boolean;
   timings: Record<string, number>;
 }): Meta {
   const sum = (x: Tokens | null) => (x ? x.input + x.output : 0);
+  const add = (a: Tokens | null, b: Tokens | null): Tokens | null =>
+    a && b ? { input: a.input + b.input, output: a.output + b.output, estimated: a.estimated || b.estimated } : (a ?? b);
   const generationTokens = p.chain?.usage ?? null;
+  const classifierTokens = add(p.checks.original.usage, p.checks.rewritten?.usage ?? null);
+  const rewriteTokens = p.rewrite?.usage ?? null;
+  const check = (c: Classification) => ({ label: c.label, topic: c.topic, source: c.source, rule: c.rule });
   return {
     request_id: p.ctx.requestId,
     kb_version: p.deps.kbVersion,
@@ -198,7 +276,21 @@ function buildMeta(p: {
       provider: p.intent.provider,
       model: p.intent.model,
       attempts: p.intent.attempts,
+      checks: {
+        original: check(p.checks.original),
+        rewritten: p.checks.rewritten ? check(p.checks.rewritten) : null,
+      },
     },
+    rewrite: p.rewrite
+      ? {
+          question: p.rewrite.question,
+          source: p.rewrite.source,
+          provider: p.rewrite.provider,
+          model: p.rewrite.model,
+          attempts: p.rewrite.attempts,
+          error: p.rewrite.error,
+        }
+      : null,
     outcome: p.outcome,
     retrieval: p.retrieval
       ? {
@@ -214,15 +306,26 @@ function buildMeta(p: {
           provider: p.chain.provider,
           model: p.chain.model,
           fallback_used: p.chain.attempts.length > 1,
+          interrupted: p.interrupted,
           attempts: p.chain.attempts,
         }
       : null,
     tokens: {
-      classifier: p.intent.usage,
+      classifier: classifierTokens,
+      rewrite: rewriteTokens,
       generation: generationTokens,
-      total: sum(p.intent.usage) + sum(generationTokens),
+      total: sum(classifierTokens) + sum(rewriteTokens) + sum(generationTokens),
     },
     timings_ms: p.timings,
+    shadow_cost: shadowCost(
+      [
+        { stage: 'classifier', model: p.checks.original.model, tokens: p.checks.original.usage },
+        { stage: 'classifier', model: p.checks.rewritten?.model ?? null, tokens: p.checks.rewritten?.usage ?? null },
+        { stage: 'rewrite', model: p.rewrite?.model ?? null, tokens: rewriteTokens },
+        { stage: 'generation', model: p.chain?.model ?? null, tokens: generationTokens },
+      ],
+      p.deps.config.SHADOW_PRICES,
+    ),
     guardrails: {
       rate_limit_remaining: p.ctx.rateLimitRemaining,
       invalid_citations: p.invalid,

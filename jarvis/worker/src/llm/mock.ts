@@ -1,5 +1,6 @@
 import { termOverlap } from '../../../shared/text.js';
 import { NOT_DOCUMENTED_TOKEN } from '../prompt.js';
+import { REWRITE_MARKER } from '../rewrite.js';
 import { estimateTokens, type CompletionRequest, type LlmProvider, type StreamEvent } from './types.js';
 
 /**
@@ -16,13 +17,22 @@ export class MockProvider implements LlmProvider {
 
   async *stream(req: CompletionRequest): AsyncGenerator<StreamEvent> {
     const prompt = req.messages.at(-1)?.content ?? '';
-    const output = req.json ? '{"intent":"career","topic":null}' : this.answer(prompt);
+    const isRewrite = req.messages[0]?.content.startsWith(REWRITE_MARKER) ?? false;
+    const output = req.json ? '{"intent":"career","topic":null}' : isRewrite ? this.rewrite(prompt) : this.answer(prompt);
     for (const piece of output.match(/\S+\s*/g) ?? []) {
       if (req.signal.aborted) return;
       yield { type: 'text', text: piece };
     }
     const input = req.messages.reduce((n, m) => n + estimateTokens(m.content), 0);
     yield { type: 'usage', usage: { input, output: estimateTokens(output), estimated: true } };
+  }
+
+  /** Lexical stand-in for follow-up rewriting: the previous user turn followed by the new message. */
+  private rewrite(prompt: string): string {
+    const message = /<message>([\s\S]*?)<\/message>/.exec(prompt)?.[1]?.trim() ?? '';
+    const turns = [...prompt.matchAll(/<turn role="user">([\s\S]*?)<\/turn>/g)];
+    const previous = turns.at(-1)?.[1]?.trim() ?? '';
+    return `${previous} ${message}`.replace(/\s+/g, ' ').trim();
   }
 
   private answer(prompt: string): string {

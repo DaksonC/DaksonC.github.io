@@ -1,0 +1,63 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { devHtml, pageCsp } from '../lib/site.js';
+
+const REPO = join(import.meta.dirname, '..', '..', '..');
+const read = (p: string) => readFile(join(REPO, p), 'utf8');
+const PAGES = ['index.html', 'pt/index.html'];
+
+/** The chat config lives in one place in jarvis.js; the CSP and the Worker limits must agree with it. */
+async function chatConfig() {
+  const js = await read('assets/js/jarvis.js');
+  const pick = (key: string) => new RegExp(`${key}: '?([^',\\n]+)'?,`).exec(js)?.[1];
+  return { js, apiUrl: pick('apiUrl')!, maxHistory: Number(pick('maxHistoryMessages')), maxChars: Number(pick('maxMessageChars')) };
+}
+
+describe('site and chat wiring', () => {
+  it('CSP: allows the Worker and Turnstile, and nothing unsafe', async () => {
+    const { apiUrl } = await chatConfig();
+    expect(apiUrl).toMatch(/^https:\/\//);
+    for (const page of PAGES) {
+      const csp = pageCsp(await read(page));
+      expect(csp.get('connect-src'), page).toEqual(["'self'", apiUrl]);
+      expect(csp.get('script-src'), page).toEqual(["'self'", 'https://challenges.cloudflare.com']);
+      expect(csp.get('frame-src'), page).toEqual(['https://challenges.cloudflare.com']);
+      expect(csp.get('style-src'), page).toEqual(["'self'"]);
+      expect(csp.get('form-action'), page).toEqual(["'none'"]);
+      const all = [...csp.values()].flat().join(' ');
+      expect(all, page).not.toMatch(/unsafe-inline|unsafe-eval|\*/);
+    }
+  });
+
+  it('both pages load the chat assets with defer and keep the page usable without them', async () => {
+    for (const page of PAGES) {
+      const html = await read(page);
+      expect(html).toMatch(/<script src="(\.\.\/)?assets\/js\/jarvis\.js" defer><\/script>/);
+      expect(html).toMatch(/<link rel="stylesheet" href="(\.\.\/)?assets\/css\/jarvis\.css">/);
+      expect(html).not.toContain('challenges.cloudflare.com/turnstile'); // loaded only when the chat opens
+    }
+  });
+
+  it('jarvis.js never parses HTML and never evaluates code', async () => {
+    const { js } = await chatConfig();
+    const code = js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''); // comments may name them
+    expect(code).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|localStorage|sessionStorage/);
+  });
+
+  it('jarvis.js limits match the Worker config', async () => {
+    const { maxHistory, maxChars } = await chatConfig();
+    const toml = await read('jarvis/worker/wrangler.toml');
+    const prodVars = toml.slice(toml.indexOf('[vars]'), toml.indexOf('[env.local]'));
+    expect(prodVars).toContain(`MAX_HISTORY_MESSAGES = "${maxHistory}"`);
+    expect(prodVars).toContain(`MAX_MESSAGE_CHARS = "${maxChars}"`);
+  });
+
+  it('the dev server only adds the local API origin to connect-src', async () => {
+    const html = devHtml(await read('index.html'), 'http://localhost:8788');
+    const csp = pageCsp(html);
+    expect(csp.get('connect-src')).toContain('http://localhost:8788');
+    expect(csp.get('script-src')).toEqual(pageCsp(await read('index.html')).get('script-src'));
+    expect(html).toContain('<meta name="jarvis-dev-api" content="http://localhost:8788">');
+  });
+});

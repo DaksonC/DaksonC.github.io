@@ -21,6 +21,14 @@ export function chatRequestSchema(config: Pick<Config, 'MAX_MESSAGE_CHARS' | 'MA
 }
 export type ChatRequest = z.infer<ReturnType<typeof chatRequestSchema>>;
 
+/** POST /feedback body. A second vote on the same answer replaces the first. */
+export const FeedbackRequest = z.strictObject({
+  request_id: z.uuid(),
+  rating: z.enum(['up', 'down']),
+  comment: z.string().trim().max(500).optional(),
+});
+export type FeedbackRequest = z.infer<typeof FeedbackRequest>;
+
 export const Intent = z.enum(['career', 'personal', 'private', 'out_of_scope', 'injection']);
 export type Intent = z.infer<typeof Intent>;
 
@@ -71,9 +79,17 @@ export const RetrievedChunk = z.object({
 });
 export type RetrievedChunk = z.infer<typeof RetrievedChunk>;
 
+const IntentCheck = z.object({
+  label: Intent,
+  topic: z.string().nullable(),
+  source: z.enum(['heuristic', 'llm', 'default']),
+  rule: z.string().nullable(),
+});
+
 /**
  * Sent as the last SSE event of every answer. It is the data behind the "por trás da resposta" panel (ADR §3.8)
- * and what the evals read. It never contains the visitor's message.
+ * and what the evals read. The only visitor text in it is `rewrite.question` (a rewrite of their own follow-up,
+ * sent back to them); logs and traces mask it (shared/mask.ts).
  */
 export const Meta = z.object({
   request_id: z.string(),
@@ -87,7 +103,20 @@ export const Meta = z.object({
     provider: z.string().nullable(),
     model: z.string().nullable(),
     attempts: z.array(Attempt),
+    /** Both classifications: the final label blocks if either is injection or private. */
+    checks: z.object({ original: IntentCheck, rewritten: IntentCheck.nullable() }),
   }),
+  /** Follow-up rewriting (only when there was history). `question` is what was searched and answered. */
+  rewrite: z
+    .object({
+      question: z.string(),
+      source: z.enum(['llm', 'fallback']),
+      provider: z.string().nullable(),
+      model: z.string().nullable(),
+      attempts: z.array(Attempt),
+      error: z.string().nullable(),
+    })
+    .nullable(),
   outcome: Outcome,
   retrieval: z
     .object({
@@ -103,11 +132,30 @@ export const Meta = z.object({
       provider: z.string().nullable(),
       model: z.string().nullable(),
       fallback_used: z.boolean(),
+      /** The stream broke after text reached the visitor: the answer is incomplete. */
+      interrupted: z.boolean(),
       attempts: z.array(Attempt),
     })
     .nullable(),
-  tokens: z.object({ classifier: Tokens.nullable(), generation: Tokens.nullable(), total: z.number() }),
+  tokens: z.object({ classifier: Tokens.nullable(), rewrite: Tokens.nullable(), generation: Tokens.nullable(), total: z.number() }),
   timings_ms: z.record(z.string(), z.number()),
+  /** What this answer would cost at paid prices (ADR §3.8). The real cost is zero. */
+  shadow_cost: z.object({
+    usd: z.number(),
+    items: z.array(
+      z.object({
+        stage: z.enum(['classifier', 'rewrite', 'generation']),
+        model: z.string(),
+        input_tokens: z.number(),
+        output_tokens: z.number(),
+        input_usd: z.number(),
+        output_usd: z.number(),
+        usd: z.number(),
+        priced: z.boolean(),
+      }),
+    ),
+    unpriced: z.array(z.string()),
+  }),
   guardrails: z.object({
     rate_limit_remaining: z.number().nullable(),
     invalid_citations: z.array(z.number()),

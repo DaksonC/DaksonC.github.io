@@ -6,3 +6,7 @@ EVAL_TOKEN=
 # Optional overrides for local runs, e.g. to use Groq instead of the offline mock:
 # GENERATION_PROVIDERS=groq,gemini
 # CLASSIFIER_PROVIDERS=groq
+# Optional: send local traces to Langfuse (masked visitor text). Without them nothing is traced.
+LANGFUSE_PUBLIC_KEY=
+LANGFUSE_SECRET_KEY=
+# Turnstile is not needed here: env.local uses Cloudflare's public test keys (always pass).

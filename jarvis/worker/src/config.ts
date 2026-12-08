@@ -49,6 +49,11 @@ export const ConfigSchema = z.object({
   RATE_LIMIT_MAX: posInt,
   RATE_LIMIT_WINDOW_SECONDS: posInt,
 
+  // Bot protection (ADR §3.6). "turnstile": first message needs a Turnstile token, then a signed session token.
+  HUMAN_VERIFICATION: z.enum(['turnstile', 'off']),
+  SESSION_TTL_SECONDS: posInt,
+  TURNSTILE_TIMEOUT_MS: posInt,
+
   EMBEDDINGS_BACKEND: z.enum(['workers-ai', 'mock']),
   EMBEDDING_MODEL: z.string().min(1),
   VECTOR_BACKEND: z.enum(['vectorize', 'memory']),
@@ -59,6 +64,8 @@ export const ConfigSchema = z.object({
   MIN_TERM_OVERLAP: z.coerce.number().min(0).max(1),
 
   CLASSIFIER_PROVIDERS: providers,
+  /** Small model that rewrites follow-ups into standalone questions (only when there is history). */
+  REWRITE_PROVIDERS: providers,
   GENERATION_PROVIDERS: providers,
   GROQ_BASE_URL: z.url(),
   GROQ_MODEL_SMALL: z.string().min(1),
@@ -73,9 +80,19 @@ export const ConfigSchema = z.object({
   OLLAMA_MODEL_SMALL: z.string().min(1),
   OLLAMA_MODEL_LARGE: z.string().min(1),
 
+  // Observability (ADR §3.8)
+  LANGFUSE_HOST: z.url(),
+  /** Fraction of ordinary answers traced; errors, refusals and "not documented" are always traced. */
+  LANGFUSE_SAMPLE_RATE: z.coerce.number().min(0).max(1),
+  /** USD per 1M tokens by model name: {"model": {"input": 0.33, "output": 0.71}}. */
+  SHADOW_PRICES: jsonObject.pipe(z.record(z.string(), z.object({ input: z.number().min(0), output: z.number().min(0) }))),
+  /** Cloudflare AI Gateway id for the Workers AI binding calls. Empty = direct. */
+  AI_GATEWAY_ID: z.string().default(''),
+
   MAX_OUTPUT_TOKENS: posInt,
   TEMPERATURE: z.coerce.number().min(0).max(2),
   CLASSIFIER_TIMEOUT_MS: posInt,
+  REWRITE_TIMEOUT_MS: posInt,
   FIRST_TOKEN_TIMEOUT_MS: posInt,
   TOTAL_TIMEOUT_MS: posInt,
 
@@ -85,6 +102,15 @@ export const ConfigSchema = z.object({
   IP_HASH_SALT: secret(z.string()),
   /** Lets the eval runner skip the per-IP rate limit (header X-Eval-Token). Unset = no bypass. */
   EVAL_TOKEN: secret(z.string().min(16, 'EVAL_TOKEN must have at least 16 characters')),
+  /** Turnstile secret key. Locally, Cloudflare's public dummy key that always passes. */
+  TURNSTILE_SECRET: secret(z.string()),
+  /** Langfuse Hobby project keys. Without both, nothing is traced and everything else works. */
+  LANGFUSE_PUBLIC_KEY: secret(z.string()),
+  LANGFUSE_SECRET_KEY: secret(z.string()),
+  /** Only for an authenticated AI Gateway (header cf-aig-authorization). */
+  AI_GATEWAY_TOKEN: secret(z.string()),
+  /** HMAC key of the session token. */
+  SESSION_SECRET: secret(z.string().min(32, 'SESSION_SECRET must have at least 32 characters')),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

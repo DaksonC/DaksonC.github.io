@@ -17,6 +17,8 @@ export interface OpenAiCompatibleOptions {
   apiKey?: string;
   /** Merged into the request body (e.g. {"reasoning_effort":"low"} for gpt-oss on Groq). */
   extraBody?: Record<string, unknown>;
+  /** Extra request headers (e.g. cf-aig-authorization for an authenticated AI Gateway). */
+  extraHeaders?: Record<string, string>;
   fetchImpl?: typeof fetch;
 }
 
@@ -38,6 +40,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
       headers: {
         'Content-Type': 'application/json',
         ...(this.opts.apiKey ? { Authorization: `Bearer ${this.opts.apiKey}` } : {}),
+        ...this.opts.extraHeaders,
       },
       body: JSON.stringify({
         model: this.model,

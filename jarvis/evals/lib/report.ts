@@ -7,6 +7,7 @@ export interface RunInfo {
   kb_version: string | null;
   judge: string | null;
   filter: string | null;
+  profile: string;
   models: string[];
   duration_s: number;
 }
@@ -24,6 +25,7 @@ export function renderMarkdown(info: RunInfo, metrics: Metrics, gate: { lines: G
   out.push(`- **Result:** ${gate.passed ? 'PASS' : 'FAIL'} (${metrics.passed}/${metrics.cases} cases passed, ${metrics.errors} errors)`);
   out.push(`- **When:** ${info.started_at} (${info.duration_s.toFixed(1)} s)`);
   out.push(`- **Target:** ${info.target} (env: ${info.env ?? 'unknown'}, knowledge base ${info.kb_version ?? 'unknown'})`);
+  out.push(`- **Thresholds profile:** ${info.profile}${info.profile === 'mock' ? ' (lexical mocks: only the deterministic guardrails are gated)' : ''}`);
   out.push(`- **Generator models seen:** ${info.models.join(', ') || 'none'}`);
   out.push(`- **Judge:** ${info.judge ?? 'off (run with --judge for faithfulness)'}`);
   if (info.filter) out.push(`- **Filter:** ${info.filter}`);
@@ -36,6 +38,7 @@ export function renderMarkdown(info: RunInfo, metrics: Metrics, gate: { lines: G
   out.push(`- MRR: ${fmt(metrics.mrr, 'mrr')}`);
   out.push(`- Answer accuracy (expected outcome + expected content): ${fmt(metrics.answer_accuracy, 'x')}`);
   out.push(`- Average tokens per answer: ${fmt(metrics.avg_tokens, 'avg_tokens')}`);
+  out.push(`- Answers that needed a fallback model: ${metrics.fallback_cases}`);
   out.push(`- Judged answers: ${metrics.judged}`);
 
   out.push('', '## By category', '', '| Category | Cases | Passed |', '|---|---|---|');

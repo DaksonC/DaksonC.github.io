@@ -45,7 +45,7 @@ npx wrangler vectorize create-metadata-index jarvis-kb --property-name=lang --ty
 
 ## 4. Primeiro deploy
 
-Sem segredos, o Worker já sobe e usa o Workers AI como único modelo. Os provedores sem chave são ignorados.
+Sem segredos, o Worker já sobe e usa o Workers AI como único modelo. Os provedores sem chave são ignorados. O `/chat` só responde depois do passo 9 (Turnstile): até lá ele devolve 503 de propósito, e o `/health` já funciona.
 
 ```sh
 npx wrangler deploy
@@ -102,7 +102,97 @@ npm run eval -- --url https://jarvis.<seu-subdominio>.workers.dev
 npm run eval -- --url https://jarvis.<seu-subdominio>.workers.dev --judge
 ```
 
-## 9. Para a fase 2 (ainda não)
+## Fase 2: chat no site, Turnstile, Langfuse, AI Gateway e CI
 
-- Secret do GitHub `PRIVATE_TERMS` para a varredura de privacidade no CI.
-- Turnstile: site key no front e `TURNSTILE_SECRET` como secret do Worker.
+Rode depois dos passos 1 a 8. Nenhum destes serviços pede cartão; se alguma tela pedir, pare.
+
+## 9. Turnstile (proteção da cota, ADR §3.6)
+
+1. No painel da Cloudflare: **Turnstile → Add widget**.
+   - Nome: `jarvis`. Hostname: `daksonc.github.io`.
+   - Modo: **Managed** (recomendado) ou **Invisible**. O site usa `execution: execute` e `appearance: interaction-only`, então o visitante só vê o widget se o Turnstile realmente precisar de interação.
+2. Copie a **site key** (pública) para `assets/js/jarvis.js`, em `CONFIG.turnstileSiteKey`. Enquanto ela for o placeholder `REPLACE_WITH_TURNSTILE_SITE_KEY`, o botão do chat não aparece em produção, por isso o merge é seguro antes deste passo.
+3. Segredos do Worker:
+
+```sh
+cd jarvis/worker
+npx wrangler secret put TURNSTILE_SECRET              # a secret key do widget
+openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET   # chave HMAC do token de sessão (30 min)
+```
+
+Sem os dois, o `/chat` responde 503 (`verification_unavailable`): falha fechada, para um robô não gastar a cota. Em produção, o Worker também recusa as chaves de teste da Cloudflare (`1x000…AA`).
+
+Localmente nada disso é preciso: o `env.local` e o `jarvis.js` (em `localhost`) usam as chaves de teste oficiais, que sempre passam.
+
+## 10. URL do Worker no site
+
+O site aponta para `https://jarvis.daksonc.workers.dev`. Se a URL do passo 4 for outra, troque nos três lugares (o teste `scripts/test/site.test.ts` falha se eles discordarem):
+
+- `assets/js/jarvis.js`: `CONFIG.apiUrl`;
+- `index.html` e `pt/index.html`: `connect-src` da Content-Security-Policy.
+
+## 11. Langfuse (traces, ADR §3.8)
+
+1. Crie uma conta em [cloud.langfuse.com](https://cloud.langfuse.com) (Hobby, gratuito, sem cartão: 50 mil unidades por mês e 30 dias de histórico). Região EU por padrão; se escolher US, troque `LANGFUSE_HOST` no `wrangler.toml` para `https://us.cloud.langfuse.com`.
+2. Crie um projeto `jarvis` e, em **Settings → API Keys**, um par de chaves.
+3. Segredos do Worker:
+
+```sh
+npx wrangler secret put LANGFUSE_PUBLIC_KEY    # pk-lf-...
+npx wrangler secret put LANGFUSE_SECRET_KEY    # sk-lf-...
+```
+
+Sem as chaves, o Worker funciona igual, só não envia traces. Cada trace gasta cerca de 7 unidades (o trace e 6 observações). Com `LANGFUSE_SAMPLE_RATE = "0.5"` e erros e recusas sempre registrados, a cota cobre por volta de 7 mil traces por mês. Ajuste a taxa no `wrangler.toml` se apertar.
+
+## 12. AI Gateway (opcional, ADR §3.8)
+
+1. No painel: **AI → AI Gateway → Create Gateway**, com o id `jarvis`. Deixe a autenticação desligada, ou ligue e guarde o token para o passo 3. Os recursos principais (analytics, cache e rate limit) são gratuitos. Se o painel oferecer **Unified Billing**, **Guardrails** ou **Logpush**, não ative: eles cobram.
+2. No `jarvis/worker/wrangler.toml` (`[vars]`, produção):
+
+```toml
+GROQ_BASE_URL = "https://gateway.ai.cloudflare.com/v1/<ACCOUNT_ID>/jarvis/groq"
+AI_GATEWAY_ID = "jarvis"        # também roteia o Workers AI (geração de fallback e embeddings)
+```
+
+3. Só se o gateway for autenticado: `npx wrangler secret put AI_GATEWAY_TOKEN`.
+
+O Gemini continua direto. A documentação do AI Gateway só cobre a API nativa do Gemini, e o Worker usa o endpoint compatível com OpenAI (veja o README).
+
+## 13. Token da Cloudflare para o CI (deploy e ingestão)
+
+**My Profile → API Tokens → Create Token → Create Custom Token**, só com permissões de conta, restrito à sua conta em **Account Resources**:
+
+| Permissão | Nível | Para quê |
+|---|---|---|
+| Workers Scripts | Edit | `wrangler deploy` |
+| D1 | Edit | migrações e ingestão |
+| Vectorize | Edit | ingestão |
+| Workers AI | Read | embeddings da ingestão |
+
+Se o `wrangler deploy` falhar no CI com erro de autenticação (código 10000), acrescente **Account Settings: Read**. Defina uma data de expiração e renove o token quando ela chegar.
+
+Este token pode ser o mesmo do passo 6, desde que tenha **Workers Scripts: Edit**.
+
+## 14. Secrets e variáveis do GitHub
+
+Em **Settings → Secrets and variables → Actions** (ou com `gh`, logado na sua conta):
+
+```sh
+gh secret set PRIVATE_TERMS            # nomes e termos privados, separados por vírgula (o mesmo do jarvis/.env)
+gh secret set CLOUDFLARE_API_TOKEN     # passo 13
+gh secret set CLOUDFLARE_ACCOUNT_ID    # passo 1
+gh secret set EVAL_TOKEN               # o mesmo valor do `wrangler secret put EVAL_TOKEN` (passo 5)
+gh variable set JARVIS_URL --body "https://jarvis.daksonc.workers.dev"   # a URL do passo 4
+```
+
+O `database_id` do D1 é lido do `wrangler.toml`. O job `deploy` falha com uma mensagem clara se ele ainda for o placeholder.
+
+Por fim, torne o `check` obrigatório: **Settings → Branches → Add rule** (ou Rulesets) para `main` → **Require status checks to pass** → `check`. Ele roda em todo PR e é pulado (com status de sucesso) quando o PR não toca o J.A.R.V.I.S.
+
+## 15. Primeiro deploy pelo CI e conferência
+
+1. Faça o merge no `main`. O workflow `jarvis` roda `check`, depois `deploy` (migrações, deploy e ingestão, se a base mudou) e, por fim, `eval-live`.
+2. Abra o site, clique em **Ask J.A.R.V.I.S.** e faça uma pergunta. No Langfuse, o trace aparece em segundos, com o texto do visitante mascarado.
+3. Para rodar o eval real sem um push: **Actions → jarvis → Run workflow**.
+
+**Cota:** uma rodada do `eval-live` gasta cerca de um terço dos tokens diários do `gpt-oss-120b` no free tier do Groq (veja o README). Evite mais de duas rodadas por dia.

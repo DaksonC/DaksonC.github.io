@@ -1,0 +1,236 @@
+/*
+ * J.A.R.V.I.S. chat (ADR-001, phase 2). Only styles elements that jarvis.js creates, so without JS nothing here
+ * applies. Colors come from site.css variables, so the light/dark themes (theme.js) and their contrast ratios
+ * carry over. Motion respects prefers-reduced-motion and the site's [FX] switch (.motion).
+ */
+
+/* The launcher sits bottom right; the "top" link moves up to make room. */
+.jarvis-launcher {
+  position: fixed;
+  right: var(--gutter);
+  bottom: var(--gutter);
+  z-index: 6;
+  padding: 0.125rem 0.75rem;
+  font-size: 1.25rem;
+  color: var(--bg);
+  background: var(--fg);
+  border: 1px solid var(--fg);
+}
+
+.jarvis-launcher:hover {
+  color: var(--fg);
+  background: var(--bg);
+}
+
+.jarvis-launcher[aria-expanded="true"] {
+  color: var(--fg);
+  background: var(--bg);
+}
+
+.has-jarvis .to-top {
+  bottom: calc(var(--gutter) + 2.75rem);
+}
+
+.jarvis-panel {
+  position: fixed;
+  right: var(--gutter);
+  bottom: calc(var(--gutter) + 2.75rem);
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  width: min(32rem, calc(100vw - 2 * var(--gutter)));
+  max-height: min(42rem, calc(100vh - 5.5rem));
+  max-height: min(42rem, calc(100dvh - 5.5rem));
+  padding: 0.75rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--fg);
+  box-shadow: 0.375rem 0.375rem 0 var(--code-bg);
+  font-size: 1.25rem;
+}
+
+.jarvis-panel[hidden] {
+  display: none;
+}
+
+.jarvis-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px dashed var(--dim);
+}
+
+.jarvis-title {
+  margin: 0;
+  padding: 0;
+  font-size: 1.5rem;
+  border: 0;
+}
+
+.jarvis-sub {
+  margin: 0.375rem 0;
+  font-size: 1.125rem;
+  color: var(--dim);
+}
+
+.jarvis-log {
+  flex: 1 1 auto;
+  min-height: 4rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.jarvis-msg {
+  margin: 0.5rem 0;
+}
+
+.jarvis-msg p {
+  margin: 0 0 0.25rem;
+  max-width: none;
+  white-space: pre-wrap;
+}
+
+.jarvis-who {
+  color: var(--fg);
+}
+
+.jarvis-msg--user p {
+  color: var(--accent);
+}
+
+.jarvis-msg--error p,
+.jarvis-warn {
+  color: var(--accent);
+}
+
+.jarvis-rewrite,
+.jarvis-sources,
+.jarvis-feedback {
+  font-size: 1.125rem;
+  color: var(--dim);
+}
+
+.jarvis-cite {
+  color: var(--accent);
+}
+
+.jarvis-vote {
+  min-width: 2.25rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--dim);
+}
+
+.jarvis-vote[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--code-bg);
+}
+
+.jarvis-suggestions {
+  margin: 0.25rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jarvis-suggestions li {
+  margin: 0 0 0.25rem;
+  max-width: none;
+}
+
+.jarvis-suggestions button {
+  text-align: left;
+}
+
+.jarvis-suggestions button::before {
+  content: "> ";
+  color: var(--dim);
+}
+
+.jarvis-status {
+  min-height: 1.5em;
+  margin: 0.25rem 0;
+  font-size: 1.125rem;
+  color: var(--dim);
+}
+
+.jarvis-form textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  color: var(--code-fg);
+  background: var(--code-bg);
+  border: 1px solid var(--dim);
+}
+
+.jarvis-form textarea::placeholder {
+  color: var(--placeholder);
+}
+
+.jarvis-form textarea:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 0;
+  background: var(--code-bg);
+  color: var(--code-fg);
+}
+
+.jarvis-form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.25rem;
+}
+
+.jarvis-counter {
+  font-size: 1.125rem;
+  color: var(--dim);
+}
+
+.jarvis-panel button:disabled {
+  color: var(--dim);
+  cursor: not-allowed;
+}
+
+/* Turnstile shows a box here only when it really needs the visitor (interaction-only). */
+.jarvis-turnstile:empty {
+  display: none;
+}
+
+.jarvis-turnstile {
+  margin-top: 0.5rem;
+}
+
+/* A cited section flashes for a moment after a citation click. Without motion: a steady outline only. */
+.jarvis-highlight {
+  outline: 2px dashed var(--accent);
+  outline-offset: 0.5rem;
+}
+
+.motion .jarvis-highlight {
+  animation: jarvis-flash 0.6s steps(2) 2;
+}
+
+@keyframes jarvis-flash {
+  50% {
+    outline-color: transparent;
+  }
+}
+
+/* Phones: the panel takes the screen width and most of its height. */
+@media (max-width: 40rem) {
+  .jarvis-panel {
+    right: 0.5rem;
+    left: 0.5rem;
+    width: auto;
+    font-size: 1.25rem;
+  }
+}
+
+@media print {
+  .jarvis-launcher,
+  .jarvis-panel {
+    display: none !important;
+  }
+}
