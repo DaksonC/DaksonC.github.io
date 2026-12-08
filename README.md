@@ -14,6 +14,8 @@ assets/fonts/            VT323 (SIL Open Font License, see OFL.txt)
 assets/img/              favicon.svg, og.png (LinkedIn preview, 1200x630)
 assets/resume/           Résumé PDFs generated from the pages (no phone, no metadata)
 scripts/build_resume.py  Regenerates the PDFs from <main> of each page
+docs/adr/                Architecture decision records (0001: J.A.R.V.I.S.)
+jarvis/                  J.A.R.V.I.S. assistant backend (Cloudflare Worker, knowledge base, evals); not part of the page, see jarvis/README.md
 ```
 
 ## Run locally
