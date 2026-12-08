@@ -455,6 +455,16 @@
   document.body.append(launcher, panel); // launcher first: Tab from it goes into the open panel
   root.classList.add('has-jarvis');
 
+  // "Ask J.A.R.V.I.S." in the project card (phase 4): hidden in the HTML, shown only when the chat exists.
+  for (const link of document.querySelectorAll('[data-jarvis-open]')) {
+    link.hidden = false;
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      if (!state.open) open();
+    });
+  }
+  for (const sep of document.querySelectorAll('[data-jarvis-open-sep]')) sep.hidden = false;
+
   function open() {
     state.open = true;
     panel.hidden = false;

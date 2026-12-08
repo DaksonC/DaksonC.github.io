@@ -8,7 +8,7 @@ source_url: https://daksonc.github.io/pt/#proj-featured-ai
 
 # J.A.R.V.I.S.
 
-O J.A.R.V.I.S. é o assistente que responde às perguntas neste site. Ele o construiu como projeto de vitrine para mostrar IA em produção com custo zero.
+O J.A.R.V.I.S. é o assistente que responde às perguntas neste site, com RAG híbrido (Cloudflare Vectorize e busca por palavras-chave) sobre estes documentos. Ele o construiu como projeto de vitrine para mostrar IA em produção com custo zero.
 
 ## Como funciona
 
@@ -23,7 +23,14 @@ O J.A.R.V.I.S. é o assistente que responde às perguntas neste site. Ele o cons
 - **Interface generativa:** o visitante pode pedir ao J.A.R.V.I.S. para mudar o tema, o layout, as seções visíveis e os destaques da página. O modelo só escolhe valores de um schema fechado por meio de uma ferramenta (set_page_view) e o código do próprio site os aplica; ele nunca gera HTML, CSS ou JavaScript.
 - **Modo análise de vaga:** o visitante cola a descrição de uma vaga e recebe uma tabela com os requisitos, cada um marcado como atende, atende em parte ou não documentado, com um trecho citado destes documentos e o link como evidência. O texto colado não é guardado.
 - **Núcleo 3D:** um núcleo em wireframe desenhado com um subconjunto do three.js, carregado só quando o dispositivo e as preferências do visitante permitem.
-- **Evals no CI:** todo pull request roda os casos com mocks offline, e a branch main roda com os modelos reais.
+- **Evals no CI:** todo pull request roda os casos com mocks offline; a rodada com os modelos reais é disparada à mão, no máximo uma vez por dia, por causa da cota gratuita.
+
+## Transparência e evals públicos
+
+- **Painel "por trás da resposta":** toda resposta tem um painel fechado que mostra a intenção, qual camada de guardrail decidiu, os trechos usados com os scores vetorial e de palavras-chave, o modelo, os tokens e o tempo de cada etapa, e o custo. Ele só mostra dados da própria resposta daquele visitante.
+- **Testar um guardrail:** um botão no chat preenche o campo com um exemplo de tentativa de prompt injection, para o visitante ver a recusa e a camada que bloqueou.
+- **Página pública de testes:** https://daksonc.github.io/pt/testes/ mostra o que os evals conferem, as métricas da última rodada publicada contra os limites do ADR, o histórico e as limitações conhecidas. Os resultados ficam num arquivo versionado no repositório.
+- **Falar com o Cruz:** um botão no chat abre um e-mail para o Cruz com as perguntas do visitante, que ele pode revisar e editar antes de enviar.
 
 ## Decisões
 

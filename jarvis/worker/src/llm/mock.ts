@@ -96,7 +96,8 @@ export class MockProvider implements LlmProvider {
       if (!best || score > best.score) best = { ...d, score };
     }
     if (!best || best.score < this.minOverlap || !best.body) return NOT_DOCUMENTED_TOKEN;
-    const sentences = best.body.match(/[^.!?]+[.!?]+/g) ?? [best.body];
+    // A period followed by a non-space ("J.A.R.V.I.S.", "Node.js") does not end a sentence.
+    const sentences = best.body.match(/(?:[^.!?]|[.!?](?=\S))+[.!?]+/g) ?? [best.body];
     return `${sentences.slice(0, 2).join(' ').trim()} [${best.n}]`;
   }
 }
