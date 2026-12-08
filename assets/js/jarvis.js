@@ -274,6 +274,8 @@
     hidden: true,
   }, [
     el('header', { class: 'jarvis-head' }, [
+      // The 3D core (assets/js/scene.js); decorative.
+      el('div', { class: 'jarvis-scene jarvis-scene--panel', 'aria-hidden': 'true' }),
       el('h2', { id: ids.title, class: 'jarvis-title' }, [el('span', { class: 'prompt', 'aria-hidden': 'true', text: 'C:\\> ' }), T.title]),
       el('button', { type: 'button', class: 'jarvis-close', 'aria-label': T.closeLabel, onclick: () => close() }, `[${T.close}]`),
     ]),

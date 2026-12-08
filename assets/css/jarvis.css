@@ -316,3 +316,7 @@
   color: var(--code-fg);
   background: var(--code-bg);
 }
+
+.jarvis-head .jarvis-title {
+  margin-right: auto;
+}

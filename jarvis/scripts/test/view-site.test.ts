@@ -15,6 +15,8 @@ export const SITE_SCRIPTS = [
   'assets/js/jarvis.js',
   'assets/js/view-core.js',
   'assets/js/view.js',
+  'assets/js/scene.js',
+  'assets/js/scene-3d.js',
 ];
 
 const stripComments = (js: string) => js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');

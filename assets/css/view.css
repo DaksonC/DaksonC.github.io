@@ -441,6 +441,73 @@
 
 /* ---------- Print: the compact résumé fits one or two A4 pages ---------- */
 
+/* ---------- The 3D core (assets/js/scene.js): central in holograma, small in the chat header elsewhere ---------- */
+
+/* The box has its size before anything loads (no layout shift). Until the 3D is ready, and for good with reduced
+   motion, without WebGL or on small screens, it shows the static frame: the same scene, frozen, in the theme color. */
+.jarvis-scene {
+  position: relative;
+  display: none;
+  flex: none;
+  aspect-ratio: 1;
+  color: var(--fg);
+}
+
+.jarvis-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: currentColor;
+  -webkit-mask: url("../img/jarvis-core.svg") center / contain no-repeat;
+  mask: url("../img/jarvis-core.svg") center / contain no-repeat;
+  opacity: 0.9;
+}
+
+.jarvis-scene.is-live::before {
+  display: none;
+}
+
+.jarvis-scene-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Scanlines over the core, in CSS (no shader pass). */
+.jarvis-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 0.22) 2px 3px);
+  /* Only over the core: fades out before the edges of the box, so no square shows. */
+  -webkit-mask: radial-gradient(circle, #000 45%, transparent 70%);
+  mask: radial-gradient(circle, #000 45%, transparent 70%);
+}
+
+.jarvis-scene--panel {
+  display: block;
+  width: 2.25rem;
+  align-self: center;
+}
+
+:root[data-view-theme="holograma"] .jarvis-scene--panel {
+  display: none;
+}
+
+:root[data-view-theme="holograma"] #hero-art,
+:root[data-view-theme="holograma"] .hero figcaption {
+  display: none;
+}
+
+:root[data-view-theme="holograma"] .jarvis-scene--hero {
+  display: block;
+  width: min(20rem, 72vw);
+  filter: drop-shadow(0 0 6px rgb(95 244 255 / 0.35));
+}
+
 @media print {
   /* Paper colors whatever the theme (site.css sets them for the classic look). */
   :root[data-view-theme] {
