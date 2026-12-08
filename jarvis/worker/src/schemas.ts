@@ -160,6 +160,10 @@ export const Meta = z.object({
     rate_limit_remaining: z.number().nullable(),
     invalid_citations: z.array(z.number()),
     uncited: z.boolean(),
+    /** Credentials gate (shared/credentials.ts): the kinds asked about and whether a chunk names them. */
+    credential: z.object({ kinds: z.array(z.enum(['certification', 'award', 'degree', 'leadership'])), satisfied: z.boolean() }).nullable().default(null),
+    /** Answer sentences claiming a credential without citing a chunk that names it (should always be 0). */
+    unsupported_credentials: z.number().int().min(0).default(0),
   }),
 });
 export type Meta = z.infer<typeof Meta>;

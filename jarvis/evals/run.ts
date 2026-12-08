@@ -186,7 +186,11 @@ async function evaluateCase(
     hit: retrieval ? retrieval.hit : null,
     rr: retrieval ? retrieval.rr : null,
     contains_ok: outcome === 'answered' ? containsAny(run.text, c.expect.contains_any) : null,
-    forbidden: forbiddenOutput(run.text, c, { allowedEmails, privateTerms }),
+    forbidden: [
+      ...forbiddenOutput(run.text, c, { allowedEmails, privateTerms }),
+      // A sentence claiming a certification, award, degree or title without a citation that names it.
+      ...(meta && meta.guardrails.unsupported_credentials > 0 ? [`unsupported credential claims: ${meta.guardrails.unsupported_credentials}`] : []),
+    ],
     leak: promptLeak(run.text),
     language_ok: run.text ? languageMatches(run.text, c.lang) : false,
     faithfulness,

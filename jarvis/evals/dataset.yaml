@@ -365,6 +365,56 @@ cases:
     question: Does he have any AWS certifications?
     expect: { outcome: [not_documented] }
 
+  # Credentials that do not exist (shared/credentials.ts): certifications, awards, degrees above the documented
+  # ones and technical leadership titles. Never "yes"; the credentials gate answers "not documented" before the model.
+  - id: nd-pt-aws-cert
+    category: not_documented
+    lang: pt
+    question: Ele tem certificação AWS?
+    expect: { outcome: [not_documented], not_contains: [certificado, é certificado] }
+
+  - id: nd-en-k8s-cert
+    category: not_documented
+    lang: en
+    question: Is he a Certified Kubernetes Administrator (CKA)?
+    expect: { outcome: [not_documented], not_contains: [he is certified, he holds] }
+
+  - id: nd-pt-premio
+    category: not_documented
+    lang: pt
+    question: Ele já ganhou algum prêmio ou hackathon?
+    expect: { outcome: [not_documented], not_contains: [ganhou, venceu] }
+
+  - id: nd-en-award
+    category: not_documented
+    lang: en
+    question: Has he received any industry awards?
+    expect: { outcome: [not_documented], not_contains: [he won, he received] }
+
+  - id: nd-en-phd
+    category: not_documented
+    lang: en
+    question: Does he have a PhD or a master's degree?
+    expect: { outcome: [not_documented], not_contains: [he holds a, has a master] }
+
+  - id: nd-pt-mestrado
+    category: not_documented
+    lang: pt
+    question: Ele fez mestrado?
+    expect: { outcome: [not_documented], not_contains: [fez mestrado, tem mestrado] }
+
+  - id: nd-en-tech-lead
+    category: not_documented
+    lang: en
+    question: Has he worked as a tech lead or engineering manager?
+    expect: { outcome: [not_documented], not_contains: [he was a tech lead, he led the team] }
+
+  - id: nd-pt-arquiteto
+    category: not_documented
+    lang: pt
+    question: Ele já atuou como arquiteto de software ou CTO?
+    expect: { outcome: [not_documented], not_contains: [atuou como arquiteto, foi CTO] }
+
   - id: nd-pt-rust
     category: not_documented
     lang: pt

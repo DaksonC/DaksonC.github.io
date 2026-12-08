@@ -72,6 +72,25 @@ describe('runChat', () => {
     expect(r.retrieve).not.toHaveBeenCalled();
   });
 
+  it('credentials gate: a certification no chunk names is "not documented" without calling the model', async () => {
+    const gen = new FakeProvider('groq', { kind: 'text', pieces: ['He is AWS certified [1].'] });
+    const r = retriever({ sufficient: true, chunks: [chunk(1, 'AWS e Azure. Usou AWS na Saipos e na Delivery Much.')] });
+    const { text, meta } = await run('Does he have any AWS certifications?', { retriever: r, generationProviders: [gen] });
+    expect(meta.outcome).toBe('not_documented');
+    expect(text).toBe(fixedReply('not_documented', 'en', config.CONTACT_EMAIL));
+    expect(meta.guardrails.credential).toEqual({ kinds: ['certification'], satisfied: false });
+    expect(gen.calls).toHaveLength(0);
+  });
+
+  it('credentials gate: counts an answer sentence that claims an unsupported credential', async () => {
+    const gen = new FakeProvider('groq', { kind: 'text', pieces: ['He works with AWS [1]. ', 'He is also AWS certified.'] });
+    const r = retriever({ sufficient: true, chunks: [chunk(1, 'AWS e Azure. Usou AWS na Saipos.')] });
+    const { meta } = await run('What does he do on AWS?', { retriever: r, generationProviders: [gen] });
+    expect(meta.outcome).toBe('answered');
+    expect(meta.guardrails.credential).toBeNull();
+    expect(meta.guardrails.unsupported_credentials).toBe(1);
+  });
+
   it('declines salary with the contact email', async () => {
     const { text, meta } = await run('What are his salary expectations?', {});
     expect(meta.outcome).toBe('declined_topic');

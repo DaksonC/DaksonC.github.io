@@ -1,3 +1,4 @@
+import { credentialGate, unsupportedCredentialClaims, type CredentialGate } from '../../shared/credentials.js';
 import { detectLang, type Lang } from '../../shared/lang.js';
 import { classify, type Classification } from './classifier.js';
 import type { Config } from './config.js';
@@ -86,6 +87,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
   const chain = emptyChainResult();
   let generationRan = false;
   let interrupted = false;
+  let credential: CredentialGate | null = null;
 
   const reply = async (kind: Parameters<typeof fixedReply>[0]) => emit(fixedReply(kind, lang, config.CONTACT_EMAIL));
 
@@ -112,6 +114,10 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
       outcome = 'error';
       await reply('busy');
     } else if (!retrieval.sufficient || retrieval.chunks.length === 0) {
+      outcome = 'not_documented';
+      await reply('not_documented');
+    } else if ((credential = credentialGate(question, retrieval.chunks)) && !credential.satisfied) {
+      // A certification, award, degree or leadership title that no retrieved chunk names: never ask the model.
       outcome = 'not_documented';
       await reply('not_documented');
     } else {
@@ -143,6 +149,8 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     chain: generationRan ? chain : null,
     interrupted,
     timings,
+    credential,
+    unsupportedCredentials: outcome === 'answered' ? unsupportedCredentialClaims(answer, retrieval?.chunks ?? []) : [],
   });
 }
 
@@ -258,6 +266,8 @@ function buildMeta(p: {
   chain: ReturnType<typeof emptyChainResult> | null;
   interrupted: boolean;
   timings: Record<string, number>;
+  credential: CredentialGate | null;
+  unsupportedCredentials: string[];
 }): Meta {
   const sum = (x: Tokens | null) => (x ? x.input + x.output : 0);
   const add = (a: Tokens | null, b: Tokens | null): Tokens | null =>
@@ -332,6 +342,8 @@ function buildMeta(p: {
       rate_limit_remaining: p.ctx.rateLimitRemaining,
       invalid_citations: p.invalid,
       uncited: p.outcome === 'answered' && p.citations.length === 0,
+      credential: p.credential,
+      unsupported_credentials: p.unsupportedCredentials.length,
     },
   };
 }
