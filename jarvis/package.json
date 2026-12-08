@@ -20,6 +20,7 @@
     "dev:local": "npm run db:migrate:local -w worker && npm run ingest:local && npm run dev:local -w worker",
     "site:local": "tsx scripts/serve-site.ts",
     "build:pages": "tsx scripts/build-pages.ts",
+    "build:view": "tsx scripts/build-view.ts",
     "eval": "tsx --env-file-if-exists=.env evals/run.ts"
   },
   "devDependencies": {
