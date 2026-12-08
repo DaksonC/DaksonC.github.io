@@ -1,4 +1,5 @@
 import { credentialGate, unsupportedCredentialClaims, type CredentialGate } from '../../shared/credentials.js';
+import { followUps } from '../../shared/followups.js';
 import { detectLang, type Lang } from '../../shared/lang.js';
 import { scanText } from '../../shared/privacy.js';
 import { classify, type Classification } from './classifier.js';
@@ -184,6 +185,14 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
   }
 
   const { citations, invalid } = extractCitations(answer, retrieval?.chunks ?? []);
+  // Phase 5: next questions chosen by code from the cited documents, never by a model.
+  const followups = followUps({
+    lang,
+    outcome,
+    citedDocs: citations.map((c) => c.doc_id),
+    retrievedDocs: retrieval?.chunks.map((c) => c.doc_id) ?? [],
+    asked: [...previousUserTurns, req.message, ...(rewrite?.question ? [rewrite.question] : [])],
+  });
   timings.first_token = firstTokenAt !== null ? firstTokenAt - ctx.startedAt : -1;
   timings.total = Date.now() - ctx.startedAt;
 
@@ -206,6 +215,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     view,
     layer,
     notDocumented,
+    followups,
   });
 }
 
@@ -366,6 +376,7 @@ function buildMeta(p: {
   view: (ViewOutcome & { rule: string | null; question: string | null }) | null;
   layer: GuardrailLayer | null;
   notDocumented: NotDocumentedMode | null;
+  followups: string[];
 }): Meta {
   const sum = (x: Tokens | null) => (x ? x.input + x.output : 0);
   const add = (a: Tokens | null, b: Tokens | null): Tokens | null =>
@@ -452,6 +463,7 @@ function buildMeta(p: {
           tokens: viewTokens,
         }
       : null,
+    followups: p.followups,
     guardrails: {
       rate_limit_remaining: p.ctx.rateLimitRemaining,
       invalid_citations: p.invalid,

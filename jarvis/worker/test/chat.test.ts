@@ -377,3 +377,16 @@ describe('answer prompt (phase 5)', () => {
     expect(p).not.toMatch(/four short sentences/);
   });
 });
+
+describe('follow-up suggestions in meta (phase 5)', () => {
+  it('answered: from the cited document, skipping the question just asked; refusal: questions the base answers', async () => {
+    const saipos = { ...chunk(1, 'Saipos: Go, Python e Node.js'), doc_id: 'experiencia-saipos' };
+    const llm = new FakeProvider('groq', { kind: 'text', pieces: ['Ele trabalha na Saipos com Go [1].'] });
+    const { meta } = await run('Quais os principais resultados dele na Saipos?', { retriever: retriever({ chunks: [saipos], sufficient: true }), generationProviders: [llm] });
+    expect(meta.followups[0]).toBe('Como foi o caso de permissionamento e MFA no CRM da Saipos?');
+    expect(meta.followups).not.toContain('Quais os principais resultados dele na Saipos?');
+    const refused = await run('Ele é casado?', {});
+    expect(refused.meta.followups.length).toBeGreaterThanOrEqual(2);
+    expect(refused.meta.followups.join(' ')).not.toMatch(/casad/i);
+  });
+});

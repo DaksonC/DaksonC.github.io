@@ -206,6 +206,11 @@ export const Meta = z.object({
     })
     .nullable()
     .default(null),
+  /**
+   * Phase 5: next questions to offer under the answer, ranked, picked by code from the cited documents
+   * (shared/followups.ts and followups.json), never by a model and never with visitor text.
+   */
+  followups: z.array(z.string()).max(5).default([]),
   guardrails: z.object({
     rate_limit_remaining: z.number().nullable(),
     invalid_citations: z.array(z.number()),
