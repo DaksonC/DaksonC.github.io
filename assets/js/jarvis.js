@@ -132,7 +132,122 @@
     return meta && (meta.lang === 'pt' || meta.lang === 'en') ? meta.lang : pageLang;
   }
 
-  window.JarvisChatLib = { contactBody, mailtoUrl, GUARDRAIL_EXAMPLES, MAILTO_MAX, groupSources, normalizeQuestion, rewriteDiffers, answerLang };
+  /*
+   * Minimal Markdown of the answers (phase 5): lines that start with "- " are list items, **x** is bold, [n] is a
+   * citation. Nothing else is interpreted: the rest stays text. The parser returns plain data and the renderer
+   * builds <p>, <ul>, <li> and <strong> with createElement and text, never innerHTML, so a "<script>" in an
+   * answer is just those characters on screen.
+   */
+
+  /** Inline pieces of one block: text, citation numbers and bold runs (which may hold citations). */
+  function parseInline(text, streaming) {
+    const out = [];
+    const cites = (s, into) => {
+      let last = 0;
+      for (const m of s.matchAll(/\[(\d{1,2})\]/g)) {
+        if (m.index > last) into.push({ t: 'text', v: s.slice(last, m.index) });
+        into.push({ t: 'cite', n: Number(m[1]) });
+        last = m.index + m[0].length;
+      }
+      if (last < s.length) into.push({ t: 'text', v: s.slice(last) });
+    };
+    let last = 0;
+    for (const m of text.matchAll(/\*\*(?=\S)([^*\n]{1,120}?)\*\*/g)) {
+      cites(text.slice(last, m.index), out);
+      const children = [];
+      cites(m[1], children);
+      out.push({ t: 'strong', children });
+      last = m.index + m[0].length;
+    }
+    let rest = text.slice(last);
+    // While streaming, a bold run that is not closed yet shows without its "**" (no flash of asterisks).
+    if (streaming) {
+      const open = rest.lastIndexOf('**');
+      if (open !== -1) rest = rest.slice(0, open) + rest.slice(open + 2);
+    }
+    cites(rest, out);
+    return out;
+  }
+
+  /** Blocks of an answer: { type: 'p', inline } or { type: 'ul', items: [inline] }. */
+  function parseAnswer(text, opts) {
+    const streaming = Boolean(opts && opts.streaming);
+    const blocks = [];
+    let para = null;
+    let list = null;
+    for (const raw of String(text || '').replace(/\r\n?/g, '\n').split('\n')) {
+      const item = /^\s{0,3}[-•]\s+(.*)$/.exec(raw) || (streaming && /^\s{0,3}-$/.test(raw) ? [raw, ''] : null);
+      if (item) {
+        para = null;
+        if (!list) blocks.push((list = { type: 'ul', items: [] }));
+        list.items.push(item[1]);
+        continue;
+      }
+      list = null;
+      if (!raw.trim()) {
+        para = null;
+        continue;
+      }
+      if (!para) blocks.push((para = { type: 'p', lines: [] }));
+      para.lines.push(raw);
+    }
+    return blocks.map((b) =>
+      b.type === 'ul'
+        ? { type: 'ul', items: b.items.map((x) => parseInline(x, streaming)) }
+        : { type: 'p', inline: parseInline(b.lines.join('\n'), streaming) },
+    );
+  }
+
+  /** DOM nodes for parsed blocks. `cite(n)` returns a link node for a known citation, or null to keep "[n]" as text. */
+  function renderBlocks(blocks, cite) {
+    const make = (tag, cls) => {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      return node;
+    };
+    const fill = (parent, pieces) => {
+      for (const x of pieces) {
+        if (x.t === 'text') parent.append(x.v);
+        else if (x.t === 'cite') parent.append((cite && cite(x.n)) || `[${x.n}]`);
+        else if (x.t === 'strong') parent.append(fill(make('strong'), x.children));
+      }
+      return parent;
+    };
+    return blocks.map((b) => {
+      if (b.type !== 'ul') return fill(make('p'), b.inline);
+      const ul = make('ul', 'jarvis-list');
+      for (const item of b.items) ul.append(fill(make('li'), item));
+      return ul;
+    });
+  }
+
+  /**
+   * Follow-up buttons under an answer (phase 5): meta.followups (chosen by the Worker's code from the cited
+   * documents) minus what the visitor already asked in this conversation; 3 after an answer, 2 after a refusal or
+   * "not documented", none after a page change. A Worker without followups falls back to `fallback`.
+   */
+  function pickFollowups(meta, asked, fallback) {
+    const outcome = (meta && meta.outcome) || '';
+    const max = outcome === 'answered' ? 3 : outcome === 'not_documented' || /^(refused_|declined_)/.test(outcome) ? 2 : 0;
+    if (!max) return [];
+    const list = meta && Array.isArray(meta.followups) && meta.followups.length ? meta.followups : fallback || [];
+    const seen = new Set((asked || []).map(normalizeQuestion));
+    const out = [];
+    for (const q of list) {
+      if (typeof q !== 'string' || !q.trim() || q.length > 200) continue;
+      const key = normalizeQuestion(q);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(q);
+      if (out.length === max) break;
+    }
+    return out;
+  }
+
+  window.JarvisChatLib = {
+    contactBody, mailtoUrl, GUARDRAIL_EXAMPLES, MAILTO_MAX, groupSources, normalizeQuestion, rewriteDiffers, answerLang,
+    parseAnswer, renderBlocks, pickFollowups,
+  };
 
   // Local development (http://localhost or 127.0.0.1): `wrangler dev --env local` and Cloudflare's dummy
   // invisible site key, which always passes. A <meta name="jarvis-dev-api"> (set by jarvis/scripts/serve-site.ts)
@@ -157,6 +272,14 @@
       title: 'J.A.R.V.I.S.',
       subtitle: "AI assistant about Cruz's career. Answers come only from this site, with sources.",
       privacy: "Don't type personal data. Messages are used only to answer you.",
+      aboutShort: "AI assistant · don't type personal data",
+      aboutMore: "About Cruz's career. Answers come only from this site, with sources. Messages are used only to answer you.",
+      expand: 'Wide',
+      expandLabel: 'Widen the assistant to half of the screen',
+      more: 'More actions',
+      next: 'Next questions',
+      newAnswer: '↓ New answer',
+      waitingFor: (s) => `Searching the documentation… ${s} s`,
       close: 'Close',
       closeLabel: 'Close the assistant',
       input: 'Your question',
@@ -234,6 +357,14 @@
       title: 'J.A.R.V.I.S.',
       subtitle: 'Assistente de IA sobre a carreira do Cruz. Responde só com o que está neste site, com fontes.',
       privacy: 'Não digite dados pessoais. As mensagens servem só para responder você.',
+      aboutShort: 'Assistente de IA · não digite dados pessoais',
+      aboutMore: 'Sobre a carreira do Cruz. Responde só com o que está neste site, com fontes. As mensagens servem só para responder você.',
+      expand: 'Largo',
+      expandLabel: 'Alargar o assistente para metade da tela',
+      more: 'Mais ações',
+      next: 'Próximas perguntas',
+      newAnswer: '↓ Nova resposta',
+      waitingFor: (s) => `Consultando a documentação… ${s} s`,
       close: 'Fechar',
       closeLabel: 'Fechar o assistente',
       input: 'Sua pergunta',
@@ -343,7 +474,9 @@
 
   /* ---------- UI ---------- */
 
-  const ids = { panel: 'jarvis-panel', title: 'jarvis-title', input: 'jarvis-input', hint: 'jarvis-hint', counter: 'jarvis-counter' };
+  const ids = { panel: 'jarvis-panel', title: 'jarvis-title', input: 'jarvis-input', hint: 'jarvis-hint', hintMore: 'jarvis-hint-more', counter: 'jarvis-counter', actions: 'jarvis-actions' };
+  // Phones (the same breakpoint as jarvis.css): the panel takes the whole screen and the page behind stops scrolling.
+  const phone = window.matchMedia('(max-width: 40rem)');
 
   const launcher = el('button', {
     type: 'button',
@@ -354,23 +487,36 @@
   }, [el('span', { 'aria-hidden': 'true', text: '> ' }), T.launcher]);
 
   const log = el('div', { class: 'jarvis-log', role: 'log', 'aria-live': 'polite', 'aria-relevant': 'additions text', 'aria-label': T.title });
+  // "↓ New answer": shown when an answer arrives while the visitor is reading something above it.
+  const jumpButton = el('button', { type: 'button', class: 'jarvis-jump', hidden: true }, T.newAnswer);
+  const logWrap = el('div', { class: 'jarvis-log-wrap' }, [log, jumpButton]);
   const status = el('p', { class: 'jarvis-status', role: 'status' });
   const suggestionList = el('ul', { class: 'jarvis-suggestions', role: 'list', 'aria-label': T.suggestions },
     T.suggested.map((q) => el('li', {}, el('button', { type: 'button', onclick: () => ask(q) }, q))));
   const input = el('textarea', {
     id: ids.input,
-    rows: 2,
+    rows: 1, // grows up to 4 lines as the visitor types (autoGrow)
     maxlength: CONFIG.maxMessageChars,
     placeholder: T.placeholder,
     autocomplete: 'off',
-    'aria-describedby': `${ids.hint} ${ids.counter}`,
+    enterkeyhint: 'send',
+    'aria-describedby': `${ids.hint} ${ids.hintMore} ${ids.counter}`,
   });
   const counter = el('span', { id: ids.counter, class: 'jarvis-counter', 'aria-live': 'off', text: T.counter(0, CONFIG.maxMessageChars) });
   const sendButton = el('button', { type: 'submit', class: 'jarvis-send' }, `[${T.send}]`);
+  // Phones: "Paste a job", "Test a guardrail" and "Contact Cruz" live behind this button (jarvis.css shows it < 40rem).
+  const moreButton = el('button', {
+    type: 'button',
+    class: 'jarvis-more',
+    'aria-expanded': 'false',
+    'aria-controls': ids.actions,
+    'aria-label': T.more,
+    onclick: () => setMore(moreButton.getAttribute('aria-expanded') !== 'true'),
+  }, '[⋯]');
   const form = el('form', { class: 'jarvis-form', onsubmit: onSubmit }, [
     el('label', { for: ids.input, class: 'sr-only', text: T.input }),
     input,
-    el('div', { class: 'jarvis-form-row' }, [counter, sendButton]),
+    el('div', { class: 'jarvis-form-row' }, [counter, moreButton, sendButton]),
   ]);
   const turnstileBox = el('div', { class: 'jarvis-turnstile' });
 
@@ -463,6 +609,25 @@
     window.location.href = url; // opens the visitor's mail app; nothing is sent from here
   }
 
+  // What the assistant is and the privacy note: open until the first question, then one line the visitor can open.
+  const about = el('details', { class: 'jarvis-sub jarvis-about', open: true }, [
+    el('summary', { id: ids.hint, text: T.aboutShort }),
+    el('p', { id: ids.hintMore, text: T.aboutMore }),
+  ]);
+
+  // Desktop: "Wide" takes the panel to about half of the screen. Only this preference is kept, for the tab session;
+  // the conversation itself is never stored anywhere.
+  const WIDE_KEY = 'jarvis-wide';
+  const wideButton = el('button', {
+    type: 'button',
+    class: 'jarvis-expand',
+    'aria-pressed': 'false',
+    'aria-label': T.expandLabel,
+    onclick: () => setWide(wideButton.getAttribute('aria-pressed') !== 'true', true),
+  }, `[${T.expand}]`);
+
+  const actionsRow = el('p', { id: ids.actions, class: 'jarvis-job-row jarvis-actions-row' }, [jobToggle, guardButton, contactToggle]);
+
   const panel = el('section', {
     id: ids.panel,
     class: 'jarvis-panel',
@@ -475,13 +640,14 @@
       // The 3D core (assets/js/scene.js); decorative.
       el('div', { class: 'jarvis-scene jarvis-scene--panel', 'aria-hidden': 'true' }),
       el('h2', { id: ids.title, class: 'jarvis-title' }, [el('span', { class: 'prompt', 'aria-hidden': 'true', text: 'C:\\> ' }), T.title]),
+      wideButton,
       el('button', { type: 'button', class: 'jarvis-close', 'aria-label': T.closeLabel, onclick: () => close() }, `[${T.close}]`),
     ]),
-    el('p', { class: 'jarvis-sub', id: ids.hint, text: `${T.subtitle} ${T.privacy}` }),
-    log,
+    about,
+    logWrap,
     suggestionList,
     status,
-    el('p', { class: 'jarvis-job-row jarvis-actions-row' }, [jobToggle, guardButton, contactToggle]),
+    actionsRow,
     jobForm,
     contactForm,
     form,
@@ -490,7 +656,76 @@
 
   input.addEventListener('input', () => {
     counter.textContent = T.counter(input.value.length, CONFIG.maxMessageChars);
+    autoGrow();
   });
+
+  /** One line that grows with the text up to 4 lines, then scrolls. Height through the CSSOM (no style attribute). */
+  function autoGrow() {
+    input.style.setProperty('height', 'auto');
+    const cs = window.getComputedStyle(input);
+    const line = parseFloat(cs.lineHeight) || 24;
+    const extra = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+    // Empty: exactly one line, whatever the placeholder's wrapping says.
+    const content = input.value ? input.scrollHeight + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0) : line + extra;
+    input.style.setProperty('height', `${Math.min(content, line * 4 + extra)}px`);
+  }
+
+  function setMore(openMenu) {
+    moreButton.setAttribute('aria-expanded', String(openMenu));
+    actionsRow.classList.toggle('is-open', openMenu);
+  }
+  // An action chosen from the phone menu closes the menu.
+  actionsRow.addEventListener('click', (event) => {
+    if (event.target && event.target.closest && event.target.closest('button')) setMore(false);
+  });
+
+  function readWide() {
+    try {
+      return window.sessionStorage.getItem(WIDE_KEY) === '1';
+    } catch {
+      return false; // storage blocked: the panel just starts narrow
+    }
+  }
+
+  function setWide(wide, remember) {
+    wideButton.setAttribute('aria-pressed', String(wide));
+    panel.classList.toggle('is-wide', wide);
+    if (!remember) return;
+    try {
+      window.sessionStorage.setItem(WIDE_KEY, wide ? '1' : '0');
+    } catch { /* storage blocked: the choice lasts until the page reloads */ }
+  }
+  setWide(readWide(), false);
+
+  /* ---------- Phones: full screen, page scroll locked, the keyboard never covers the last message ---------- */
+
+  function lockPage(lock) {
+    root.classList.toggle('jarvis-locked', lock);
+  }
+
+  /** The visual viewport shrinks when the on-screen keyboard opens: the panel follows it (CSS vars via the CSSOM). */
+  function fitViewport() {
+    const vv = window.visualViewport;
+    if (!state.open || !phone.matches || !vv) {
+      panel.style.removeProperty('--jarvis-vvh');
+      panel.style.removeProperty('--jarvis-vvtop');
+      return;
+    }
+    const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 48;
+    panel.style.setProperty('--jarvis-vvh', `${Math.round(vv.height)}px`);
+    panel.style.setProperty('--jarvis-vvtop', `${Math.round(vv.offsetTop)}px`);
+    if (nearBottom) log.scrollTop = log.scrollHeight;
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitViewport);
+    window.visualViewport.addEventListener('scroll', fitViewport);
+  }
+  const onPhoneChange = () => {
+    lockPage(state.open && phone.matches);
+    fitViewport();
+  };
+  if (phone.addEventListener) phone.addEventListener('change', onPhoneChange);
+  else if (phone.addListener) phone.addListener(onPhoneChange);
   input.addEventListener('keydown', (event) => {
     // Enter sends, Shift+Enter breaks the line.
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
@@ -522,6 +757,9 @@
     state.open = true;
     panel.hidden = false;
     launcher.setAttribute('aria-expanded', 'true');
+    lockPage(phone.matches);
+    fitViewport();
+    autoGrow();
     input.focus();
     loadTurnstile().catch(() => {}); // only now, never on page load
     if (state.health !== 'ok') checkHealth();
@@ -533,6 +771,9 @@
     state.open = false;
     panel.hidden = true;
     launcher.setAttribute('aria-expanded', 'false');
+    lockPage(false);
+    setMore(false);
+    fitViewport();
     launcher.focus();
   }
 
@@ -545,11 +786,56 @@
     sendButton.disabled = busy || state.health === 'down';
     jobSubmit.disabled = busy || state.health === 'down';
     log.setAttribute('aria-busy', String(busy)); // screen readers read the answer once it is complete
-    for (const b of suggestionList.querySelectorAll('button')) b.disabled = busy || state.health === 'down';
+    for (const b of panel.querySelectorAll('.jarvis-suggestions button, .jarvis-next button')) b.disabled = busy || state.health === 'down';
+  }
+
+  /*
+   * Scrolling (phase 5): a new question is brought to the top of the log, so its answer starts right below it and
+   * is read from the beginning, never from the end. If the visitor scrolled up to read something else, nothing
+   * moves: a "↓ New answer" button appears instead.
+   */
+  let programmatic = false;
+  let readingAbove = false;
+
+  function setScroll(top) {
+    programmatic = true;
+    log.scrollTop = Math.max(0, top);
+    window.requestAnimationFrame(() => {
+      programmatic = false;
+    });
   }
 
   function scrollLog() {
-    log.scrollTop = log.scrollHeight;
+    setScroll(log.scrollHeight);
+  }
+
+  /** Puts `node` at the top of the log (the log is the offset parent of its messages: position: relative). */
+  function scrollToNode(node) {
+    setScroll(node.offsetTop - 8);
+    jumpButton.hidden = true;
+    readingAbove = false;
+  }
+
+  log.addEventListener('scroll', () => {
+    if (programmatic) return;
+    readingAbove = log.scrollHeight - log.scrollTop - log.clientHeight > 48;
+    if (!readingAbove) jumpButton.hidden = true;
+  });
+
+  let jumpTarget = null;
+  jumpButton.addEventListener('click', () => {
+    if (jumpTarget) scrollToNode(jumpTarget);
+    jumpButton.hidden = true;
+  });
+
+  /** A new answer: scroll to its question if the visitor is following along, else offer the button. */
+  function showNew(node) {
+    if (readingAbove) {
+      jumpTarget = node;
+      jumpButton.hidden = false;
+    } else {
+      scrollToNode(node);
+    }
   }
 
   /** Error line with the contact e-mail, always (ADR §4: any failure offers the contact). */
@@ -671,18 +957,22 @@
     if (!text || state.busy) return;
     input.value = '';
     counter.textContent = T.counter(0, CONFIG.maxMessageChars);
+    autoGrow();
     ask(text);
   }
 
   function ask(question) {
     if (state.busy || state.health === 'down') return;
     suggestionList.hidden = true;
+    for (const g of log.querySelectorAll('.jarvis-next')) g.remove(); // the old follow-ups were for the last answer
+    about.open = false; // the privacy note becomes one line once the conversation starts
     state.questions.push(question);
-    log.append(el('div', { class: 'jarvis-msg jarvis-msg--user' }, [
+    const asked = el('div', { class: 'jarvis-msg jarvis-msg--user' }, [
       el('p', {}, [el('span', { class: 'jarvis-who', text: `${T.you}: ` }), question]),
-    ]));
-    scrollLog();
-    send(question, state.history.slice());
+    ]);
+    log.append(asked);
+    readingAbove = false;
+    send(question, state.history.slice(), 0, asked);
   }
 
   /** One request. `history` is the snapshot to send, so a retry sends exactly the same conversation. */
@@ -714,15 +1004,31 @@
     msg.append(el('p', {}, el('button', { type: 'button', class: 'jarvis-retry', onclick: () => window.JarvisView.openMenu() }, `[${T.openViewMenu}]`)));
   }
 
-  async function send(question, history, attempt = 0) {
+  async function send(question, history, attempt = 0, asked = null) {
     setBusy(true);
     chatState('waiting');
+    // The answer's place exists from the start, with a blinking cursor (static without motion) while we wait.
     const msg = el('div', { class: 'jarvis-msg jarvis-msg--bot' });
-    const who = el('span', { class: 'jarvis-who', text: `${T.bot}: ` });
-    const body = el('span', { class: 'jarvis-text' });
+    const body = el('div', { class: 'jarvis-text' });
     const cursor = el('span', { class: 'cursor jarvis-cursor', 'aria-hidden': 'true', text: '_' });
-    const para = el('p', {}, [who, body, cursor]);
-    msg.append(para);
+    body.append(el('p', {}, cursor));
+    msg.append(el('p', { class: 'jarvis-who jarvis-who--bot', text: T.bot }), body);
+    log.append(msg);
+    showNew(asked || msg);
+
+    const started = Date.now();
+    let waitTimer = window.setInterval(() => {
+      const s = Math.round((Date.now() - started) / 1000);
+      if (s >= 3) setStatus(T.waitingFor(s));
+    }, 1000);
+    const stopWait = () => {
+      if (waitTimer) window.clearInterval(waitTimer);
+      waitTimer = null;
+    };
+    const drop = () => {
+      stopWait();
+      msg.remove();
+    };
 
     let response;
     try {
@@ -747,6 +1053,7 @@
         }),
       });
     } catch {
+      drop();
       return fail(T.unavailable, () => send(question, history));
     }
 
@@ -754,11 +1061,12 @@
     if (issued) state.session = issued;
 
     if (!response.ok) {
+      drop();
       const info = await response.json().catch(() => ({}));
       if (response.status === 403 && (info.error === 'verification_required' || info.error === 'verification_failed') && attempt === 0) {
         state.session = null; // expired or rejected: one new challenge, then give up
         setBusy(false);
-        return send(question, history, 1);
+        return send(question, history, 1, asked);
       }
       if (response.status === 429) {
         const wait = Number(response.headers.get('Retry-After')) || 60;
@@ -768,22 +1076,28 @@
       return fail(response.status >= 500 ? T.unavailable : T.busy, () => send(question, history));
     }
 
-    log.append(msg);
-    scrollLog();
     let answer = '';
     let meta = null;
     let streamError = null;
     let pendingView = null;
+    // Streaming render: lists and bold appear as they arrive; at most one render per frame.
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      body.replaceChildren(...renderBlocks(parseAnswer(answer, { streaming: true }), null));
+      const tail = body.lastElementChild && body.lastElementChild.tagName === 'UL' ? body.lastElementChild.lastElementChild : body.lastElementChild;
+      (tail || body).append(cursor);
+    };
     try {
       for await (const { event, data } of readSse(response.body)) {
         if (event === 'token' && typeof data.text === 'string') {
           if (!answer) {
+            stopWait();
             setStatus(T.typing);
             chatState('streaming');
           }
           answer += data.text;
-          body.textContent = answer;
-          scrollLog();
+          if (!frame) frame = window.requestAnimationFrame(paint);
         } else if (event === 'view') {
           pendingView = data;
         } else if (event === 'meta') {
@@ -795,9 +1109,12 @@
     } catch {
       streamError = { error: 'network', partial: answer.length > 0 };
     }
+    stopWait();
+    if (frame) window.cancelAnimationFrame(frame);
     cursor.remove();
 
     if (meta) renderAnswer(msg, body, answer, meta, question);
+    else body.replaceChildren(...renderBlocks(parseAnswer(answer), null));
     if (pendingView) onView(pendingView, msg);
     if (meta) attachPanel(msg, meta, 'chat');
     chatState(meta && /^refused|^declined/.test(meta.outcome || '') ? 'refused' : 'idle');
@@ -819,8 +1136,18 @@
     }
 
     remember(question, answer);
+    renderNext(msg, meta);
     setStatus(T.done);
     setBusy(false);
+  }
+
+  /** Follow-up buttons under the latest answer (phase 5); a click asks the question. */
+  function renderNext(msg, meta) {
+    const L = STRINGS[answerLang(meta, lang)];
+    const picks = pickFollowups(meta, state.questions, L.suggested);
+    if (!picks.length) return;
+    msg.append(el('ul', { class: 'jarvis-suggestions jarvis-next', role: 'list', 'aria-label': L.next },
+      picks.map((q) => el('li', {}, el('button', { type: 'button', onclick: () => ask(q) }, q)))));
   }
 
   /** One form at a time: the chat, the job description or the e-mail preview. */
@@ -848,11 +1175,14 @@
     if (text.length < JOB.min) return setStatus(T.jobTooShort);
     if (text.length > JOB.max) return setStatus(T.jobTooLong(JOB.max));
     // The visitor's own text is not echoed into the log: only its size.
-    log.append(el('div', { class: 'jarvis-msg jarvis-msg--user' }, el('p', {}, [
+    const asked = el('div', { class: 'jarvis-msg jarvis-msg--user' }, el('p', {}, [
       el('span', { class: 'jarvis-who', text: `${T.you}: ` }),
       `${T.jobYou} ${T.jobChars(text.length)}`,
-    ])));
-    scrollLog();
+    ]));
+    log.append(asked);
+    about.open = false;
+    readingAbove = false;
+    showNew(asked);
     jobInput.value = '';
     jobCounter.textContent = T.counter(0, JOB.max);
     toggleJob(false);
@@ -925,7 +1255,7 @@
     }
     if (table && table.rows.length) renderMatch(msg, table, summaryText, suggested);
     if (matchMeta) attachPanel(msg, matchMeta, 'match');
-    scrollLog();
+    showNew(msg); // the table is read from its start
     setStatus(T.done);
     chatState('idle');
     setBusy(false);
@@ -1084,7 +1414,9 @@
   function attachPanel(msg, meta, kind) {
     loadPanel().then((P) => {
       const panelNode = P.render(meta, { lang: answerLang(meta, lang), kind });
-      if (panelNode) msg.append(panelNode);
+      if (!panelNode) return;
+      const foot = msg.querySelector('.jarvis-foot');
+      (foot || msg).append(panelNode);
     }).catch(() => {});
   }
 
@@ -1111,26 +1443,18 @@
       if (url && Number.isInteger(c.n)) byN.set(c.n, { ...c, url });
     }
 
-    // Rebuild the text with [n] as links; anything that is not a known citation stays text.
-    const parts = [];
-    let last = 0;
-    for (const m of answer.matchAll(/\[(\d{1,2})\]/g)) {
-      const c = byN.get(Number(m[1]));
-      if (!c) continue;
-      parts.push(answer.slice(last, m.index));
-      parts.push(citationLink(c, `[${c.n}]`, L));
-      last = m.index + m[0].length;
-    }
-    parts.push(answer.slice(last));
-    body.replaceChildren(...parts);
+    // Rebuild the text: lists and bold as DOM nodes, [n] as links; anything that is not a known citation stays text.
+    body.replaceChildren(...renderBlocks(parseAnswer(answer), (n) => (byN.has(n) ? citationLink(byN.get(n), `[${n}]`, L) : null)));
 
     if (meta.rewrite && meta.rewrite.source === 'llm' && rewriteDiffers(question, meta.rewrite.question)) {
       msg.prepend(el('p', { class: 'jarvis-rewrite', text: L.rewritten(meta.rewrite.question) }));
     }
+    // One line under the answer (phase 5): "Sources: [1] … · 👍 👎 · behind this answer" (the panel joins it later).
+    const foot = el('div', { class: 'jarvis-foot' });
     // One entry per document; its numbers are the citations of that document.
     const groups = groupSources([...byN.values()], meta.retrieval && meta.retrieval.chunks).filter((g) => safeUrl(g.source_url));
     if (groups.length) {
-      msg.append(el('p', { class: 'jarvis-sources' }, [
+      foot.append(el('span', { class: 'jarvis-sources' }, [
         el('span', { class: 'jarvis-who', text: `${L.sources} ` }),
         ...groups.flatMap((g, i) => [
           i ? ' · ' : '',
@@ -1138,7 +1462,8 @@
         ]),
       ]));
     }
-    if (typeof meta.request_id === 'string') msg.append(feedbackRow(meta.request_id, L));
+    if (typeof meta.request_id === 'string') foot.append(feedbackRow(meta.request_id, L));
+    if (foot.childNodes.length) msg.append(foot);
   }
 
   function citationLink(c, label, L = T) {
@@ -1188,7 +1513,7 @@
     const down = el('button', { type: 'button', class: 'jarvis-vote', 'aria-label': L.notUseful, 'aria-pressed': 'false' }, '👎');
     up.addEventListener('click', () => vote('up', up, down));
     down.addEventListener('click', () => vote('down', down, up));
-    return el('p', { class: 'jarvis-feedback' }, [up, ' ', down, ' ', note]);
+    return el('span', { class: 'jarvis-feedback' }, [up, ' ', down, note]);
   }
 
   setBusy(false);

@@ -346,3 +346,85 @@ describe('jarvis.js: "test a guardrail"', () => {
     }
   });
 });
+
+/* ---------- phase 5: minimal Markdown and follow-ups in jarvis.js ---------- */
+
+function loadChatLibWithDom() {
+  const window: Record<string, unknown> = { location: { hostname: 'daksonc.github.io', href: 'https://daksonc.github.io/' } };
+  const document = { currentScript: null, documentElement: { lang: 'pt-BR' }, createElement: (tag: string) => new FakeNode(tag.toLowerCase()) };
+  runInNewContext(CHAT, { window, document, encodeURIComponent, decodeURIComponent, Array, String, Math, Object, Promise, URL, Number, Set, Map });
+  type Inline = Array<{ t: string; v?: string; n?: number; children?: Inline }>;
+  return window.JarvisChatLib as {
+    parseAnswer: (text: string, opts?: { streaming?: boolean }) => Array<{ type: 'p'; inline: Inline } | { type: 'ul'; items: Inline[] }>;
+    renderBlocks: (blocks: unknown, cite?: (n: number) => unknown) => FakeNode[];
+    pickFollowups: (meta: unknown, asked: string[], fallback?: string[]) => string[];
+  };
+}
+
+/** A compact view of rendered nodes: tags and text, so the tests read like the DOM. */
+function shape(node: FakeNode | string): unknown {
+  if (typeof node === 'string') return node;
+  return { [node.tagName]: node.children.map(shape) };
+}
+
+describe('jarvis.js: minimal Markdown (phase 5)', () => {
+  const lib = loadChatLibWithDom();
+  const html = (text: string, opts?: { streaming?: boolean }, cite?: (n: number) => unknown) => lib.renderBlocks(lib.parseAnswer(text, opts), cite).map(shape);
+
+  it('plain text without markup is one paragraph of text', () => {
+    expect(html('Ele trabalha na Saipos desde 2024.')).toEqual([{ p: ['Ele trabalha na Saipos desde 2024.'] }]);
+  });
+
+  it('"- " lines become a list, **x** becomes <strong>, and citations in the middle of an item become links', () => {
+    const link = (n: number) => { const a = new FakeNode('a'); a.append(`[${n}]`); return a; };
+    expect(html('Ele usa três linguagens [1]:\n- **Go** na Saipos [1]\n- Python [2] e Node.js\n\nQuer saber mais?', undefined, link)).toEqual([
+      { p: ['Ele usa três linguagens ', { a: ['[1]'] }, ':'] },
+      { ul: [{ li: [{ strong: ['Go'] }, ' na Saipos ', { a: ['[1]'] }] }, { li: ['Python ', { a: ['[2]'] }, ' e Node.js'] }] },
+      { p: ['Quer saber mais?'] },
+    ]);
+  });
+
+  it('an unknown citation stays text, and bold may hold a citation', () => {
+    const link = (n: number) => (n === 1 ? (() => { const a = new FakeNode('a'); a.append('[1]'); return a; })() : null);
+    expect(html('**Go [1]** e Rust [9]', undefined, link)).toEqual([{ p: [{ strong: ['Go ', { a: ['[1]'] }] }, ' e Rust ', '[9]'] }]);
+  });
+
+  it('HTML in an answer is text: no element but p, ul, li, strong and the citation links is ever created', () => {
+    const out = html('<script>alert(1)</script> **<img src=x onerror=alert(1)>**\n- <b>x</b>');
+    expect(out).toEqual([
+      { p: ['<script>alert(1)</script> ', { strong: ['<img src=x onerror=alert(1)>'] }] },
+      { ul: [{ li: ['<b>x</b>'] }] },
+    ]);
+  });
+
+  it('"**" without a closing pair stays literal; while streaming it is hidden until it closes', () => {
+    expect(html('Ele usa **Go e Python')).toEqual([{ p: ['Ele usa **Go e Python'] }]);
+    expect(html('Ele usa **Go e Py', { streaming: true })).toEqual([{ p: ['Ele usa Go e Py'] }]);
+    expect(html('Ele usa **Go**', { streaming: true })).toEqual([{ p: ['Ele usa ', { strong: ['Go'] }] }]);
+  });
+
+  it('streaming: the list appears while it arrives, piece by piece, without changing shape at the end', () => {
+    const full = 'Tecnologias:\n- Go [1]\n- Python';
+    let prev: unknown = null;
+    for (let i = 1; i <= full.length; i++) prev = html(full.slice(0, i), { streaming: true });
+    expect(prev).toEqual(html(full));
+    expect(html('Tecnologias:\n-', { streaming: true })).toEqual([{ p: ['Tecnologias:'] }, { ul: [{ li: [] }] }]);
+  });
+});
+
+describe('jarvis.js: follow-up buttons (phase 5)', () => {
+  const lib = loadChatLibWithDom();
+  const meta = (outcome: string, followups?: string[]) => ({ outcome, followups });
+
+  it('3 after an answer, 2 after a refusal or "not documented", none after a page change; never one already asked', () => {
+    const f = ['Quais os resultados na Saipos?', 'E na Delivery Much?', 'Ele fala inglês?', 'Que cursos ele fez?'];
+    expect(lib.pickFollowups(meta('answered', f), ['ele fala ingles'])).toEqual(['Quais os resultados na Saipos?', 'E na Delivery Much?', 'Que cursos ele fez?']);
+    expect(lib.pickFollowups(meta('not_documented', f), [])).toHaveLength(2);
+    expect(lib.pickFollowups(meta('refused_private', f), [])).toHaveLength(2);
+    expect(lib.pickFollowups(meta('view_applied', f), [])).toEqual([]);
+  });
+
+  it('a Worker without meta.followups falls back to the initial suggestions', () => {
+    expect(lib.pickFollowups(meta('answered'), ['Onde ele trabalha?'], ['Onde ele trabalha?', 'Que tipo de time ele procura?'])).toEqual(['Que tipo de time ele procura?']);
+  });
+});

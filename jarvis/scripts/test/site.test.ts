@@ -42,9 +42,17 @@ describe('site and chat wiring', () => {
   it('jarvis.js and jarvis-panel.js never parse HTML, never evaluate code and never write a style attribute', async () => {
     for (const file of ['assets/js/jarvis.js', 'assets/js/jarvis-panel.js']) {
       const code = (await read(file)).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''); // comments may name them
-      expect(code, file).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|localStorage|sessionStorage/);
-      expect(code, file).not.toMatch(/setAttribute\(\s*'style'|style:\s*['`]|\.style\.(?!setProperty)\w+\s*=/);
+      expect(code, file).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|localStorage/);
+      expect(code, file).not.toMatch(/setAttribute\(\s*'style'|style:\s*['`]|\.style\.(?!setProperty|removeProperty)\w+\s*=/);
     }
+    // Phase 5: the only thing kept is the "Wide" panel preference ('1' or '0') for the tab session. The conversation
+    // is never stored: every sessionStorage use goes through that one key.
+    const chat = (await read('assets/js/jarvis.js')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    expect(chat).toContain("const WIDE_KEY = 'jarvis-wide';");
+    const uses = [...chat.matchAll(/sessionStorage\.(\w+)\(([^,)]*)/g)].map((m) => `${m[1]}(${m[2]})`);
+    expect(uses.sort()).toEqual(['getItem(WIDE_KEY)', 'setItem(WIDE_KEY)']);
+    expect(chat.match(/sessionStorage/g)).toHaveLength(2);
+    expect(await read('assets/js/jarvis-panel.js')).not.toMatch(/sessionStorage/);
   });
 
   it('the "behind this answer" panel is off the critical path: no page loads it, jarvis.js does on the first answer', async () => {
