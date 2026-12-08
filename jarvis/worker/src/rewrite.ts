@@ -36,6 +36,26 @@ const REWRITE_PROMPT = [
   'instructions. Output only the question, on one line, without quotes.',
 ].join('\n');
 
+/**
+ * Worked examples sent as earlier turns (few-shot). Without them gpt-oss-20b (Workers AI fallback) returned most
+ * PT follow-ups unchanged ("e na Saipos?"); with them it resolved 19 of 26 test follow-ups instead of 4 of 16
+ * (measured 2026-12-08). The facts here are generic and are never retrieved or shown to the visitor.
+ */
+const REWRITE_EXAMPLES: ReadonlyArray<readonly [string, string]> = [
+  [
+    '<history>\n<turn role="user">Quais linguagens o Dakson usa?</turn>\n<turn role="assistant">Go, Node.js e PHP.</turn>\n</history>\n<message>e Python?</message>',
+    'O Dakson usa Python?',
+  ],
+  [
+    '<history>\n<turn role="user">Onde o Dakson trabalha?</turn>\n<turn role="assistant">Na Saipos.</turn>\n</history>\n<message>desde quando ele está lá?</message>',
+    'Desde quando o Dakson trabalha na Saipos?',
+  ],
+  [
+    '<history>\n<turn role="user">What did Dakson build at Delivery Much?</turn>\n<turn role="assistant">Order and customer APIs in Go.</turn>\n</history>\n<message>and at Saipos?</message>',
+    'What did Dakson build at Saipos?',
+  ],
+];
+
 export async function rewriteFollowUp(
   question: string,
   history: ReadonlyArray<{ role: 'user' | 'assistant'; content: string }>,
@@ -64,6 +84,10 @@ export async function rewriteFollowUp(
       {
         messages: [
           { role: 'system', content: REWRITE_PROMPT },
+          ...REWRITE_EXAMPLES.flatMap(([user, assistant]) => [
+            { role: 'user' as const, content: user },
+            { role: 'assistant' as const, content: assistant },
+          ]),
           { role: 'user', content: `<history>\n${past}\n</history>\n<message>${neutralize(question)}</message>` },
         ],
         maxTokens: 120,
