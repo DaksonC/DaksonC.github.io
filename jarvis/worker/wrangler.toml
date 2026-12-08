@@ -13,7 +13,7 @@ enabled = true
 binding = "DB"
 database_name = "jarvis"
 # Paste the id printed by `wrangler d1 create jarvis` (SETUP.md step 3). Not a secret.
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "e4519ba8-c1a1-43c5-b41b-fe8d731bd27e"
 migrations_dir = "migrations"
 
 [[vectorize]]

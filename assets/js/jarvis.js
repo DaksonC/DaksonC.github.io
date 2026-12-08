@@ -28,7 +28,7 @@
   if (isLocal) {
     const devApi = document.querySelector('meta[name="jarvis-dev-api"]');
     CONFIG.apiUrl = devApi ? devApi.getAttribute('content') : 'http://localhost:8787';
-    CONFIG.turnstileSiteKey = '1x00000000000000000000BB';
+    CONFIG.turnstileSiteKey = '0x4AAAAAAGlTSTuYSwxXc59D';
   }
   if (!window.fetch || !window.ReadableStream || !window.TextDecoder || /^REPLACE/.test(CONFIG.turnstileSiteKey)) return;
 
