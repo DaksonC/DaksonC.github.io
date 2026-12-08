@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://jarvis.daksonc.workers.dev; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Estatísticas | daksonc.github.io</title>
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="../assets/css/stats.css">
+  <script src="../assets/js/theme.js"></script>
+  <script src="../assets/js/stats-panel.js" defer></script>
+</head>
+<body>
+  <main class="wrap stats" id="main">
+    <h1><span class="prompt" aria-hidden="true">C:\&gt; </span>stats</h1>
+    <p class="dim">Painel privado. Só contagens anônimas: nada aqui identifica um visitante.</p>
+
+    <form class="stats-login" id="stats-login">
+      <label for="stats-token">Token</label>
+      <input id="stats-token" name="token" type="password" autocomplete="current-password" required minlength="32" spellcheck="false">
+      <button type="submit">[Entrar]</button>
+      <p class="stats-error" id="stats-error" role="alert"></p>
+    </form>
+
+    <div id="stats-view" hidden>
+      <div class="stats-toolbar" role="group" aria-label="Período">
+        <button type="button" data-days="7" aria-pressed="false">[7 dias]</button>
+        <button type="button" data-days="30" aria-pressed="true">[30 dias]</button>
+        <button type="button" data-days="90" aria-pressed="false">[90 dias]</button>
+        <button type="button" id="stats-logout">[Sair]</button>
+      </div>
+      <p class="dim" id="stats-period" aria-live="polite"></p>
+      <div id="stats-content"></div>
+    </div>
+  </main>
+  <noscript><p class="wrap">O painel precisa de JavaScript.</p></noscript>
+</body>
+</html>

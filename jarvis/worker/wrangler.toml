@@ -13,7 +13,7 @@ enabled = true
 binding = "DB"
 database_name = "jarvis"
 # Paste the id printed by `wrangler d1 create jarvis` (SETUP.md step 3). Not a secret.
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "e4519ba8-c1a1-43c5-b41b-fe8d731bd27e"
 migrations_dir = "migrations"
 
 [[vectorize]]
@@ -62,12 +62,18 @@ CLASSIFIER_PROVIDERS = "groq,workers-ai"
 REWRITE_PROVIDERS = "groq,workers-ai"
 GENERATION_PROVIDERS = "groq,workers-ai,gemini"
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
-GROQ_MODEL_SMALL = "llama-3.1-8b-instant"
+# llama-3.1-8b-instant was shut down on GroqCloud on 2026-08-16 (HTTP 404); Groq recommends gpt-oss-20b instead.
+GROQ_MODEL_SMALL = "openai/gpt-oss-20b"
 GROQ_MODEL_LARGE = "openai/gpt-oss-120b"
 # Extra JSON merged into the request body of the large Groq model (gpt-oss spends output tokens on reasoning).
 GROQ_LARGE_EXTRA_BODY = '{"reasoning_effort":"low"}'
-WORKERS_AI_MODEL_SMALL = "@cf/meta/llama-3.1-8b-instruct"
-WORKERS_AI_MODEL_LARGE = "@cf/meta/llama-3.1-8b-instruct"
+# The small model reasons too: "low" leaves room in the classifier and rewrite budgets for the answer.
+GROQ_SMALL_EXTRA_BODY = '{"reasoning_effort":"low"}'
+# @cf/meta/llama-3.1-8b-instruct was deprecated on 2026-05-30 (error 5028); gpt-oss-20b is the ADR §3.2 fallback.
+WORKERS_AI_MODEL_SMALL = "@cf/openai/gpt-oss-20b"
+WORKERS_AI_MODEL_LARGE = "@cf/openai/gpt-oss-20b"
+# gpt-oss reasons before answering: "low" keeps the small budgets (classifier, rewrite) from ending with no text.
+WORKERS_AI_EXTRA_BODY = '{"reasoning_effort":"low"}'
 # Gemini through its OpenAI-compatible endpoint. Check the current Flash model name in AI Studio.
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
 GEMINI_MODEL_SMALL = "gemini-flash-latest"
@@ -82,16 +88,21 @@ LANGFUSE_HOST = "https://cloud.langfuse.com"
 LANGFUSE_SAMPLE_RATE = "0.5"
 # Shadow cost: paid prices in USD per 1M tokens, by model name (checked 2026-12-06).
 #   openai/gpt-oss-120b: Groq paid tier (console.groq.com/docs/models).
-#   llama-3.1-8b-instant: Groq lists no public price ("Contact Sales"); uses the same model's Workers AI price.
-#   @cf/meta/llama-3.1-8b-instruct: Workers AI (developers.cloudflare.com/workers-ai/platform/pricing).
+#   openai/gpt-oss-20b: Groq paid tier (console.groq.com/docs/models, checked 2026-12-08).
+#   @cf/openai/gpt-oss-20b: Workers AI (developers.cloudflare.com/workers-ai/platform/pricing, checked 2026-12-08).
 #   gemini-flash-latest: Gemini 3.8 Flash paid tier until 2026-12-31 (1.50/7.50 from 2027-01-01).
-SHADOW_PRICES = '{"openai/gpt-oss-120b":{"input":0.33,"output":0.71},"llama-3.1-8b-instant":{"input":0.282,"output":0.827},"@cf/meta/llama-3.1-8b-instruct":{"input":0.282,"output":0.827},"gemini-flash-latest":{"input":0.75,"output":3.75},"mock-extractive":{"input":0,"output":0}}'
+SHADOW_PRICES = '{"openai/gpt-oss-120b":{"input":0.33,"output":0.71},"openai/gpt-oss-20b":{"input":0.17,"output":0.36},"@cf/openai/gpt-oss-20b":{"input":0.2,"output":0.3},"gemini-flash-latest":{"input":0.75,"output":3.75},"mock-extractive":{"input":0,"output":0}}'
 # AI Gateway: route Workers AI binding calls through this gateway id ("" = direct). For Groq, set GROQ_BASE_URL to
 # https://gateway.ai.cloudflare.com/v1/<account_id>/<gateway_id>/groq (see SETUP.md). Gemini stays direct.
 AI_GATEWAY_ID = ""
 
 
 # Budgets and timeouts
+# Anonymous visit statistics (ADR §3.10). Cities show by name only from this many sessions in the period.
+STATS_MIN_CITY_SESSIONS = "3"
+STATS_VISIT_RATE_MAX = "60"
+STATS_RATE_MAX = "30"
+STATS_TEST_GEO = "{}"
 MAX_OUTPUT_TOKENS = "700"
 TEMPERATURE = "0.2"
 CLASSIFIER_TIMEOUT_MS = "3000"
@@ -144,12 +155,18 @@ CLASSIFIER_PROVIDERS = ""
 REWRITE_PROVIDERS = "mock"
 GENERATION_PROVIDERS = "mock"
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
-GROQ_MODEL_SMALL = "llama-3.1-8b-instant"
+# llama-3.1-8b-instant was shut down on GroqCloud on 2026-08-16 (HTTP 404); Groq recommends gpt-oss-20b instead.
+GROQ_MODEL_SMALL = "openai/gpt-oss-20b"
 GROQ_MODEL_LARGE = "openai/gpt-oss-120b"
 # Extra JSON merged into the request body of the large Groq model (gpt-oss spends output tokens on reasoning).
 GROQ_LARGE_EXTRA_BODY = '{"reasoning_effort":"low"}'
-WORKERS_AI_MODEL_SMALL = "@cf/meta/llama-3.1-8b-instruct"
-WORKERS_AI_MODEL_LARGE = "@cf/meta/llama-3.1-8b-instruct"
+# The small model reasons too: "low" leaves room in the classifier and rewrite budgets for the answer.
+GROQ_SMALL_EXTRA_BODY = '{"reasoning_effort":"low"}'
+# @cf/meta/llama-3.1-8b-instruct was deprecated on 2026-05-30 (error 5028); gpt-oss-20b is the ADR §3.2 fallback.
+WORKERS_AI_MODEL_SMALL = "@cf/openai/gpt-oss-20b"
+WORKERS_AI_MODEL_LARGE = "@cf/openai/gpt-oss-20b"
+# gpt-oss reasons before answering: "low" keeps the small budgets (classifier, rewrite) from ending with no text.
+WORKERS_AI_EXTRA_BODY = '{"reasoning_effort":"low"}'
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
 GEMINI_MODEL_SMALL = "gemini-flash-latest"
 GEMINI_MODEL_LARGE = "gemini-flash-latest"
@@ -158,8 +175,14 @@ OLLAMA_MODEL_SMALL = "llama3.1:8b"
 OLLAMA_MODEL_LARGE = "llama3.1:8b"
 LANGFUSE_HOST = "https://cloud.langfuse.com"
 LANGFUSE_SAMPLE_RATE = "1"
-SHADOW_PRICES = '{"openai/gpt-oss-120b":{"input":0.33,"output":0.71},"llama-3.1-8b-instant":{"input":0.282,"output":0.827},"@cf/meta/llama-3.1-8b-instruct":{"input":0.282,"output":0.827},"gemini-flash-latest":{"input":0.75,"output":3.75},"mock-extractive":{"input":0,"output":0}}'
+SHADOW_PRICES = '{"openai/gpt-oss-120b":{"input":0.33,"output":0.71},"openai/gpt-oss-20b":{"input":0.17,"output":0.36},"@cf/openai/gpt-oss-20b":{"input":0.2,"output":0.3},"gemini-flash-latest":{"input":0.75,"output":3.75},"mock-extractive":{"input":0,"output":0}}'
 AI_GATEWAY_ID = ""
+# Local: request.cf is often empty, so the statistics use this test geo (ignored in production).
+STATS_MIN_CITY_SESSIONS = "3"
+STATS_VISIT_RATE_MAX = "600"
+STATS_RATE_MAX = "300"
+STATS_TEST_GEO = '{"country":"BR","regionCode":"SC","city":"Florianópolis"}'
+STATS_TOKEN = "local-only-stats-token-not-used-in-production"
 MAX_OUTPUT_TOKENS = "700"
 TEMPERATURE = "0.2"
 CLASSIFIER_TIMEOUT_MS = "3000"

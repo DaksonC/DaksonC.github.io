@@ -71,8 +71,11 @@ export const ConfigSchema = z.object({
   GROQ_MODEL_SMALL: z.string().min(1),
   GROQ_MODEL_LARGE: z.string().min(1),
   GROQ_LARGE_EXTRA_BODY: jsonObject,
+  GROQ_SMALL_EXTRA_BODY: jsonObject,
   WORKERS_AI_MODEL_SMALL: z.string().min(1),
   WORKERS_AI_MODEL_LARGE: z.string().min(1),
+  /** Extra fields merged into every Workers AI request (reasoning models need reasoning_effort to leave room for the answer). */
+  WORKERS_AI_EXTRA_BODY: jsonObject,
   GEMINI_BASE_URL: z.url(),
   GEMINI_MODEL_SMALL: z.string().min(1),
   GEMINI_MODEL_LARGE: z.string().min(1),
@@ -88,6 +91,16 @@ export const ConfigSchema = z.object({
   SHADOW_PRICES: jsonObject.pipe(z.record(z.string(), z.object({ input: z.number().min(0), output: z.number().min(0) }))),
   /** Cloudflare AI Gateway id for the Workers AI binding calls. Empty = direct. */
   AI_GATEWAY_ID: z.string().default(''),
+
+  // Anonymous visit statistics (ADR §3.10)
+  /** A city shows by name in GET /stats only from this many sessions in the period; below it, "other cities". */
+  STATS_MIN_CITY_SESSIONS: posInt,
+  /** /visit events per IP per minute (in-memory, per isolate). */
+  STATS_VISIT_RATE_MAX: posInt,
+  /** /stats requests per IP per 10 minutes (in-memory, per isolate), wrong tokens included. */
+  STATS_RATE_MAX: posInt,
+  /** Local only: geo used when request.cf is empty. Ignored in production. {"country":"BR","regionCode":"SC","city":"..."} */
+  STATS_TEST_GEO: jsonObject.pipe(z.object({ country: z.string().optional(), regionCode: z.string().optional(), city: z.string().optional() })),
 
   MAX_OUTPUT_TOKENS: posInt,
   TEMPERATURE: z.coerce.number().min(0).max(2),
@@ -109,6 +122,8 @@ export const ConfigSchema = z.object({
   LANGFUSE_SECRET_KEY: secret(z.string()),
   /** Only for an authenticated AI Gateway (header cf-aig-authorization). */
   AI_GATEWAY_TOKEN: secret(z.string()),
+  /** Bearer token of GET /stats (the private panel). Unset = /stats answers 503. */
+  STATS_TOKEN: secret(z.string().min(32, 'STATS_TOKEN must have at least 32 characters')),
   /** HMAC key of the session token. */
   SESSION_SECRET: secret(z.string().min(32, 'SESSION_SECRET must have at least 32 characters')),
 });

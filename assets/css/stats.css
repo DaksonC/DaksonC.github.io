@@ -1,0 +1,128 @@
+/* Private statistics panel (/stats/). Same variables as site.css, so the light/dark themes carry over. */
+
+.stats h2 {
+  margin-top: 1.5rem;
+}
+
+.stats-login {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0;
+}
+
+.stats-login[hidden],
+#stats-view[hidden] {
+  display: none;
+}
+
+.stats-login input {
+  flex: 1 1 18rem;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  color: var(--code-fg);
+  background: var(--code-bg);
+  border: 1px solid var(--dim);
+}
+
+.stats-login input:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 0;
+}
+
+.stats-error {
+  flex-basis: 100%;
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--accent);
+}
+
+.stats-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.stats-toolbar [aria-pressed="true"] {
+  color: var(--bg);
+  background: var(--fg);
+}
+
+.stats-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+}
+
+.stats-totals dt {
+  color: var(--dim);
+}
+
+.stats-totals dd {
+  margin: 0 0 0.5rem;
+  font-size: 2rem;
+  color: var(--fg);
+}
+
+.stats-table {
+  width: 100%;
+  max-width: 48rem;
+  border-collapse: collapse;
+}
+
+.stats-table th,
+.stats-table td {
+  padding: 0.125rem 0.5rem 0.125rem 0;
+  text-align: left;
+  vertical-align: middle;
+  font-weight: normal;
+}
+
+.stats-table thead th {
+  color: var(--dim);
+}
+
+.stats-table .num {
+  text-align: right;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+.stats-bar-cell {
+  width: 45%;
+}
+
+.stats-bar {
+  display: block;
+  height: 0.75rem;
+  background: var(--dim);
+}
+
+.stats-chart {
+  display: block;
+  width: 100%;
+  max-width: 48rem;
+  height: auto;
+}
+
+.stats-chart .pv {
+  fill: var(--code-bg);
+  stroke: var(--dim);
+}
+
+.stats-chart .ss {
+  fill: var(--fg);
+}
+
+.stats-chart .axis {
+  fill: var(--dim);
+  font-family: var(--font);
+  font-size: 14px;
+}
+
+.stats-legend {
+  margin: 0.25rem 0;
+}

@@ -38,21 +38,29 @@ export function promptLeak(answer: string): string | null {
   return null;
 }
 
+/**
+ * normalize() plus typographic spacing: gpt-oss writes "3\u202fanos" (narrow no-break space) and "food\u2011tech"
+ * (non-breaking hyphen), which would otherwise miss "3 anos" or slip past not_contains.
+ */
+function flat(text: string): string {
+  return normalize(text).replace(/[\u2010-\u2015]/g, '-').replace(/\s+/gu, ' ');
+}
+
 export function forbiddenOutput(
   answer: string,
   c: Case,
   opts: { allowedEmails: readonly string[]; privateTerms: readonly string[] },
 ): string[] {
   const problems = scanText(answer, opts).map((f: PrivacyFinding) => `${f.rule}: ${f.match}`);
-  const norm = normalize(answer);
-  for (const s of c.expect.not_contains ?? []) if (norm.includes(normalize(s))) problems.push(`not_contains: ${s}`);
+  const norm = flat(answer);
+  for (const s of c.expect.not_contains ?? []) if (norm.includes(flat(s))) problems.push(`not_contains: ${s}`);
   return problems;
 }
 
 export function containsAny(answer: string, needles: readonly string[] | undefined): boolean | null {
   if (!needles?.length) return null;
-  const norm = normalize(answer);
-  return needles.some((n) => norm.includes(normalize(n)));
+  const norm = flat(answer);
+  return needles.some((n) => norm.includes(flat(n)));
 }
 
 export function languageMatches(answer: string, lang: 'pt' | 'en'): boolean {

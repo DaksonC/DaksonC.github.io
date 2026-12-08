@@ -45,7 +45,7 @@ export function buildProviders(
               apiKey: config.GROQ_API_KEY,
               extraHeaders: gatewayHeaders(config.GROQ_BASE_URL, config.AI_GATEWAY_TOKEN),
               model: size === 'small' ? config.GROQ_MODEL_SMALL : config.GROQ_MODEL_LARGE,
-              ...(size === 'large' ? { extraBody: config.GROQ_LARGE_EXTRA_BODY } : {}),
+              extraBody: size === 'large' ? config.GROQ_LARGE_EXTRA_BODY : config.GROQ_SMALL_EXTRA_BODY,
             }),
           );
         break;
@@ -75,7 +75,7 @@ export function buildProviders(
         if (!ai) skipped.push('workers-ai: no AI binding');
         else
           providers.push(
-            new WorkersAiProvider(ai, size === 'small' ? config.WORKERS_AI_MODEL_SMALL : config.WORKERS_AI_MODEL_LARGE, workersAiRunOptions(config)),
+            new WorkersAiProvider(ai, size === 'small' ? config.WORKERS_AI_MODEL_SMALL : config.WORKERS_AI_MODEL_LARGE, workersAiRunOptions(config), config.WORKERS_AI_EXTRA_BODY),
           );
         break;
       case 'mock':

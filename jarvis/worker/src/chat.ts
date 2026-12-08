@@ -171,10 +171,12 @@ async function generate(
   lang: Lang,
   deps: ChatDeps,
   chain: ReturnType<typeof emptyChainResult>,
-  emit: (t: string) => Promise<void>,
+  emitRaw: (t: string) => Promise<void>,
   reply: (k: 'not_documented' | 'busy') => Promise<void>,
 ): Promise<{ outcome: Outcome; interrupted: boolean }> {
   const { config } = deps;
+  // gpt-oss sometimes cites as 【2】; the site and extractCitations read [2]. Single characters, so safe per piece.
+  const emit = (t: string) => emitRaw(t.replace(/【/g, '[').replace(/】/g, ']'));
   const messages = buildAnswerMessages(req.message, chunks, req.history, lang);
   // Hold back the first characters until we know the model is not answering NOT_DOCUMENTED.
   let pending = '';

@@ -60,4 +60,18 @@ describe('site and chat wiring', () => {
     expect(csp.get('script-src')).toEqual(pageCsp(await read('index.html')).get('script-src'));
     expect(html).toContain('<meta name="jarvis-dev-api" content="http://localhost:8788">');
   });
+
+  it('the stats panel is private: noindex, same CSP rules, linked from nowhere, no HTML parsing', async () => {
+    const { apiUrl } = await chatConfig();
+    const html = await read('stats/index.html');
+    expect(html).toMatch(/<meta name="robots" content="noindex[^"]*">/);
+    const csp = pageCsp(html);
+    expect(csp.get('connect-src')).toEqual(["'self'", apiUrl]);
+    expect(csp.get('script-src')).toEqual(["'self'"]);
+    expect([...csp.values()].flat().join(' ')).not.toMatch(/unsafe-inline|unsafe-eval|\*/);
+    for (const page of PAGES) expect(await read(page), page).not.toMatch(/href="[^"]*stats\/?"/);
+    const js = (await read('assets/js/stats-panel.js')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    expect(js).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|localStorage/);
+    expect(/var API = '([^']+)'/.exec(js)?.[1]).toBe(apiUrl);
+  });
 });

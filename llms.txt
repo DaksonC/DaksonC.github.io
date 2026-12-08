@@ -1,0 +1,31 @@
+# Dakson Chaves Cruz
+
+> Dakson Chaves Cruz is a backend software engineer based in Florianópolis, SC, Brazil. He builds distributed systems and LLM features in production: agents, RAG, evaluation, observability and cost.
+
+Backend engineer (Go, Python, Node.js) open to remote and international roles in backend and LLM-powered systems: distributed systems, RAG, agents, evaluation, observability and cost. Based in Florianópolis, SC, Brazil (UTC−3). Contact: daksonc@gmail.com.
+
+Everything below comes from the same reviewed knowledge base that J.A.R.V.I.S., the assistant on the site, answers from. Facts not listed here are not documented.
+
+## Profile
+
+- [About (English)](https://daksonc.github.io/about/): summary, experience with results, projects, skills, education, teamwork and recruiter FAQ
+- [Sobre (Português)](https://daksonc.github.io/pt/sobre/): the same content in Portuguese
+- [Home page (English)](https://daksonc.github.io/): the main page
+- [Página principal (Português)](https://daksonc.github.io/pt/): the main page in Portuguese
+- [Résumé PDF (English)](https://daksonc.github.io/assets/resume/resume-en.pdf)
+- [Currículo PDF (Português)](https://daksonc.github.io/assets/resume/curriculo-pt.pdf)
+
+## Elsewhere
+
+- [LinkedIn](https://www.linkedin.com/in/dakson-chaves-cruz-3b22b7244/)
+- [GitHub](https://github.com/DaksonC)
+
+## Projects
+
+- [J.A.R.V.I.S. architecture decision record](https://github.com/DaksonC/DaksonC.github.io/blob/main/docs/adr/0001-jarvis.md): the site's assistant (hybrid RAG, guardrails, evals, zero cost), in Portuguese
+- [J.A.R.V.I.S. source code](https://github.com/DaksonC/DaksonC.github.io/tree/main/jarvis)
+- [quicknode-cli documentation](https://daksonc.github.io/QuickNode/): open-source CLI that scaffolds Node.js APIs with Clean Architecture
+
+## Optional
+
+- [Full text for LLMs](https://daksonc.github.io/llms-full.txt): the about pages in English and Portuguese as Markdown

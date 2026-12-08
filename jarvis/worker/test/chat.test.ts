@@ -178,6 +178,10 @@ describe('follow-up rewriting', () => {
     expect(r.retrieve).toHaveBeenCalledWith('Qual a stack dele na Saipos?', 'pt');
     expect(llm.calls[0]!.messages[1]!.content).toContain('<question>Qual a stack dele na Saipos?</question>');
     expect(meta.rewrite).toMatchObject({ question: 'Qual a stack dele na Saipos?', source: 'llm', provider: 'groq' });
+    // Few-shot examples come before the visitor's turn, which stays last.
+    const sent = rewriter.calls[0]!.messages;
+    expect(sent.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user', 'assistant', 'user', 'assistant', 'user']);
+    expect(sent.at(-1)!.content).toContain('<message>E na Saipos?</message>');
     expect(meta.intent.checks.rewritten).not.toBeNull();
     expect(meta.tokens.rewrite).not.toBeNull();
     expect(meta.outcome).toBe('answered');
@@ -255,6 +259,16 @@ describe('decideIntent', () => {
     const heuristicOos = { ...c('out_of_scope'), source: 'heuristic' as const };
     expect(decideIntent(heuristicOos, c('career')).label).toBe('out_of_scope');
     expect(decideIntent(heuristicOos, c('injection')).label).toBe('injection');
+  });
+});
+
+describe('fullwidth citations', () => {
+  it('turns 【n】 from gpt-oss into [n] in the text and the citations', async () => {
+    const r = retriever({ chunks: [chunk(1, 'Saipos'), chunk(2, 'Go')], sufficient: true });
+    const llm = new FakeProvider('groq', { kind: 'text', pieces: ['Trabalha na Saipos 【', '1】【2】.'] });
+    const { text, meta } = await run('Onde ele trabalha?', { retriever: r, generationProviders: [llm] });
+    expect(text).toBe('Trabalha na Saipos [1][2].');
+    expect(meta.citations.map((c) => c.n)).toEqual([1, 2]);
   });
 });
 

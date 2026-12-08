@@ -14,7 +14,7 @@
     // The Worker URL. Must also be in connect-src of the CSP in index.html and pt/index.html.
     apiUrl: 'https://jarvis.daksonc.workers.dev',
     // Turnstile site key (public). While it is a placeholder, the chat stays hidden in production.
-    turnstileSiteKey: 'REPLACE_WITH_TURNSTILE_SITE_KEY',
+    turnstileSiteKey: '0x4AAAAAAGlTSTuYSwxXc59D',
     contactEmail: 'daksonc@gmail.com',
     // Same limits as the Worker (MAX_HISTORY_MESSAGES, MAX_MESSAGE_CHARS in wrangler.toml).
     maxHistoryMessages: 6,
@@ -231,6 +231,8 @@
     input.focus();
     loadTurnstile().catch(() => {}); // only now, never on page load
     if (state.health !== 'ok') checkHealth();
+    // Anonymous count of chat opens (assets/js/stats.js): no text, and nothing with GPC or DNT on.
+    if (window.JarvisStats) window.JarvisStats.track('chat_open');
   }
 
   function close() {

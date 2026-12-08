@@ -1,4 +1,4 @@
-import { sha256Hex } from '../../shared/hash.js';
+import { sameSecret } from '../../shared/hash.js';
 import { runChat, type ChatDeps } from './chat.js';
 import { loadConfig, type Config } from './config.js';
 import type { Env } from './env.js';
@@ -13,6 +13,8 @@ import { HybridRetriever } from './retrieval/hybrid.js';
 import { getKbMeta } from './retrieval/store.js';
 import { MemoryIndex, VectorizeIndex, type VectorIndex } from './retrieval/vector.js';
 import { chatRequestSchema, FeedbackRequest, type Meta } from './schemas.js';
+import { stats, statsGeo, visit, VISIT_MAX_BYTES } from './stats/handlers.js';
+import { recordChat } from './stats/store.js';
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -44,6 +46,16 @@ export default {
       if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors);
       if (!allowed) return json({ error: 'origin_not_allowed' }, 403);
       return feedback(request, env, ctx, config, cors);
+    }
+    if (url.pathname === '/visit') {
+      if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors);
+      if (!allowed) return json({ error: 'origin_not_allowed' }, 403);
+      return visit(request, env, config, cors);
+    }
+    if (url.pathname === '/stats') {
+      if (request.method !== 'GET') return json({ error: 'method_not_allowed' }, 405, cors);
+      if (!allowed) return json({ error: 'origin_not_allowed' }, 403);
+      return stats(request, env, config, cors);
     }
     return json({ error: 'not_found' }, 404, cors);
   },
@@ -162,6 +174,20 @@ async function chat(
       await writer.close().catch(() => {});
     }
   })();
+
+  // Anonymous chat statistics (ADR §3.10): intent, outcome, language, country and state. Never the text or the
+  // city, and never the evals. After the stream, so it never delays the answer.
+  if (!isEval) {
+    const geo = statsGeo(request, config);
+    ctx.waitUntil(
+      pipeline.then(async (meta) => {
+        if (!meta) return;
+        await recordChat(env.DB, { lang: meta.lang, intent: meta.intent.label, outcome: meta.outcome }, geo).catch((err: unknown) =>
+          console.error(JSON.stringify({ level: 'error', msg: 'chat stats write failed', error: String(err).slice(0, 200) })),
+        );
+      }),
+    );
+  }
 
   // The trace goes out after the stream is closed, so it never delays the visitor (ADR §3.8).
   const langfuse = langfuseOptions(config);
@@ -291,15 +317,6 @@ export async function verifyHuman(
     sessionSecret: config.SESSION_SECRET ?? null,
     sessionTtlSeconds: config.SESSION_TTL_SECONDS,
   });
-}
-
-/** Compares a presented secret with the configured one through their hashes (no early exit on the first byte). */
-async function sameSecret(presented: string | null, expected: string | undefined): Promise<boolean> {
-  if (!presented || !expected) return false;
-  const [a, b] = await Promise.all([sha256Hex(presented), sha256Hex(expected)]);
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
 }
 
 function buildDeps(env: Env, config: Config, kbVersion: string | null): ChatDeps {
