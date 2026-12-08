@@ -1,6 +1,8 @@
 import { termOverlap } from '../../../shared/text.js';
 import { NOT_DOCUMENTED_TOKEN } from '../prompt.js';
 import { REWRITE_MARKER } from '../rewrite.js';
+import { lexicalView } from '../view-intent.js';
+import { VIEW_MARKER } from '../view-tool.js';
 import { estimateTokens, type CompletionRequest, type LlmProvider, type StreamEvent } from './types.js';
 
 /**
@@ -13,10 +15,24 @@ export class MockProvider implements LlmProvider {
   readonly name = 'mock';
   readonly model = 'mock-extractive';
 
-  constructor(private readonly minOverlap = 0.5) {}
+  constructor(
+    private readonly minOverlap = 0.5,
+    readonly supportsTools = false,
+  ) {}
 
   async *stream(req: CompletionRequest): AsyncGenerator<StreamEvent> {
     const prompt = req.messages.at(-1)?.content ?? '';
+    const system = req.messages[0]?.content ?? '';
+    if (system.startsWith(VIEW_MARKER)) {
+      // set_page_view: keywords stand in for the model (view-intent.ts), as a tool call or in JSON mode.
+      const message = /<message>([\s\S]*?)<\/message>/.exec(req.messages[1]?.content ?? '')?.[1] ?? '';
+      const call = lexicalView(message);
+      const input = req.messages.reduce((n, m) => n + estimateTokens(m.content), 0);
+      if (req.tools && this.supportsTools) yield { type: 'tool_call', name: call.tool, arguments: JSON.stringify(call.args) };
+      else yield { type: 'text', text: JSON.stringify({ tool: call.tool, arguments: call.args }) };
+      yield { type: 'usage', usage: { input, output: 30, estimated: true } };
+      return;
+    }
     const isRewrite = req.messages[0]?.content.startsWith(REWRITE_MARKER) ?? false;
     const output = req.json ? '{"intent":"career","topic":null}' : isRewrite ? this.rewrite(prompt) : this.answer(prompt);
     for (const piece of output.match(/\S+\s*/g) ?? []) {

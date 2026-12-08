@@ -73,6 +73,7 @@
       retry: 'Try again',
       unavailable: 'The assistant is unavailable right now.',
       busy: 'Something went wrong with this answer.',
+      openViewMenu: 'Open the VIEW menu',
       rateLimited: (s) => `Too many questions in a short time. Try again in ${formatWait(s)}.`,
       verifyFailed: 'The human check failed. Try again.',
       contact: 'You can write to Cruz directly: ',
@@ -113,6 +114,7 @@
       retry: 'Tentar de novo',
       unavailable: 'O assistente está indisponível agora.',
       busy: 'Algo deu errado com esta resposta.',
+      openViewMenu: 'Abrir o menu VISUAL',
       rateLimited: (s) => `Muitas perguntas em pouco tempo. Tente de novo em ${formatWait(s)}.`,
       verifyFailed: 'A verificação anti-robô falhou. Tente de novo.',
       contact: 'Você pode escrever direto para o Cruz: ',
@@ -390,8 +392,37 @@
   }
 
   /** One request. `history` is the snapshot to send, so a retry sends exactly the same conversation. */
+  /** The view the visitor has now (only when it differs from the original), so "now hide education" is relative. */
+  function currentView() {
+    const core = window.JarvisViewCore;
+    const v = window.JarvisView && window.JarvisView.current();
+    if (!core || !v || core.isDefault(v)) return null;
+    const { theme, layout, sections, highlight } = v;
+    return { theme, layout, sections, ...(highlight.length ? { highlight } : {}) };
+  }
+
+  /** Chat states for the 3D scene (assets/js/scene.js): waiting, streaming, refused, idle. */
+  function chatState(state) {
+    window.dispatchEvent(new CustomEvent('jarvis-chat', { detail: { state } }));
+  }
+
+  /**
+   * `view` event: a page view the Worker already validated with the closed schema. The site validates it again
+   * (view-core.js) and only selects among existing themes, layouts and IDs. When the change could not be made,
+   * offer the menu instead.
+   */
+  function onView(data, msg) {
+    if (data && data.status === 'applied' && data.view && window.JarvisView) {
+      const r = window.JarvisView.apply(data.view, { silent: true });
+      if (r && r.ok) return;
+    }
+    if (!window.JarvisView || !window.JarvisView.openMenu) return;
+    msg.append(el('p', {}, el('button', { type: 'button', class: 'jarvis-retry', onclick: () => window.JarvisView.openMenu() }, `[${T.openViewMenu}]`)));
+  }
+
   async function send(question, history, attempt = 0) {
     setBusy(true);
+    chatState('waiting');
     const msg = el('div', { class: 'jarvis-msg jarvis-msg--bot' });
     const who = el('span', { class: 'jarvis-who', text: `${T.bot}: ` });
     const body = el('span', { class: 'jarvis-text' });
@@ -413,7 +444,13 @@
           'Content-Type': 'application/json',
           ...(state.session ? { 'X-Jarvis-Session': state.session } : {}),
         },
-        body: JSON.stringify({ message: question, history, lang, ...(turnstile ? { turnstileToken: turnstile } : {}) }),
+        body: JSON.stringify({
+          message: question,
+          history,
+          lang,
+          ...(currentView() ? { view: currentView() } : {}),
+          ...(turnstile ? { turnstileToken: turnstile } : {}),
+        }),
       });
     } catch {
       return fail(T.unavailable, () => send(question, history));
@@ -442,13 +479,19 @@
     let answer = '';
     let meta = null;
     let streamError = null;
+    let pendingView = null;
     try {
       for await (const { event, data } of readSse(response.body)) {
         if (event === 'token' && typeof data.text === 'string') {
-          if (!answer) setStatus(T.typing);
+          if (!answer) {
+            setStatus(T.typing);
+            chatState('streaming');
+          }
           answer += data.text;
           body.textContent = answer;
           scrollLog();
+        } else if (event === 'view') {
+          pendingView = data;
         } else if (event === 'meta') {
           meta = data;
         } else if (event === 'error') {
@@ -461,6 +504,8 @@
     cursor.remove();
 
     if (meta) renderAnswer(msg, body, answer, meta);
+    if (pendingView) onView(pendingView, msg);
+    chatState(meta && /^refused|^declined/.test(meta.outcome || '') ? 'refused' : 'idle');
     if (streamError) {
       if (streamError.partial || answer) {
         msg.classList.add('jarvis-msg--partial');
@@ -484,6 +529,7 @@
   }
 
   function fail(message, retry) {
+    chatState('idle');
     setStatus('');
     errorBlock(message, retry);
     setBusy(false);

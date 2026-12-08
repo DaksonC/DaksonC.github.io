@@ -5,6 +5,7 @@ import type { Env } from './env.js';
 import { checkHuman, isTurnstileTestSecret, TurnstileVerifier, type HumanCheck } from './guard.js';
 import { corsHeaders, isAllowedOrigin, json, sseEvent, sseHeaders } from './http.js';
 import { buildProviders, workersAiRunOptions } from './llm/registry.js';
+import { D1SessionQuota } from './quota.js';
 import { D1RateLimiter } from './ratelimit.js';
 import { maskPii } from '../../shared/mask.js';
 import { exportFeedbackScore, exportTrace, shouldTrace, type LangfuseOptions } from './observability/langfuse.js';
@@ -121,6 +122,8 @@ async function chat(
   const kbVersion = (await getKbMeta(env.DB).catch(() => ({}) as Record<string, string>)).kb_version ?? null;
   const deps = buildDeps(env, config, kbVersion);
   const requestId = crypto.randomUUID();
+  const quota = new D1SessionQuota(env.DB, config.IP_HASH_SALT ?? '');
+  if (Math.random() < 0.02) ctx.waitUntil(quota.cleanup().catch(() => {}));
 
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   const writer = writable.getWriter();
@@ -140,6 +143,9 @@ async function chat(
           answer += text;
           return send('token', { text });
         },
+        emitView: (data) => send('view', data),
+        // Per session (signed token) or, with verification off, per IP; never for the evals.
+        ...(isEval ? {} : { viewQuota: () => quota.take('view', human.session?.sid ?? `ip:${ip}`, config.VIEW_MAX_PER_SESSION, config.SESSION_TTL_SECONDS) }),
       });
       await send('meta', meta);
       if (meta.generation?.interrupted) {
@@ -346,7 +352,8 @@ function buildDeps(env: Env, config: Config, kbVersion: string | null): ChatDeps
   const classifier = buildProviders(config.CLASSIFIER_PROVIDERS, 'small', config, env.AI);
   const rewrite = buildProviders(config.REWRITE_PROVIDERS, 'small', config, env.AI);
   const generation = buildProviders(config.GENERATION_PROVIDERS, 'large', config, env.AI);
-  for (const s of [...classifier.skipped, ...rewrite.skipped, ...generation.skipped]) {
+  const view = buildProviders(config.VIEW_PROVIDERS, 'large', config, env.AI);
+  for (const s of [...classifier.skipped, ...rewrite.skipped, ...generation.skipped, ...view.skipped]) {
     console.warn(JSON.stringify({ level: 'warn', msg: 'provider skipped', reason: s }));
   }
 
@@ -363,5 +370,6 @@ function buildDeps(env: Env, config: Config, kbVersion: string | null): ChatDeps
     classifierProviders: classifier.providers,
     rewriteProviders: rewrite.providers,
     generationProviders: generation.providers,
+    viewProviders: view.providers,
   };
 }

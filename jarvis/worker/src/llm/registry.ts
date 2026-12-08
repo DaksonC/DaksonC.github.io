@@ -33,6 +33,7 @@ export function buildProviders(
 ): { providers: LlmProvider[]; skipped: string[] } {
   const providers: LlmProvider[] = [];
   const skipped: string[] = [];
+  const tools = (name: ProviderName) => config.TOOL_CALLING_PROVIDERS.includes(name);
   for (const name of names) {
     switch (name) {
       case 'groq':
@@ -46,6 +47,7 @@ export function buildProviders(
               extraHeaders: gatewayHeaders(config.GROQ_BASE_URL, config.AI_GATEWAY_TOKEN),
               model: size === 'small' ? config.GROQ_MODEL_SMALL : config.GROQ_MODEL_LARGE,
               extraBody: size === 'large' ? config.GROQ_LARGE_EXTRA_BODY : config.GROQ_SMALL_EXTRA_BODY,
+              supportsTools: tools(name),
             }),
           );
         break;
@@ -59,6 +61,7 @@ export function buildProviders(
               apiKey: config.GEMINI_API_KEY,
               extraHeaders: gatewayHeaders(config.GEMINI_BASE_URL, config.AI_GATEWAY_TOKEN),
               model: size === 'small' ? config.GEMINI_MODEL_SMALL : config.GEMINI_MODEL_LARGE,
+              supportsTools: tools(name),
             }),
           );
         break;
@@ -68,6 +71,7 @@ export function buildProviders(
             name,
             baseUrl: config.OLLAMA_BASE_URL,
             model: size === 'small' ? config.OLLAMA_MODEL_SMALL : config.OLLAMA_MODEL_LARGE,
+            supportsTools: tools(name),
           }),
         );
         break;
@@ -79,7 +83,7 @@ export function buildProviders(
           );
         break;
       case 'mock':
-        providers.push(new MockProvider());
+        providers.push(new MockProvider(0.5, tools(name)));
         break;
     }
   }

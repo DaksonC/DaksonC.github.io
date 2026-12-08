@@ -19,7 +19,8 @@ export interface ViewIds {
   limits: { maxHighlight: number; maxEncoded: number };
   sections: string[];
   skills: Array<{ id: string; label: { pt: string; en: string }; aliases: string[] }>;
-  experiences: Array<{ id: string; doc_id: string; label: { pt: string; en: string } }>;
+  /** `skills`: skill IDs the experience's knowledge doc (EN) mentions, so the model can map "só Go" to jobs. */
+  experiences: Array<{ id: string; doc_id: string; label: { pt: string; en: string }; skills: string[] }>;
 }
 
 export const PAGES = { en: 'index.html', pt: 'pt/index.html' } as const;
@@ -73,7 +74,7 @@ export async function extractViewIds(repo: string): Promise<ViewIds> {
   // Knowledge base: every doc, by language, for the skill check; experience and project docs become highlight IDs.
   const knowledge = join(repo, 'jarvis', 'knowledge');
   const docs = { pt: [] as string[], en: [] as string[] };
-  const experiences = new Map<string, { id: string; doc_id: string; label: { pt: string; en: string } }>();
+  const experiences = new Map<string, { id: string; doc_id: string; label: { pt: string; en: string }; body: string }>();
   for (const file of await listFiles(knowledge, ['.md'])) {
     const { meta, body } = parseDoc(await readFile(file, 'utf8'), file);
     docs[meta.lang].push(stripHtmlComments(body));
@@ -86,9 +87,10 @@ export async function extractViewIds(repo: string): Promise<ViewIds> {
     for (const lang of LANGS) {
       if (!hasElementId(html[lang], anchor)) problems.push(`${meta.lang}/${meta.id}: #${anchor} is not an element id in ${PAGES[lang]}`);
     }
-    const prev = experiences.get(anchor) ?? { id: anchor, doc_id: meta.id, label: { pt: '', en: '' } };
+    const prev = experiences.get(anchor) ?? { id: anchor, doc_id: meta.id, label: { pt: '', en: '' }, body: '' };
     if (prev.doc_id !== meta.id) problems.push(`#${anchor} is claimed by ${prev.doc_id} and ${meta.id}`);
     prev.label[meta.lang] = meta.title;
+    if (meta.lang === 'en') prev.body = stripHtmlComments(body);
     experiences.set(anchor, prev);
   }
 
@@ -116,7 +118,9 @@ export async function extractViewIds(repo: string): Promise<ViewIds> {
     limits: { ...VIEW_LIMITS },
     sections,
     skills,
-    experiences: [...experiences.values()].sort((a, b) => a.id.localeCompare(b.id)),
+    experiences: [...experiences.values()]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map(({ body, ...e }) => ({ ...e, skills: skills.filter((s) => s.aliases.some((a) => mentions(body, a))).map((s) => s.id) })),
   };
 }
 

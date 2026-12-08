@@ -230,7 +230,15 @@
       "label": {
         "pt": "De trainee a Backend Developer na Dataside",
         "en": "Trainee to Backend Developer at Dataside"
-      }
+      },
+      "skills": [
+        "python",
+        "nodejs",
+        "openai",
+        "langchain",
+        "rag",
+        "azure"
+      ]
     },
     {
       "id": "job-dm",
@@ -238,7 +246,13 @@
       "label": {
         "pt": "Backend Developer na Delivery Much",
         "en": "Backend Developer at Delivery Much"
-      }
+      },
+      "skills": [
+        "go",
+        "nodejs",
+        "aws",
+        "redis"
+      ]
     },
     {
       "id": "job-saipos",
@@ -246,7 +260,12 @@
       "label": {
         "pt": "Software Developer na Saipos",
         "en": "Software Developer at Saipos"
-      }
+      },
+      "skills": [
+        "go",
+        "nodejs",
+        "aws"
+      ]
     },
     {
       "id": "proj-featured-ai",
@@ -254,7 +273,10 @@
       "label": {
         "pt": "Projeto J.A.R.V.I.S.",
         "en": "J.A.R.V.I.S. project"
-      }
+      },
+      "skills": [
+        "rag"
+      ]
     },
     {
       "id": "proj-quicknode",
@@ -262,7 +284,11 @@
       "label": {
         "pt": "Projeto quicknode-cli",
         "en": "quicknode-cli project"
-      }
+      },
+      "skills": [
+        "nodejs",
+        "docker"
+      ]
     }
   ]
 }

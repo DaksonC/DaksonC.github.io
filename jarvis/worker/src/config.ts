@@ -102,6 +102,34 @@ export const ConfigSchema = z.object({
   /** Local only: geo used when request.cf is empty. Ignored in production. {"country":"BR","regionCode":"SC","city":"..."} */
   STATS_TEST_GEO: jsonObject.pipe(z.object({ country: z.string().optional(), regionCode: z.string().optional(), city: z.string().optional() })),
 
+  // Generative UI (ADR §3.5): set_page_view with tool calling, JSON mode for providers without it.
+  /** Providers whose models take `tools` (OpenAI format). The others get JSON mode with the same schema. */
+  TOOL_CALLING_PROVIDERS: providers,
+  /** Chain for set_page_view (large model). */
+  VIEW_PROVIDERS: providers,
+  VIEW_MAX_OUTPUT_TOKENS: posInt,
+  VIEW_TIMEOUT_MS: posInt,
+  /** set_page_view calls per chat session (token in X-Jarvis-Session). Then only the buttons. */
+  VIEW_MAX_PER_SESSION: posInt,
+
+  // Job match mode (POST /match)
+  /** Longest job description accepted, in characters. */
+  MATCH_MAX_CHARS: posInt,
+  /** Body limit of /match (the description is longer than a chat message). */
+  MATCH_MAX_BODY_BYTES: posInt,
+  /** Analyses per chat session. */
+  MATCH_MAX_PER_SESSION: posInt,
+  MATCH_MAX_REQUIREMENTS: posInt,
+  /** Requirement extraction (small model). */
+  MATCH_EXTRACT_PROVIDERS: providers,
+  MATCH_EXTRACT_MAX_OUTPUT_TOKENS: posInt,
+  /** Requirement classification against the evidence (large model). */
+  MATCH_PROVIDERS: providers,
+  MATCH_MAX_OUTPUT_TOKENS: posInt,
+  MATCH_TIMEOUT_MS: posInt,
+  /** Chunks per requirement sent to the classifier. */
+  MATCH_CHUNKS_PER_REQUIREMENT: posInt,
+
   MAX_OUTPUT_TOKENS: posInt,
   TEMPERATURE: z.coerce.number().min(0).max(2),
   CLASSIFIER_TIMEOUT_MS: posInt,
