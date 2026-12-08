@@ -1,0 +1,166 @@
+/*
+ * "Behind this answer" panel (ADR-001 §3.8, phase 4). Loaded by jarvis.js with the panel script, on the first
+ * answer. Only the theme variables of site.css and view.css are used (--bg, --text, --fg, --dim, --accent,
+ * --code-bg), so the panel follows the 7 themes, high contrast included, and nothing relies on color alone:
+ * every bar has its number in the text next to it.
+ */
+
+.jp {
+  margin-top: 0.5rem;
+  border-top: 1px dashed var(--dim);
+  padding-top: 0.25rem;
+  font-size: 0.9em;
+}
+
+.jp-summary {
+  cursor: pointer;
+  color: var(--accent);
+  width: fit-content;
+}
+
+.jp-summary::before {
+  content: "[+] ";
+}
+
+.jp[open] > .jp-summary::before {
+  content: "[-] ";
+}
+
+.jp-summary::-webkit-details-marker {
+  display: none;
+}
+
+.jp-summary {
+  list-style: none;
+}
+
+.jp-body {
+  margin-top: 0.25rem;
+}
+
+.jp-sec {
+  margin: 0.5rem 0;
+}
+
+.jp-h {
+  margin: 0 0 0.125rem;
+  font-size: 1em;
+  color: var(--fg);
+}
+
+.jp-h::before {
+  content: "> ";
+  color: var(--dim);
+}
+
+.jp-dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0 0.75rem;
+  margin: 0;
+}
+
+.jp-dl dt {
+  color: var(--dim);
+}
+
+.jp-dl dd {
+  margin: 0;
+  min-width: 0;
+}
+
+@media (max-width: 30rem) {
+  .jp-dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .jp-dl dd {
+    margin-bottom: 0.25rem;
+    padding-left: 1ch;
+  }
+}
+
+.jp-sub,
+.jp-note {
+  color: var(--dim);
+  margin: 0.25rem 0 0;
+}
+
+.jp-attempts {
+  margin: 0;
+  padding-left: 2.5ch;
+}
+
+/* Tables scroll sideways only inside their own box. */
+.jp-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0.25rem 0;
+}
+
+.jp-scroll:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+.jp-table {
+  border-collapse: collapse;
+  min-width: 34rem;
+  font-size: 0.9em;
+}
+
+.jp-table caption {
+  text-align: left;
+  color: var(--dim);
+}
+
+.jp-table th,
+.jp-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.125rem 0.5rem 0.125rem 0;
+  border-bottom: 1px solid var(--code-bg);
+  font-weight: normal;
+}
+
+.jp-table thead th {
+  color: var(--dim);
+}
+
+/* Time per stage: the width comes from the CSSOM (--jp-w), the number is in the label. */
+.jp-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.jp-bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.jp-bar {
+  display: block;
+  height: 0.6em;
+  width: var(--jp-w, 0%);
+  min-width: 1px;
+  background: var(--fg);
+  border: 1px solid var(--fg); /* stays visible in forced colors */
+}
+
+@media (max-width: 30rem) {
+  .jp-bar-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-bottom: 0.25rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .jp-bar {
+    background: CanvasText;
+    border-color: CanvasText;
+  }
+}

@@ -320,3 +320,19 @@
 .jarvis-head .jarvis-title {
   margin-right: auto;
 }
+
+/* "Contact Cruz" (phase 4): the e-mail preview the visitor can edit before it opens. */
+.jarvis-contact-form textarea {
+  width: 100%;
+}
+
+.jarvis-contact-subject {
+  margin: 0 0 0.25rem;
+  color: var(--dim);
+}
+
+.jarvis-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}

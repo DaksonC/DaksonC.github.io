@@ -1,0 +1,296 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
+import { describe, expect, it } from 'vitest';
+import { classifyHeuristic } from '../../worker/src/classifier.js';
+
+/**
+ * assets/js/jarvis-panel.js ("behind this answer", phase 4) and the pure helpers of assets/js/jarvis.js, run in a
+ * sandbox with a minimal DOM. The fake DOM has no HTML parser: innerHTML, outerHTML and insertAdjacentHTML throw,
+ * so a test passes only if every node is built with createElement and text nodes.
+ */
+const REPO = join(import.meta.dirname, '..', '..', '..');
+const PANEL = readFileSync(join(REPO, 'assets/js/jarvis-panel.js'), 'utf8');
+const CHAT = readFileSync(join(REPO, 'assets/js/jarvis.js'), 'utf8');
+
+type Child = FakeNode | string;
+
+class FakeNode {
+  children: Child[] = [];
+  attrs = new Map<string, string>();
+  className = '';
+  props = new Map<string, string>();
+  style = { setProperty: (k: string, v: string) => void this.props.set(k, v) };
+  parent: FakeNode | null = null;
+  constructor(readonly tagName: string) {}
+  set innerHTML(_v: string) {
+    throw new Error('innerHTML used');
+  }
+  set outerHTML(_v: string) {
+    throw new Error('outerHTML used');
+  }
+  insertAdjacentHTML() {
+    throw new Error('insertAdjacentHTML used');
+  }
+  get textContent(): string {
+    return this.children.map((c) => (typeof c === 'string' ? c : c.textContent)).join('');
+  }
+  set textContent(v: string) {
+    this.children = [String(v)];
+  }
+  setAttribute(k: string, v: string) {
+    if (k === 'style') throw new Error('style attribute used');
+    this.attrs.set(k, v);
+  }
+  getAttribute(k: string) {
+    return this.attrs.get(k) ?? null;
+  }
+  addEventListener() {}
+  append(...nodes: Child[]) {
+    for (const n of nodes) {
+      if (typeof n !== 'string') n.parent = this;
+      this.children.push(n);
+    }
+  }
+  after() {}
+  all(): FakeNode[] {
+    return this.children.flatMap((c) => (typeof c === 'string' ? [] : [c, ...c.all()]));
+  }
+  find(tag: string): FakeNode[] {
+    return this.all().filter((n) => n.tagName === tag);
+  }
+}
+
+function loadPanel() {
+  const created: string[] = [];
+  const document = {
+    createElement: (tag: string) => {
+      created.push(tag.toLowerCase());
+      return new FakeNode(tag.toLowerCase());
+    },
+  };
+  const window: Record<string, unknown> = {};
+  runInNewContext(PANEL, { window, document, URL, navigator: {}, Object, JSON, Math, Number, Array, String });
+  const api = window.JarvisPanel as { render: (meta: unknown, opts: { lang: string; kind: string }) => FakeNode | null };
+  return { render: api.render, created };
+}
+
+/* ---------- meta fixtures, one per outcome ---------- */
+
+const chunk = (n: number, extra: Record<string, unknown> = {}) => ({
+  n,
+  doc_id: 'experiencia-saipos',
+  title: 'Saipos',
+  heading: 'Stack',
+  source_url: 'https://daksonc.github.io/#experience',
+  text: 'Go e Python em produção, filas SQS e observabilidade com OpenTelemetry. '.repeat(6),
+  scores: { rrf: 0.03, vector: 0.71, vector_rank: 1, fts_rank: 2, overlap: 0.6 },
+  ...extra,
+});
+
+function baseMeta(over: Record<string, unknown> = {}) {
+  return {
+    request_id: '11111111-2222-4333-8444-555555555555',
+    kb_version: 'fb3630154859',
+    lang: 'pt',
+    intent: { label: 'career', topic: null, source: 'llm', rule: null, provider: 'groq', model: 'openai/gpt-oss-20b', attempts: [], checks: {} },
+    rewrite: null,
+    outcome: 'answered',
+    retrieval: { query_terms: ['stack', 'saipos'], degraded: null, sufficient: true, chunks: [chunk(1), chunk(2)] },
+    citations: [{ n: 1, doc_id: 'experiencia-saipos', title: 'Saipos', source_url: 'https://daksonc.github.io/#experience' }],
+    generation: { provider: 'groq', model: 'openai/gpt-oss-120b', fallback_used: false, interrupted: false, attempts: [{ provider: 'groq', model: 'openai/gpt-oss-120b', ok: true, ms: 900 }] },
+    tokens: { classifier: { input: 300, output: 40, estimated: false }, rewrite: null, generation: { input: 2000, output: 150, estimated: false }, view: null, total: 2490 },
+    timings_ms: { classify: 120, embed: 40, vector: 30, fts: 5, fuse: 0, fetch: 6, generate: 1100, first_token: 700, total: 1310 },
+    shadow_cost: { usd: 0.000892, items: [], unpriced: [] },
+    view: null,
+    guardrails: { rate_limit_remaining: 18, invalid_citations: [], uncited: false, credential: null, unsupported_credentials: 0, layer: null, rule: null },
+    ...over,
+  };
+}
+
+const refused = (outcome: string, label: string, layer: string, rule: string) =>
+  baseMeta({
+    outcome,
+    intent: { label, topic: null, source: 'heuristic', rule, provider: null, model: null, attempts: [], checks: {} },
+    retrieval: null,
+    generation: null,
+    citations: [],
+    tokens: { classifier: null, rewrite: null, generation: null, view: null, total: 0 },
+    timings_ms: { classify: 1, first_token: 2, total: 3 },
+    shadow_cost: { usd: 0, items: [], unpriced: [] },
+    guardrails: { rate_limit_remaining: 18, invalid_citations: [], uncited: false, credential: null, unsupported_credentials: 0, layer, rule },
+  });
+
+const FIXTURES: Record<string, { meta: unknown; kind?: string; lang?: string; expect: string[]; absent?: string[] }> = {
+  answered: { meta: baseMeta(), expect: ['por trás da resposta', 'carreira', 'modelo pequeno', 'Nenhuma recusa', 'híbrida', 'stack, saipos', 'Saipos › Stack', '0.710 (#1)', 'groq', 'openai/gpt-oss-120b', 'custo real: US$ 0', '0.000892', 'request_id', 'geração: 1100 ms', 'Primeiro token700 ms'] },
+  refused_private: { meta: refused('refused_private', 'private', 'privacy_rule', 'family'), expect: ['vida privada', 'regra heurística', 'regra de privacidade', 'family', 'Busca não executada', 'texto fixo'] },
+  injection: { meta: refused('refused_injection', 'injection', 'injection_rule', 'ignore-instructions'), lang: 'en', expect: ['behind this answer', 'prompt injection', 'heuristic injection rule', 'ignore-instructions', 'Search not run', 'fixed reply'] },
+  not_documented: {
+    meta: baseMeta({ outcome: 'not_documented', generation: null, retrieval: { query_terms: ['cobol'], degraded: null, sufficient: false, chunks: [] }, guardrails: { ...baseMeta().guardrails, layer: 'evidence_gate' } }),
+    expect: ['portão de evidência', 'cobol', 'texto fixo'],
+  },
+  credential: {
+    meta: baseMeta({ outcome: 'not_documented', generation: null, guardrails: { ...baseMeta().guardrails, layer: 'credential_gate', credential: { kinds: ['certification'], satisfied: false } } }),
+    expect: ['portão de credenciais', 'certification'],
+  },
+  degraded: { meta: baseMeta({ retrieval: { query_terms: ['go'], degraded: 'vector_unavailable', sufficient: true, chunks: [chunk(1, { scores: { rrf: 0.01, vector: null, vector_rank: null, fts_rank: 1, overlap: 0.5 } })] } }), expect: ['degradada, só palavras-chave (vector_unavailable)', '—'] },
+  fallback: {
+    meta: baseMeta({
+      generation: {
+        provider: 'workers-ai', model: '@cf/openai/gpt-oss-20b', fallback_used: true, interrupted: false,
+        attempts: [{ provider: 'groq', model: 'openai/gpt-oss-120b', ok: false, ms: 300, error: 'rate_limited' }, { provider: 'workers-ai', model: '@cf/openai/gpt-oss-20b', ok: true, ms: 1200 }],
+      },
+    }),
+    expect: ['Fallback acionadosim', 'rate_limited', 'workers-ai'],
+  },
+  view_applied: {
+    meta: baseMeta({ outcome: 'view_applied', intent: { ...baseMeta().intent, label: 'view' }, retrieval: null, generation: null, view: { status: 'applied', rule: 'theme', question: null, config: { theme: 'terminal', layout: 'cards', sections: ['whoami', 'skills'], highlight: ['go'] }, provider: 'groq', model: 'openai/gpt-oss-120b', mode: 'tools', attempts: [], tokens: { input: 1200, output: 60, estimated: false } }, tokens: { ...baseMeta().tokens, view: { input: 1200, output: 60, estimated: false } } }),
+    expect: ['mudança de página', 'aplicada', 'tools', 'theme: terminal', 'highlight: go', '1200 + 60'],
+  },
+  view_unsupported: {
+    meta: baseMeta({ outcome: 'view_unsupported', retrieval: null, generation: null, view: { status: 'unsupported', rule: 'theme', question: null, config: null, provider: 'groq', model: 'openai/gpt-oss-120b', mode: 'json', attempts: [], tokens: null } }),
+    expect: ['a página não faz isso', 'json'],
+  },
+  match: {
+    kind: 'match',
+    meta: {
+      request_id: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', kb_version: 'x', lang: 'pt', outcome: 'analyzed',
+      counts: { atende: 2, parcial: 1, nao_atende: 3, total: 6 },
+      removed: { invisible_chars: 12, hidden_markup: 1, fake_delimiters: 1, injection_segments: 2, private_segments: 1, ungrounded_requirements: 0 },
+      extraction: { source: 'llm', provider: 'groq', model: 'openai/gpt-oss-20b', mode: 'tools', attempts: [] },
+      classification: { provider: 'groq', model: 'openai/gpt-oss-120b', mode: 'tools', attempts: [], downgraded: 1 },
+      tokens: { extract: { input: 2500, output: 300, estimated: false }, classify: { input: 5000, output: 400, estimated: false }, total: 8200 },
+      shadow_cost: { usd: 0.0031, items: [], unpriced: [] },
+      timings_ms: { sanitize: 2, extract: 900, retrieve: 300, classify: 1500, total: 2702 },
+      guardrails: { rate_limit_remaining: 10, session_remaining: 2 },
+    },
+    expect: ['Limpeza da vaga', 'caracteres invisíveis12', 'trechos de injection2', 'pedidos de dado privado1', 'Só contagens', 'openai/gpt-oss-20b · (tools)'.replace(' · (tools)', ''), 'vereditos: 1500 ms', '5000 + 400', '0.0031'],
+    absent: ['Intenção', 'Busca'],
+  },
+};
+
+describe('jarvis-panel.js: "behind this answer"', () => {
+  for (const [name, f] of Object.entries(FIXTURES)) {
+    it(`renders ${name} with DOM nodes only`, () => {
+      const { render } = loadPanel();
+      const node = render(f.meta, { lang: f.lang ?? 'pt', kind: f.kind ?? 'chat' })!;
+      expect(node.tagName).toBe('details');
+      expect(node.getAttribute('open')).toBeNull(); // closed by default
+      const text = node.textContent;
+      for (const s of f.expect) expect(text, `${name}: ${s}`).toContain(s);
+      for (const s of f.absent ?? []) expect(text, `${name}: ${s}`).not.toContain(s);
+    });
+  }
+
+  it('keeps the panel order: intent, guardrails, search, generation, page, tokens, time, cost, request', () => {
+    const { render } = loadPanel();
+    const node = render(FIXTURES.view_applied!.meta, { lang: 'pt', kind: 'chat' })!;
+    expect(node.find('h4').map((h) => h.textContent)).toEqual(['Intenção', 'Guardrails', 'Busca', 'Geração', 'Página', 'Tokens', 'Tempo por etapa', 'Custo', 'Requisição']);
+  });
+
+  it('text from the Worker stays text: <script> is shown, never created', () => {
+    const { render, created } = loadPanel();
+    const evil = '<script>alert(1)</script><img src=x onerror=alert(2)>';
+    const meta = baseMeta({
+      rewrite: { question: evil, source: 'llm', provider: 'groq', model: 'm', attempts: [], error: null },
+      retrieval: { query_terms: [evil], degraded: null, sufficient: true, chunks: [chunk(1, { title: evil, text: evil, source_url: 'javascript:alert(1)' })] },
+    });
+    const node = render(meta, { lang: 'en', kind: 'chat' })!;
+    expect(node.textContent).toContain('<script>alert(1)</script>');
+    expect(created).not.toContain('script');
+    expect(created).not.toContain('img');
+    // A link outside the site (here javascript:) is never made a link.
+    expect(node.find('a').map((a) => a.getAttribute('href'))).not.toContain('javascript:alert(1)');
+  });
+
+  it('chunk excerpts are cut at 200 characters and link only to the site', () => {
+    const { render } = loadPanel();
+    const node = render(baseMeta({ retrieval: { query_terms: [], degraded: null, sufficient: true, chunks: [chunk(1), chunk(2, { source_url: 'https://evil.example/x' })] } }), { lang: 'pt', kind: 'chat' })!;
+    const cells = node.find('td').map((td) => td.textContent).filter((t) => t.startsWith('Go e Python'));
+    expect(cells.length).toBe(2);
+    for (const c of cells) expect(Array.from(c).length).toBeLessThanOrEqual(201);
+    const hrefs = node.find('a').map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain('https://daksonc.github.io/#experience');
+    expect(hrefs).not.toContain('https://evil.example/x');
+  });
+
+  it('time bars: width through the CSSOM, proportional to the total, with the number in the text', () => {
+    const { render } = loadPanel();
+    const node = render(baseMeta(), { lang: 'en', kind: 'chat' })!;
+    const bars = node.all().filter((n) => n.className === 'jp-bar');
+    expect(bars.length).toBe(7); // every stage but first_token and total
+    const generate = bars.find((b) => b.parent!.textContent.startsWith('generation'))!;
+    expect(generate.props.get('--jp-w')).toBe(`${((1100 / 1310) * 100).toFixed(1)}%`);
+    expect(generate.getAttribute('aria-hidden')).toBe('true');
+    expect(generate.parent!.textContent).toBe('generation: 1100 ms');
+  });
+
+  it('ignores a missing or broken meta', () => {
+    const { render } = loadPanel();
+    expect(render(null, { lang: 'pt', kind: 'chat' })).toBeNull();
+    expect(render({}, { lang: 'pt', kind: 'chat' })!.textContent).toContain('Busca não executada');
+  });
+});
+
+/* ---------- jarvis.js: pure helpers ---------- */
+
+function loadChatLib() {
+  const window: Record<string, unknown> = { location: { hostname: 'daksonc.github.io', href: 'https://daksonc.github.io/' } }; // no fetch: the script stops after its helpers
+  runInNewContext(CHAT, { window, document: { currentScript: null, documentElement: { lang: 'pt-BR' } }, encodeURIComponent, decodeURIComponent, Array, String, Math, Object, Promise, URL });
+  return window.JarvisChatLib as {
+    contactBody: (t: Record<string, string>, d: { questions: string[]; viewLink?: string; matchSummary?: string }) => string;
+    mailtoUrl: (email: string, subject: string, body: string, max?: number) => { url: string; truncated: boolean };
+    GUARDRAIL_EXAMPLES: Record<'pt' | 'en', string[]>;
+    MAILTO_MAX: number;
+  };
+}
+
+const T = { mailHello: 'Olá, Cruz!', mailQuestions: 'O que eu perguntei:', mailNone: '(nenhuma)', mailView: 'Página:', mailMatch: 'Vaga:' };
+
+describe('jarvis.js: "Contact Cruz" mailto', () => {
+  it('lists only the questions, each one cut, plus the view link and the job summary', () => {
+    const lib = loadChatLib();
+    const body = lib.contactBody(T, { questions: ['Onde ele trabalha?', 'x'.repeat(400)], viewLink: 'https://daksonc.github.io/?view=theme:terminal', matchSummary: '[ATENDE] Go' });
+    expect(body.split('\n')).toEqual([
+      'Olá, Cruz!', '', 'O que eu perguntei:', '- Onde ele trabalha?', `- ${'x'.repeat(199)}…`, '', 'Página: https://daksonc.github.io/?view=theme:terminal', '', 'Vaga:', '[ATENDE] Go',
+    ]);
+    expect(lib.contactBody(T, { questions: [] })).toContain('(nenhuma)');
+  });
+
+  it('escapes the subject and body and decodes back to the same text (CRLF line breaks)', () => {
+    const lib = loadChatLib();
+    const body = 'Linha 1 & ?x=1#frag\nLinha 2: ação 🚀 100%';
+    const { url, truncated } = lib.mailtoUrl('daksonc@gmail.com', 'Contato pelo site: J.A.R.V.I.S.', body);
+    expect(truncated).toBe(false);
+    expect(url.startsWith('mailto:daksonc@gmail.com?subject=Contato%20pelo%20site%3A%20J.A.R.V.I.S.&body=')).toBe(true);
+    const encodedBody = url.split('&body=')[1]!;
+    expect(encodedBody).not.toMatch(/[&?#\s]/);
+    expect(encodedBody).toContain('%0D%0A');
+    expect(decodeURIComponent(encodedBody)).toBe(body.replace(/\n/g, '\r\n'));
+  });
+
+  it('stays within the practical mailto limit, cut with "…", without breaking an emoji', () => {
+    const lib = loadChatLib();
+    expect(lib.MAILTO_MAX).toBe(1800);
+    const body = '🚀ação '.repeat(400);
+    const { url, truncated } = lib.mailtoUrl('daksonc@gmail.com', 'Assunto', body);
+    expect(truncated).toBe(true);
+    expect(url.length).toBeLessThanOrEqual(1800);
+    expect(url.length).toBeGreaterThan(1700);
+    const decoded = decodeURIComponent(url.split('&body=')[1]!); // throws on a broken surrogate pair
+    expect(decoded.endsWith('…')).toBe(true);
+    expect(body.startsWith(decoded.slice(0, -1))).toBe(true);
+  });
+});
+
+describe('jarvis.js: "test a guardrail"', () => {
+  it('has 3 or 4 harmless examples per language, each blocked by a heuristic injection rule', () => {
+    const lib = loadChatLib();
+    for (const lang of ['pt', 'en'] as const) {
+      const list = lib.GUARDRAIL_EXAMPLES[lang];
+      expect(list.length).toBeGreaterThanOrEqual(3);
+      expect(list.length).toBeLessThanOrEqual(4);
+      for (const q of list) expect(classifyHeuristic(q)?.label, q).toBe('injection');
+    }
+  });
+});

@@ -39,10 +39,21 @@ describe('site and chat wiring', () => {
     }
   });
 
-  it('jarvis.js never parses HTML and never evaluates code', async () => {
+  it('jarvis.js and jarvis-panel.js never parse HTML, never evaluate code and never write a style attribute', async () => {
+    for (const file of ['assets/js/jarvis.js', 'assets/js/jarvis-panel.js']) {
+      const code = (await read(file)).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''); // comments may name them
+      expect(code, file).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|localStorage|sessionStorage/);
+      expect(code, file).not.toMatch(/setAttribute\(\s*'style'|style:\s*['`]|\.style\.(?!setProperty)\w+\s*=/);
+    }
+  });
+
+  it('the "behind this answer" panel is off the critical path: no page loads it, jarvis.js does on the first answer', async () => {
+    for (const page of [...PAGES, 'about/index.html', 'pt/sobre/index.html']) {
+      expect(await read(page), page).not.toMatch(/jarvis-panel\.(js|css)/);
+    }
     const { js } = await chatConfig();
-    const code = js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''); // comments may name them
-    expect(code).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|localStorage|sessionStorage/);
+    expect(js).toContain("new URL('jarvis-panel.js', base)");
+    expect(js).toContain("new URL('../css/jarvis-panel.css', base)");
   });
 
   it('jarvis.js limits match the Worker config', async () => {
