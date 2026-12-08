@@ -14,7 +14,7 @@
     // The Worker URL. Must also be in connect-src of the CSP in index.html and pt/index.html.
     apiUrl: 'https://jarvis.daksonc.workers.dev',
     // Turnstile site key (public). While it is a placeholder, the chat stays hidden in production.
-    turnstileSiteKey: 'REPLACE_WITH_TURNSTILE_SITE_KEY',
+    turnstileSiteKey: '0x4AAAAAAGlTSTuYSwxXc59D',
     contactEmail: 'daksonc@gmail.com',
     // Same limits as the Worker (MAX_HISTORY_MESSAGES, MAX_MESSAGE_CHARS in wrangler.toml).
     maxHistoryMessages: 6,
@@ -28,7 +28,7 @@
   if (isLocal) {
     const devApi = document.querySelector('meta[name="jarvis-dev-api"]');
     CONFIG.apiUrl = devApi ? devApi.getAttribute('content') : 'http://localhost:8787';
-    CONFIG.turnstileSiteKey = '0x4AAAAAAGlTSTuYSwxXc59D';
+    CONFIG.turnstileSiteKey = '1x00000000000000000000BB';
   }
   if (!window.fetch || !window.ReadableStream || !window.TextDecoder || /^REPLACE/.test(CONFIG.turnstileSiteKey)) return;
 
