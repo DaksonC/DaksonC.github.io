@@ -80,7 +80,59 @@
     ],
   };
 
-  window.JarvisChatLib = { contactBody, mailtoUrl, GUARDRAIL_EXAMPLES, MAILTO_MAX };
+  /**
+   * Sources of an answer, one entry per document (phase 5). Three excerpts of the same page used to show as three
+   * identical "Backend Developer na Delivery Much" entries. `chunks` (meta.retrieval.chunks) gives each excerpt's
+   * section ("Title > Section"); when a document has more than one cited excerpt, the entry names the sections.
+   * Every citation number stays: the [n] in the text still point to their document.
+   */
+  function groupSources(citations, chunks) {
+    const headingOf = new Map((chunks || []).map((c) => [c.n, typeof c.heading === 'string' ? c.heading : '']));
+    const groups = [];
+    const byDoc = new Map();
+    for (const c of citations || []) {
+      if (!c || !Number.isInteger(c.n) || typeof c.title !== 'string') continue;
+      const key = typeof c.doc_id === 'string' && c.doc_id ? c.doc_id : `n${c.n}`;
+      let g = byDoc.get(key);
+      if (!g) {
+        g = { doc_id: key, title: c.title, source_url: c.source_url, ns: [], sections: [] };
+        byDoc.set(key, g);
+        groups.push(g);
+      }
+      g.ns.push(c.n);
+      const parts = String(headingOf.get(c.n) || '').split(' > ').map((x) => x.trim()).filter(Boolean);
+      const section = parts.length > 1 ? parts[parts.length - 1] : '';
+      if (section && section !== c.title && !g.sections.includes(section)) g.sections.push(section);
+    }
+    for (const g of groups) {
+      g.ns.sort((a, b) => a - b);
+      g.label = g.ns.length > 1 && g.sections.length ? `${g.title} › ${g.sections.join(', ')}` : g.title;
+    }
+    return groups;
+  }
+
+  /** Lowercase, no accents, no punctuation, single spaces: "Onde ele trabalha?" equals "onde ele trabalha". */
+  function normalizeQuestion(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim();
+  }
+
+  /** "Understood as" is shown only when the rewrite really changed the question (phase 5). */
+  function rewriteDiffers(asked, rewritten) {
+    if (typeof rewritten !== 'string' || !rewritten.trim()) return false;
+    return normalizeQuestion(asked) !== normalizeQuestion(rewritten);
+  }
+
+  /** The language of one answer: meta.lang when it is a known one (a question in English on the PT page), else the page's. */
+  function answerLang(meta, pageLang) {
+    return meta && (meta.lang === 'pt' || meta.lang === 'en') ? meta.lang : pageLang;
+  }
+
+  window.JarvisChatLib = { contactBody, mailtoUrl, GUARDRAIL_EXAMPLES, MAILTO_MAX, groupSources, normalizeQuestion, rewriteDiffers, answerLang };
 
   // Local development (http://localhost or 127.0.0.1): `wrangler dev --env local` and Cloudflare's dummy
   // invisible site key, which always passes. A <meta name="jarvis-dev-api"> (set by jarvis/scripts/serve-site.ts)
@@ -744,7 +796,7 @@
     }
     cursor.remove();
 
-    if (meta) renderAnswer(msg, body, answer, meta);
+    if (meta) renderAnswer(msg, body, answer, meta, question);
     if (pendingView) onView(pendingView, msg);
     if (meta) attachPanel(msg, meta, 'chat');
     chatState(meta && /^refused|^declined/.test(meta.outcome || '') ? 'refused' : 'idle');
@@ -1049,7 +1101,7 @@
   /** Pages of the site: EN at /, PT at /pt/. */
   const pagePath = (pathname) => (/^\/pt(\/|$)/.test(pathname) ? '/pt/' : '/');
 
-  function renderAnswer(msg, body, answer, meta) {
+  function renderAnswer(msg, body, answer, meta, question) {
     const byN = new Map();
     for (const c of meta.citations || []) {
       const url = safeUrl(c.source_url);
@@ -1072,10 +1124,15 @@
     if (meta.rewrite && meta.rewrite.source === 'llm' && typeof meta.rewrite.question === 'string') {
       msg.prepend(el('p', { class: 'jarvis-rewrite', text: T.rewritten(meta.rewrite.question) }));
     }
-    if (byN.size) {
+    // One entry per document; its numbers are the citations of that document.
+    const groups = groupSources([...byN.values()], meta.retrieval && meta.retrieval.chunks).filter((g) => safeUrl(g.source_url));
+    if (groups.length) {
       msg.append(el('p', { class: 'jarvis-sources' }, [
         el('span', { class: 'jarvis-who', text: `${T.sources} ` }),
-        ...[...byN.values()].flatMap((c, i) => [i ? ' ' : '', citationLink(c, `[${c.n}] ${c.title}`)]),
+        ...groups.flatMap((g, i) => [
+          i ? ' · ' : '',
+          citationLink({ n: g.ns[0], title: g.label, url: safeUrl(g.source_url) }, `${g.ns.map((n) => `[${n}]`).join('')} ${g.label}`),
+        ]),
       ]));
     }
     if (typeof meta.request_id === 'string') msg.append(feedbackRow(meta.request_id));

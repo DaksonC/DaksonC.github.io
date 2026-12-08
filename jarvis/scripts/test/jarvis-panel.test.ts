@@ -250,8 +250,52 @@ function loadChatLib() {
     mailtoUrl: (email: string, subject: string, body: string, max?: number) => { url: string; truncated: boolean };
     GUARDRAIL_EXAMPLES: Record<'pt' | 'en', string[]>;
     MAILTO_MAX: number;
+    groupSources: (citations: unknown[], chunks?: unknown[]) => Array<{ doc_id: string; title: string; ns: number[]; sections: string[]; label: string }>;
+    normalizeQuestion: (s: string) => string;
+    rewriteDiffers: (asked: string, rewritten: unknown) => boolean;
+    answerLang: (meta: unknown, pageLang: string) => string;
   };
 }
+
+describe('jarvis.js: sources, "understood as" and labels (phase 5)', () => {
+  const cite = (n: number, doc_id: string, title: string) => ({ n, doc_id, title, source_url: 'https://daksonc.github.io/pt/#experiencia' });
+  const ch = (n: number, heading: string) => ({ n, heading });
+
+  it('groups the citations by document, keeping every number, and names the sections when there is more than one excerpt', () => {
+    const lib = loadChatLib();
+    const dm = 'Backend Developer na Delivery Much';
+    const groups = lib.groupSources(
+      [cite(2, 'experiencia-delivery-much', dm), cite(1, 'perfil', 'Perfil'), cite(3, 'experiencia-delivery-much', dm), cite(5, 'experiencia-delivery-much', dm)],
+      [ch(1, 'Perfil'), ch(2, `${dm} > Cache Redis`), ch(3, `${dm} > Filas`), ch(5, `${dm} > Cache Redis`)],
+    );
+    expect(groups.map((g) => [g.doc_id, g.ns, g.label])).toEqual([
+      ['experiencia-delivery-much', [2, 3, 5], `${dm} › Cache Redis, Filas`],
+      ['perfil', [1], 'Perfil'],
+    ]);
+  });
+
+  it('a single excerpt keeps the plain title; bad entries are skipped', () => {
+    const lib = loadChatLib();
+    expect(lib.groupSources([cite(1, 'skills', 'Tech stack')], [ch(1, 'Tech stack > Cloud')]).map((g) => g.label)).toEqual(['Tech stack']);
+    expect(lib.groupSources([null, { n: 'x' }, cite(4, 'skills', 'Tech stack')], undefined).map((g) => g.ns)).toEqual([[4]]);
+  });
+
+  it('"understood as" only when the rewrite differs after normalizing case, accents and punctuation', () => {
+    const lib = loadChatLib();
+    expect(lib.rewriteDiffers('Onde ele trabalha?', 'onde ele trabalha')).toBe(false);
+    expect(lib.rewriteDiffers('Experiência com Go?', 'Experiencia com GO')).toBe(false);
+    expect(lib.rewriteDiffers('e na Saipos?', 'Qual a stack dele na Saipos?')).toBe(true);
+    expect(lib.rewriteDiffers('x', null)).toBe(false);
+    expect(lib.normalizeQuestion('  Ação, já!  ')).toBe('acao ja');
+  });
+
+  it('labels follow the language of the answer (meta.lang), else the page', () => {
+    const lib = loadChatLib();
+    expect(lib.answerLang({ lang: 'en' }, 'pt')).toBe('en');
+    expect(lib.answerLang({ lang: 'xx' }, 'pt')).toBe('pt');
+    expect(lib.answerLang(null, 'en')).toBe('en');
+  });
+});
 
 const T = { mailHello: 'Olá, Cruz!', mailQuestions: 'O que eu perguntei:', mailNone: '(nenhuma)', mailView: 'Página:', mailMatch: 'Vaga:' };
 
