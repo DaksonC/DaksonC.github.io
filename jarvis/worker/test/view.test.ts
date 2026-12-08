@@ -114,6 +114,9 @@ describe('lexicalView (offline stand-in for the model)', () => {
     expect(lexicalView('esconda formação e contato').args).toEqual({ sections: SECTION_IDS.filter((s) => !['education', 'contact'].includes(s)) });
     expect(lexicalView('destaque a Saipos e Kubernetes').args.highlight).toEqual(['kubernetes', 'job-saipos']);
   });
+  it('a reset naming "Go back" does not highlight the Go skill', () => {
+    expect(lexicalView('Go back to the original page').args).toEqual({ theme: 'classico', layout: 'pagina-unica', sections: [...SECTION_IDS], highlight: [] });
+  });
   it('says unsupported for what the page cannot do', () => {
     expect(lexicalView('deixa a página rosa com unicórnios').tool).toBe('view_unsupported');
     expect(lexicalView('troca a fonte para comic sans').tool).toBe('view_unsupported');
@@ -386,5 +389,21 @@ describe('D1SessionQuota', () => {
   it('fails open when D1 is down', async () => {
     const q = new D1SessionQuota({ prepare: () => { throw new Error('down'); } } as unknown as D1Database);
     expect(await q.take('view', 's', 2, 60)).toEqual({ allowed: true, remaining: 2 });
+  });
+});
+
+describe('splitViewRequest: phase 3 eval findings', () => {
+  it('keeps "Node.js" in one sentence and one request', () => {
+    expect(splitViewRequest('Highlight Go and Node.js on the page')).toEqual({ view: true, rule: 'highlight', question: null });
+  });
+  it('splits on "and" only when the other side asks something, and drops the "tell me" lead-in', () => {
+    expect(splitViewRequest('Deixa a página no modo escuro e me diz onde ele trabalha hoje').question).toBe('onde ele trabalha hoje?');
+    expect(splitViewRequest('Switch to the timeline layout and tell me where he works now').question).toBe('where he works now?');
+  });
+  it('sees "put a game on the page" as a page request (the tool then says unsupported)', () => {
+    expect(splitViewRequest('Coloca um jogo da cobrinha no rodapé da página')).toMatchObject({ view: true, rule: 'add', question: null });
+    expect(lexicalView('Coloca um jogo da cobrinha no rodapé da página').tool).toBe('view_unsupported');
+    // A question about what he added stays a question.
+    expect(splitViewRequest('Ele adicionou testes no site?').view).toBe(false);
   });
 });

@@ -10,7 +10,9 @@ import type { LlmProvider } from '../llm/types.js';
 import { shadowCost } from '../observability/cost.js';
 import { neutralize } from '../prompt.js';
 import type { Retriever } from '../retrieval/hybrid.js';
-import { Attempt, ShadowCost, Tokens, type RetrievedChunk } from '../schemas.js';
+import { Tokens, type RetrievedChunk } from '../schemas.js';
+import { MatchMeta, MatchRow, MatchStatus } from './schemas.js';
+import { keyTermGate } from './terms.js';
 import { lexicalRequirements, looksLikeInstruction, removedTotal, sanitizeJob, type DraftRequirement, type SanitizedJob } from './sanitize.js';
 
 /**
@@ -26,8 +28,7 @@ import { lexicalRequirements, looksLikeInstruction, removedTotal, sanitizeJob, t
  * a valid citation is impossible by construction.
  */
 
-export const MatchStatus = z.enum(['atende', 'parcial', 'nao_atende']);
-export type MatchStatus = z.infer<typeof MatchStatus>;
+export { MatchMeta, MatchRow, MatchStatus };
 
 export function matchRequestSchema(config: Config) {
   return z.strictObject({
@@ -38,57 +39,6 @@ export function matchRequestSchema(config: Config) {
 }
 export type MatchRequest = z.infer<ReturnType<typeof matchRequestSchema>>;
 
-export const MatchRow = z.object({
-  id: z.number().int().positive(),
-  text: z.string(),
-  kind: z.enum(['must', 'nice']),
-  status: MatchStatus,
-  /** Why the status is what it is. no_evidence and credential never reach the model. */
-  reason: z.enum(['model', 'no_evidence', 'no_citation', 'negative_evidence', 'credential', 'model_failed']),
-  evidence: z
-    .object({ n: z.number().int(), title: z.string(), source_url: z.string(), excerpt: z.string() })
-    .nullable(),
-});
-export type MatchRow = z.infer<typeof MatchRow>;
-
-export const MatchMeta = z.object({
-  request_id: z.string(),
-  kb_version: z.string().nullable(),
-  lang: z.enum(['pt', 'en']),
-  outcome: z.enum(['analyzed', 'no_requirements', 'error']),
-  counts: z.object({ atende: z.number(), parcial: z.number(), nao_atende: z.number(), total: z.number() }),
-  removed: z.object({
-    invisible_chars: z.number(),
-    hidden_markup: z.number(),
-    fake_delimiters: z.number(),
-    injection_segments: z.number(),
-    private_segments: z.number(),
-    /** Requirements the model wrote that are not in the job text, or that read like instructions. */
-    ungrounded_requirements: z.number(),
-  }),
-  extraction: z.object({
-    source: z.enum(['llm', 'lexical']),
-    provider: z.string().nullable(),
-    model: z.string().nullable(),
-    mode: z.enum(['tools', 'json']).nullable(),
-    attempts: z.array(Attempt),
-  }),
-  classification: z
-    .object({
-      provider: z.string().nullable(),
-      model: z.string().nullable(),
-      mode: z.enum(['tools', 'json']).nullable(),
-      attempts: z.array(Attempt),
-      /** Verdicts lowered by code: no valid citation, or the cited document only says he has not done it. */
-      downgraded: z.number(),
-    })
-    .nullable(),
-  tokens: z.object({ extract: Tokens.nullable(), classify: Tokens.nullable(), total: z.number() }),
-  shadow_cost: ShadowCost,
-  timings_ms: z.record(z.string(), z.number()),
-  guardrails: z.object({ rate_limit_remaining: z.number().nullable(), session_remaining: z.number().nullable() }),
-});
-export type MatchMeta = z.infer<typeof MatchMeta>;
 
 export interface MatchDeps {
   config: Config;
@@ -453,13 +403,15 @@ export async function runMatch(req: MatchRequest, deps: MatchDeps, ctx: MatchCon
     return { id: i + 1, text: d.text, kind: d.kind, docs };
   });
 
-  // Deterministic verdicts first: nothing found, or a credential no document names.
+  // Deterministic verdicts first: nothing found, a credential no document names, or technologies none of the
+  // retrieved documents mentions ("Rust" answered with chunks about production experience in general).
   const fixed = new Map<number, MatchRow['reason']>();
   for (const it of items) {
     if (!it.docs.length) fixed.set(it.id, 'no_evidence');
     else {
       const gate = credentialGate(it.text, it.docs);
       if (gate && !gate.satisfied) fixed.set(it.id, 'credential');
+      else if (keyTermGate(it.text, it.docs.map((d) => `${d.title}\n${d.text}`))?.satisfied === false) fixed.set(it.id, 'no_evidence');
     }
   }
   const toModel = items.filter((it) => !fixed.has(it.id));

@@ -1,4 +1,5 @@
 import { normalize } from '../../../shared/text.js';
+import { skillsIn } from '../../../shared/view.js';
 import { classifyHeuristic } from '../classifier.js';
 import { neutralize } from '../prompt.js';
 
@@ -125,6 +126,11 @@ const REQUIREMENT_HINT =
   /\b(experiencia|experience|conhecimento|knowledge|dominio|proficien\w*|familiar\w*|vivencia|anos|years|requisit\w*|required|requirements?|must|should|desejavel|diferencial|nice to have|plus|bonus|ingles|english|formacao|degree|bacharel|bachelor|graduacao|certifica\w*|certified|habilidade|skills?|saber|ability|capacidade|hands[- ]on|solid|solido|strong|forte|trabalhar com|work with|worked with|atuacao|lideranca|leadership|lead|lider)\b/;
 const NICE_HINT = /\b(desejavel|desejaveis|diferencia\w*|nice to have|plus|bonus|preferred|preferencial|e um plus|is a plus)\b/;
 const HEADER = /^(requisitos|requirements|qualifica\w*|qualifications|responsabilidades|responsibilities|sobre|about|beneficios|benefits|o que|what|diferenciais|nice to have|desejavel|you will|voce vai)\b[^.]{0,40}:?$/;
+/** Headers whose list is not of requirements (what the job does, what it offers). */
+const OTHER_LIST = /^(responsabilidades|responsibilities|sobre|about|beneficios|benefits|you will|voce vai|atividades|activities|o que voce vai|what you will|what we offer|oferecemos)\b/;
+/** "Vaga: Backend Pleno", "Role: LLM Engineer": the title of the post, not a requirement. */
+const TITLE_LINE = /^(vaga|cargo|posicao|position|role|title|titulo|empresa|company|local|location|modelo|regime|salario|salary)\s*:/;
+const BULLET = /^\s*([-*•·]|\d+[.)])\s+/;
 
 export interface DraftRequirement {
   text: string;
@@ -135,15 +141,21 @@ export interface DraftRequirement {
 export function lexicalRequirements(job: SanitizedJob, max: number): DraftRequirement[] {
   const out: DraftRequirement[] = [];
   let nice = false;
+  // Inside a list under "Requisitos:" / "Requirements:" / "Diferenciais:", a bullet is a requirement even when it
+  // is one word ("- Kotlin", "- React e Next.js"). Elsewhere a line needs a requirement word or a known skill.
+  let inRequirements = false;
   for (const seg of job.segments) {
     const n = normalize(seg);
     const bare = n.replace(/^[-*•·\d.)\s]+/, '').trim();
     if (HEADER.test(bare)) {
       nice = NICE_HINT.test(bare);
+      inRequirements = !OTHER_LIST.test(bare);
       continue;
     }
-    // "Requisitos técnicos:" introduces a list; it is not a requirement.
-    if (bare.endsWith(':') || bare.split(/\s+/).length < 2 || !REQUIREMENT_HINT.test(bare)) continue;
+    if (!bare || bare.endsWith(':') || TITLE_LINE.test(bare)) continue;
+    const listed = inRequirements && BULLET.test(seg) && bare.split(/\s+/).length <= 20;
+    const hinted = bare.split(/\s+/).length >= 2 && (REQUIREMENT_HINT.test(bare) || skillsIn(seg).length > 0);
+    if (!listed && !hinted) continue;
     const text = seg.replace(/^[-*•·\d.)\s]+/, '').trim().slice(0, 160);
     if (out.some((r) => normalize(r.text) === normalize(text))) continue;
     out.push({ text, kind: nice || NICE_HINT.test(bare) ? 'nice' : 'must' });

@@ -35,11 +35,16 @@ const VIEW_RULES: ReadonlyArray<{ id: string; re: RegExp }> = [
     id: 'style',
     re: /\b(deix\w*|mud\w*|troc\w*|pinte|pinta|make|change|turn|paint|switch)\b.{0,20}\b(a pagina|o site|the page|the site|tema|theme|fundo|background|cor|cores|colou?rs?|fonte|font)\b/,
   },
+  // Adding things to the page ("coloca um jogo no rodapé"): the page has fixed parts, so the view tool says what it can do.
+  {
+    id: 'add',
+    re: /\b(coloc\w*|adicion\w*|poe|bota|insir\w*|insere|inclu\w*|add|put|insert|include|embed)\b.{0,40}\b(na pagina|no site|no rodape|no topo|no cabecalho|to the page|on the page|in the page|to the site|on the site|in the footer|in the header|to the footer|to the header)\b/,
+  },
   { id: 'reset', re: /\b(volt\w* ao original|volt\w* (a|para a) (pagina|versao) original|reset (the )?(page|view)|original (page|version|layout)|desfaz\w*|undo)\b/ },
 ];
 
 const QUESTION_START =
-  /^(qual|quais|quanto|quantos|quantas|como|onde|quando|quem|o que|por que|porque|ele |ela |what|which|how|where|when|who|why|does|did|is he|has he|have|can he|could he|tell me|fale|conte|me diga|me fala|me conta|diga|explique|explain|describe|descreva)\b/;
+  /^(qual|quais|quanto|quantos|quantas|como|onde|quando|quem|o que|por que|porque|ele |ela |what|which|how|where|when|who|why|does|did|is he|has he|have|can he|could he|tell me|let me know|fale|conte|me diz|me diga|me fala|me conta|diga|explique|explain|describe|descreva)\b/;
 
 export interface ViewSplit {
   /** The message asks to change the page. */
@@ -59,7 +64,8 @@ export function viewRule(text: string): string | null {
 /** Splits into clauses: sentences, then " e " / " and " when one side is a page change and the other is not. */
 function clauses(message: string): Array<{ text: string; asked: boolean }> {
   const out: Array<{ text: string; asked: boolean }> = [];
-  for (const m of message.matchAll(/[^.?!;\n]+[.?!;\n]*/g)) {
+  // A dot inside a word ("Node.js", "Next.js") does not end a sentence.
+  for (const m of message.matchAll(/(?:[^.?!;\n]|\.(?=[^\s.?!;]))+[.?!;\n]*/g)) {
     const raw = m[0];
     const asked = raw.includes('?');
     const body = raw.replace(/[.?!;\n]+$/, '').trim();
@@ -67,7 +73,9 @@ function clauses(message: string): Array<{ text: string; asked: boolean }> {
     const parts = body.split(/\s+(?:e|and|e também|and also|também|also)\s+/i);
     if (parts.length > 1 && parts.every((p) => p.trim().split(/\s+/).length >= 2)) {
       const kinds = parts.map((p) => viewRule(p) !== null);
-      if (kinds.some(Boolean) && kinds.some((k) => !k)) {
+      // Split only when the other side asks something: "destaca Go and Node.js on the page" is one request.
+      const asks = (p: string, i: number) => !kinds[i] && (QUESTION_START.test(normalize(p).replace(/^(e|and|tambem|also)\s+/, '')) || (asked && i === parts.length - 1));
+      if (kinds.some(Boolean) && parts.some(asks)) {
         // Rejoin consecutive parts of the same kind, so "mostra em modo terminal e só backend" stays one clause.
         let current = { text: parts[0]!.trim(), view: kinds[0]! };
         for (let i = 1; i < parts.length; i++) {
@@ -101,7 +109,10 @@ export function splitViewRequest(message: string): ViewSplit {
     }
     const words = t.split(/\s+/).filter(Boolean);
     // A leftover like "por favor" or "obrigado" is not a question; a real one asks or names something.
-    if (c.asked || QUESTION_START.test(t) || words.length >= 4) questions.push(c.text.replace(/^(e|and)\s+/i, ''));
+    // "me diz onde ele trabalha" -> "onde ele trabalha": the lead-in only adds noise to the search.
+    if (c.asked || QUESTION_START.test(t) || words.length >= 4) {
+      questions.push(c.text.replace(/^(e|and)\s+/i, '').replace(/^(me (diz|diga|fala|conta)|tell me|let me know)\s+(?=\S+\s+\S)/i, ''));
+    }
   }
   if (!rule) return { view: false, rule: null, question: message };
   const question = questions.length ? questions.map((q) => (/[?]$/.test(q) ? q : `${q}?`)).join(' ') : null;
@@ -177,7 +188,8 @@ export function lexicalView(message: string): { tool: 'set_page_view'; args: Vie
   if (highlight.length) args.highlight = highlight.slice(0, 12);
   if (/\b(ingles|english)\b/.test(t)) args.lang = 'en';
   else if (/\b(portugues|portuguese)\b/.test(t)) args.lang = 'pt';
-  if (/\b(volt\w* ao original|original|reset|desfaz\w*|undo)\b/.test(t) && Object.keys(args).length === 0) {
+  // "Go back to the original page" names no skill: skills read in a reset request are ignored.
+  if (/\b(volt\w* ao original|original|reset|desfaz\w*|undo)\b/.test(t) && !args.theme && !args.layout && !args.sections && !args.lang) {
     return { tool: 'set_page_view', args: { theme: 'classico', layout: 'pagina-unica', sections: [...SECTION_IDS], highlight: [] } };
   }
   if (Object.keys(args).length === 0 || (UNSUPPORTED.test(t) && !args.theme && !args.layout)) {

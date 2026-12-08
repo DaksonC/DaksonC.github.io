@@ -4,6 +4,7 @@ import type { CompletionRequest, LlmProvider, StreamEvent } from '../src/llm/typ
 import { MockProvider } from '../src/llm/mock.js';
 import { bestExcerpt, matchSummary, MatchMeta, runMatch, suggestedView, type MatchDeps, type MatchRow } from '../src/match/pipeline.js';
 import { lexicalRequirements, looksLikeInstruction, sanitizeJob } from '../src/match/sanitize.js';
+import { keyTermGate, keyTerms } from '../src/match/terms.js';
 import { buildMatchOtlp } from '../src/observability/langfuse.js';
 import type { HybridResult, Retriever } from '../src/retrieval/hybrid.js';
 import type { RetrievedChunk } from '../src/schemas.js';
@@ -364,5 +365,47 @@ describe('POST /match', () => {
     const body = JSON.stringify(buildMatchOtlp({ meta, jobChars: 321, sessionId: 's', env: 'test', startedAt: 0, endedAt: 1 }));
     expect(body).toContain('[321 chars, not recorded]');
     expect(body).not.toMatch(/ACME|Kafka|Rust|Experiência/);
+  });
+});
+
+describe('key-term gate', () => {
+  it('finds tech-shaped terms only, with skill aliases and synonyms', () => {
+    expect(keyTerms('Production experience with Rust').map((v) => v[0])).toEqual(['rust']);
+    expect(keyTerms('Experiência com Node.js e APIs REST').map((v) => v[0])).toEqual(['node.js', 'api', 'rest']);
+    expect(keyTerms('Formação em Ciência da Computação')).toEqual([]);
+    expect(keyTerms('Solid SQL').flat()).toContain('postgres');
+  });
+  it('fails only when no term appears in the retrieved documents', () => {
+    const docs = ['He has used Node.js and Go at work.', 'Projects with PostgreSQL.'];
+    expect(keyTermGate('Production experience with Rust', docs)).toEqual({ terms: ['rust'], satisfied: false });
+    expect(keyTermGate('Node.js and Terraform', docs)?.satisfied).toBe(true);
+    expect(keyTermGate('Strong SQL skills', docs)?.satisfied).toBe(true);
+    expect(keyTermGate('Good communication', docs)).toBeNull();
+  });
+  it('fixes the verdict before the model: Rust answered with chunks about production experience', async () => {
+    const p = sycophant((id, prompt) => {
+      const n = new RegExp(`<evidence for="${id}">\\s*<document n="(\\d+)"`).exec(prompt)?.[1];
+      return n ? [Number(n)] : [];
+    });
+    const kb = retriever();
+    kb.retrieve.mockImplementation(async () => {
+      const chunks = [chunk('prod', 'exp-saipos', 'Saipos\nEle trabalha com sistemas em produção há anos.')];
+      return { query_terms: [], chunks, sufficient: true, degraded: null, timings: { embed: 0, vector: 0, fts: 0, fuse: 0, fetch: 0 } };
+    });
+    const { rows } = await match('Requisitos:\n- Production experience with Rust\n- Experiência com sistemas em produção', { matchProviders: [p], retriever: kb });
+    expect(rows.find((r) => r.text.includes('Rust'))).toMatchObject({ status: 'nao_atende', reason: 'no_evidence', evidence: null });
+    // Without tech terms the gate does not apply: the model's verdict (with a valid citation) stands.
+    expect(rows.find((r) => r.text.includes('sistemas'))).toMatchObject({ status: 'atende', reason: 'model' });
+  });
+});
+
+describe('lexical requirements: lists under a requirements header', () => {
+  it('takes one-word bullets and skips the title and other lists', () => {
+    const job = sanitizeJob('Vaga: Desenvolvedor(a) Frontend\nRequisitos:\n- React e Next.js\n- Kotlin\nResponsabilidades:\n- Participar de reuniões\nDiferenciais:\n- Redis');
+    expect(lexicalRequirements(job, 15)).toEqual([
+      { text: 'React e Next.js', kind: 'must' },
+      { text: 'Kotlin', kind: 'must' },
+      { text: 'Redis', kind: 'nice' },
+    ]);
   });
 });
