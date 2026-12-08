@@ -1,4 +1,4 @@
-import { Meta } from '../../worker/src/schemas.js';
+import { PublicMeta as Meta } from '../../worker/src/schemas.js';
 import { MatchMeta, MatchRow } from '../../worker/src/match/schemas.js';
 import type { Case } from './dataset.js';
 

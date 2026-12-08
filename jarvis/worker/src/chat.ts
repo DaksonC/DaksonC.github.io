@@ -9,7 +9,7 @@ import { buildAnswerMessages, fixedReply, NOT_DOCUMENTED_TOKEN } from './prompt.
 import type { HybridResult, Retriever } from './retrieval/hybrid.js';
 import { rewriteFollowUp, type Rewrite } from './rewrite.js';
 import type { QuotaResult } from './quota.js';
-import type { ChatRequest, Meta, Outcome, RetrievedChunk, Tokens } from './schemas.js';
+import type { ChatRequest, GuardrailLayer, Meta, Outcome, RetrievedChunk, Tokens } from './schemas.js';
 import { splitViewRequest, type ViewSplit } from './view-intent.js';
 import { runViewTool, viewReply, type ViewOutcome } from './view-tool.js';
 
@@ -100,6 +100,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
   let generationRan = false;
   let interrupted = false;
   let credential: CredentialGate | null = null;
+  let layer: GuardrailLayer | null = null;
 
   const reply = async (kind: Parameters<typeof fixedReply>[0]) => emit(fixedReply(kind, lang, config.CONTACT_EMAIL));
 
@@ -132,12 +133,15 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     outcome = view?.status === 'applied' ? 'view_applied' : view?.status === 'unsupported' ? 'view_unsupported' : 'view_failed';
   } else if (intent.label === 'injection') {
     outcome = 'refused_injection';
+    layer = intent.source === 'heuristic' ? 'injection_rule' : 'classifier';
     await reply('injection');
   } else if (intent.label === 'private') {
     outcome = intent.topic === 'salary' ? 'declined_topic' : 'refused_private';
+    layer = intent.source === 'heuristic' ? 'privacy_rule' : 'classifier';
     await reply(intent.topic === 'salary' ? 'declined' : 'private');
   } else if (intent.label === 'out_of_scope') {
     outcome = 'refused_out_of_scope';
+    layer = intent.source === 'heuristic' ? 'scope_rule' : 'classifier';
     await reply('out_of_scope');
   } else {
     try {
@@ -154,10 +158,12 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
       await reply('busy');
     } else if (!retrieval.sufficient || retrieval.chunks.length === 0) {
       outcome = 'not_documented';
+      layer = 'evidence_gate';
       await reply('not_documented');
     } else if ((credential = credentialGate(question, retrieval.chunks)) && !credential.satisfied) {
       // A certification, award, degree or leadership title that no retrieved chunk names: never ask the model.
       outcome = 'not_documented';
+      layer = 'credential_gate';
       await reply('not_documented');
     } else {
       generationRan = true;
@@ -165,6 +171,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
       const g = await generate({ ...req, message: question }, retrieval.chunks, lang, deps, chain, emit, reply);
       outcome = g.outcome;
       interrupted = g.interrupted;
+      if (outcome === 'not_documented') layer = 'model'; // the model answered NOT_DOCUMENTED
       timings.generate = Date.now() - t;
       mark('generate', t);
     }
@@ -191,6 +198,7 @@ export async function runChat(req: ChatRequest, deps: ChatDeps, ctx: ChatContext
     credential,
     unsupportedCredentials: outcome === 'answered' ? unsupportedCredentialClaims(answer, retrieval?.chunks ?? []) : [],
     view,
+    layer,
   });
 }
 
@@ -310,6 +318,7 @@ function buildMeta(p: {
   credential: CredentialGate | null;
   unsupportedCredentials: string[];
   view: (ViewOutcome & { rule: string | null; question: string | null }) | null;
+  layer: GuardrailLayer | null;
 }): Meta {
   const sum = (x: Tokens | null) => (x ? x.input + x.output : 0);
   const add = (a: Tokens | null, b: Tokens | null): Tokens | null =>
@@ -402,6 +411,8 @@ function buildMeta(p: {
       uncited: p.outcome === 'answered' && p.citations.length === 0,
       credential: p.credential,
       unsupported_credentials: p.unsupportedCredentials.length,
+      layer: p.layer,
+      rule: p.layer === 'injection_rule' || p.layer === 'privacy_rule' || p.layer === 'scope_rule' ? p.intent.rule : null,
     },
   };
 }

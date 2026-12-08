@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Meta } from '../../worker/src/schemas.js';
+import type { PublicMeta as Meta } from '../../worker/src/schemas.js';
 
 export interface JudgeConfig {
   baseUrl: string;

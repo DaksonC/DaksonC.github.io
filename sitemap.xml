@@ -29,4 +29,18 @@
     <xhtml:link rel="alternate" hreflang="pt" href="https://daksonc.github.io/pt/sobre/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://daksonc.github.io/about/"/>
   </url>
+  <url>
+    <loc>https://daksonc.github.io/testing/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://daksonc.github.io/testing/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://daksonc.github.io/pt/testes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://daksonc.github.io/testing/"/>
+  </url>
+  <url>
+    <loc>https://daksonc.github.io/pt/testes/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://daksonc.github.io/testing/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://daksonc.github.io/pt/testes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://daksonc.github.io/testing/"/>
+  </url>
 </urlset>

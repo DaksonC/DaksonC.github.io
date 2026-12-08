@@ -1,64 +1,131 @@
-# daksonc.github.io
+# daksonc.github.io and J.A.R.V.I.S.
 
-Personal professional page of Dakson Chaves Cruz: a DOS-terminal-style, bilingual (EN/PT) static site.
+[Versão em português](README.pt.md)
 
-Architecture follows **ADR-001 — Arquitetura do site pessoal profissional**: plain HTML, CSS and JavaScript, no framework, no build step, no third-party resources.
+The personal site of Dakson Chaves Cruz, backend engineer: a bilingual (EN/PT) static site in plain HTML, CSS and JavaScript on GitHub Pages, with **J.A.R.V.I.S.**, an assistant that answers recruiters about his career.
 
+J.A.R.V.I.S. is the featured AI project, and the point is not the chat. It is the engineering you can check:
+
+- the evals are published at [daksonc.github.io/testing](https://daksonc.github.io/testing/);
+- every answer has a "behind this answer" panel with the intent, the guardrail that decided, the excerpts used with their scores, the model, the tokens, the time per stage and the cost;
+- the guardrails can be tested from the chat ("test a guardrail");
+- the cost is documented: **US$ 0**, on free tiers without a card on file.
+
+What the assistant does:
+
+- **Answers about Cruz with sources** (hybrid RAG). Without a source, it says it is not documented and offers the contact.
+- **Changes the page on request** ("terminal theme, backend only"). The model fills a closed schema; the site applies it.
+- **Compares a pasted job description** with his documented experience, requirement by requirement, with evidence quoted from the documents.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  V[Visitor] --> S[GitHub Pages<br/>HTML, CSS, JS]
+  S -- "POST /chat, /match (SSE)" --> W[Cloudflare Worker<br/>TypeScript, Zod]
+  W --> TS[Turnstile + rate limit]
+  TS --> H[Heuristic classifier<br/>injection, privacy, scope]
+  H -->|refused| F[Fixed reply<br/>no search]
+  H --> C[Small model classifier<br/>gpt-oss-20b]
+  C -->|page change| VT["set_page_view<br/>closed schema"]
+  C --> R[Hybrid search<br/>Vectorize bge-m3 + D1 FTS5<br/>Reciprocal Rank Fusion]
+  R --> G[Evidence and<br/>credentials gates]
+  G -->|no evidence| F
+  G --> L[gpt-oss-120b on Groq<br/>fallback: Workers AI, Gemini]
+  L --> K[Citation checks]
+  K -- "tokens + meta" --> S
+  W -. "after the stream" .-> LF[Langfuse traces<br/>masked text]
+  E[Evals: golden dataset<br/>GitHub Actions] -. "mock on every PR,<br/>live by hand" .-> W
 ```
-index.html               English page (main audience)
-pt/index.html            Portuguese page
-assets/css/site.css      Terminal look, WCAG 2.2 AA, CRT effects (only with [FX: ON])
-assets/js/site.js        Progressive enhancement: boot screen, ASCII developer scene, FX and light/dark switches, optional command line
-assets/js/theme.js       Applies the saved light theme before first paint (no dark flash)
-assets/fonts/            VT323 (SIL Open Font License, see OFL.txt)
-assets/img/              favicon.svg, og.png (LinkedIn preview, 1200x630)
-assets/resume/           Résumé PDFs generated from the pages (no phone, no metadata)
-scripts/build_resume.py  Regenerates the PDFs from <main> of each page
-docs/adr/                Architecture decision records (0001: J.A.R.V.I.S.)
-jarvis/                  J.A.R.V.I.S. assistant backend (Cloudflare Worker, knowledge base, evals); not part of the page, see jarvis/README.md
-```
+
+The decisions are in [ADR-001](docs/adr/0001-jarvis.md), in Portuguese, and the backend is documented in [jarvis/README.md](jarvis/README.md).
+
+## Key decisions
+
+| Decision | Why | ADR |
+|---|---|---|
+| Zero cost, no card on any account | If a free limit runs out, the worst case is the assistant being down until the next day, never a bill. | [§1](docs/adr/0001-jarvis.md#1-contexto), [§3.9](docs/adr/0001-jarvis.md#39-serviços-e-exigência-de-cartão) |
+| Hybrid search with Reciprocal Rank Fusion | Recruiters ask for exact terms ("Kafka", "gRPC") that vector search alone sometimes misses. | [§3.4](docs/adr/0001-jarvis.md#34-busca-vectorize--d1-com-busca-híbrida) |
+| Guardrails before the search | A private question is refused before retrieval, so not even neighboring public data is used to speculate. | [§3.6](docs/adr/0001-jarvis.md#36-guardrails) |
+| Closed schema for the generative UI | The model never writes HTML, CSS or JS. It picks values that the site validates and applies: no XSS, and testable. | [§3.5](docs/adr/0001-jarvis.md#35-interface-generativa-o-llm-escolhe-o-site-renderiza) |
+| Mandatory evidence in the job match mode | Every "meets" quotes an excerpt of the documents, chosen by code; the model never writes what the visitor reads. | [§3.12](docs/adr/0001-jarvis.md#312-modo-vaga-rev-8-08122026) |
+| Evals as a merge gate, published | Privacy refusal must be 100%; mock models on every PR, real models by hand (quota), results on a public page. | [§3.7](docs/adr/0001-jarvis.md#37-evals-automáticos-como-portão-de-qualidade) |
+| three.js vendored as a checked subset | The only build output in the site: served from the site itself, under 135 KB gzip, off the critical path. | [§3.13](docs/adr/0001-jarvis.md#313-núcleo-3d-e-a-exceção-do-threejs-rev-8-08122026) |
+| Visit statistics without a tracker | Aggregate counts in D1, no IP, cookie or visitor id; the city only by month. | [§3.10](docs/adr/0001-jarvis.md#310-estatísticas-anônimas-de-visitas-rev-6-07122026) |
+
+## Metrics of the last published run
+
+<!-- build:metrics (generated by jarvis/scripts/build-pages.ts from jarvis/evals/published/history.json: do not edit by hand) -->
+_No run published yet._ Every pull request runs the deterministic guardrail gate (mock profile). 129 cases in the golden dataset. Details: https://daksonc.github.io/testing/
+<!-- /build:metrics -->
+
+## Cost
+
+- **Real cost: US$ 0.** GitHub Pages, Cloudflare Workers Free (D1, Vectorize, Workers AI, Turnstile), Groq and Google AI Studio free tiers, Langfuse Hobby. No account has a card.
+- **Shadow cost:** every answer computes what it would cost at paid API prices (`meta.shadow_cost`, shown in the panel). The prices used and the date they were checked are in [jarvis/README.md](jarvis/README.md#custo-sombra). The cost per 1,000 questions above is the shadow cost of the last published run divided by its cases.
+
+## Known limits
+
+- Pull requests run the evals with mock models: they gate what code decides (classifiers, privacy, prompt leaks, schemas, evidence), not answer quality. The quality is measured only by the live runs, which use about 63% of the daily free tokens of the main model, so they run by hand, at most once a day.
+- Faithfulness needs an LLM judge from another model and is measured only with `--judge`.
+- Free tiers change without notice; three providers in a chain and limits in configuration soften that.
+- The assistant only knows what is in [`jarvis/knowledge/`](jarvis/knowledge/). Everything there is public by design.
 
 ## Run locally
 
+Site only:
+
 ```sh
-python3 -m http.server 8000   # open http://localhost:8000
+python3 -m http.server 8000   # http://localhost:8000
 ```
 
-## Update checklist
+Site with the assistant, no Cloudflare account needed (mock models):
 
-Content is duplicated in two HTML files on purpose (ADR-001 §5). For every content change:
+```sh
+cd jarvis
+npm install
+npm run dev:local     # Worker on http://localhost:8787 (local D1, mock embedder and generator)
+npm run site:local    # site on http://localhost:5500 and /pt/
+npm test              # Vitest
+npm run eval -- --profile mock
+```
+
+Deploying the Worker needs your own free accounts: see [jarvis/SETUP.md](jarvis/SETUP.md).
+
+## Repository
+
+```
+index.html, pt/index.html   The site (EN and PT)
+about/, pt/sobre/           Profile pages generated from the knowledge base (SEO, readable without JS)
+testing/, pt/testes/        "How this assistant is tested", generated from the published evals
+assets/                     CSS, JS (chat, panel, views, 3D core), fonts, images, résumé PDFs
+docs/adr/                   Architecture decision records (0001: J.A.R.V.I.S.)
+jarvis/                     The assistant: Worker, knowledge base, evals, build scripts
+scripts/build_resume.py     Regenerates the résumé PDFs from <main> of each page
+```
+
+## Maintaining the site
+
+Content is duplicated in two HTML files on purpose. For every content change:
 
 - [ ] Edit `index.html` **and** `pt/index.html` with the same structure.
 - [ ] If the hero ASCII art (`renderScene` in site.js) changes, update the static `<pre id="hero-art">` in both pages.
 - [ ] Rebuild the résumés: `pip install reportlab && python3 scripts/build_resume.py`.
-- [ ] `projects` section (ADR-002): keep the quicknode-cli description in sync with new releases; always write `quicknode-cli` and link the package with its `@10565/` scope.
+- [ ] Generated parts (JSON-LD, the J.A.R.V.I.S. card, about and testing pages, sitemap, llms.txt, the metrics above): `cd jarvis && npm run build:pages`. CI fails if they are stale.
+- [ ] Keep quicknode-cli in sync with new releases; always write `quicknode-cli` and link the package with its `@10565/` scope.
 - [ ] Never publish phone number, address, tokens or private files.
 - [ ] Keep the homepage under 100 KB (font not included).
-- [ ] Run the checks below.
 
-Open items from ADR-001 §6 are marked in the HTML with `<!-- TODO(ADR-001 §6) -->` (impact metrics and teamwork stories).
+Checks before publishing:
 
-## Checks before publishing
+- Lighthouse and axe on `/`, `/pt/` and `/testing/`; keyboard only; NVDA and VoiceOver; 200% zoom and a 320 px window.
+- `prefers-reduced-motion: reduce` and `[FX: OFF]`: nothing moves. Every theme: contrast and focus visible.
+- With JavaScript disabled, all content is readable. DevTools console: no CSP violations.
 
-- axe DevTools and Lighthouse (target: > 95 in every category) on `/` and `/pt/`.
-- Keyboard only: skip link, menu, `[EN] [PT]`, `[FX]`, command line; focus always visible, no traps.
-- Screen readers: NVDA (Windows) and VoiceOver (macOS/iOS).
-- Browser zoom at 200% and a 320 px wide window: no clipped text, no horizontal scrolling.
-- `prefers-reduced-motion: reduce` and `[FX: OFF]`: nothing moves.
-- Both themes (`[LIGHT]` / `[DARK]`): contrast and focus visible; on phones (iPhone SE, Pixel, iPad) content starts on the first screen.
-- Below 640 px, `[MENU]` folds the header: opens/closes by click, Esc closes and returns focus, a section link closes it.
-- With JavaScript disabled: all content is readable.
-- DevTools console: no CSP violations.
+Security rules:
 
-## Security rules (ADR-001 §4.6)
-
-- CSP is set in a `<meta>` tag in each page. No inline `<script>`, `<style>` or `style=""`, no `eval`, no external URLs for scripts, styles, fonts or images.
-- Visitor input (command line) is handled with `textContent` only and matched against a fixed list.
+- The CSP is set in a `<meta>` tag in each page: no inline `<script>`, `<style>` or `style=""`, no `eval`, no external URLs for scripts, styles, fonts or images (the only exception is Cloudflare Turnstile, loaded when the chat opens).
+- Text from the visitor or the Worker becomes text nodes only (`textContent`); no `innerHTML`, enforced by tests.
 - External links use `rel="noopener noreferrer"`; Referrer-Policy is `strict-origin-when-cross-origin`.
 
-## GitHub settings
-
-- Pages: **Deploy from a branch** → `main` / `(root)`, and **Enforce HTTPS** on.
-- Account: two-factor authentication.
-- Repository: protect `main`; enable **secret scanning** and **push protection**.
-- If a custom domain is adopted later: verify it in GitHub and remove the DNS record if the site is ever taken down.
+GitHub settings: Pages from `main` / `(root)` with HTTPS enforced; two-factor authentication; `main` protected with the `check` job required; secret scanning and push protection on.

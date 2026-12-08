@@ -1,0 +1,144 @@
+/*
+ * "How this assistant is tested" (testing/, pt/testes/), phase 4. Generated pages; no JavaScript needed.
+ * Only site.css variables, so the light and dark themes and their contrast carry over. Status is always written
+ * in words with an icon, never by color alone; chart series differ by dash pattern, marker shape and a direct label.
+ */
+
+.status {
+  font-size: 1.15em;
+}
+
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0 0 1rem;
+}
+
+.table-wrap:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+table.data {
+  border-collapse: collapse;
+  /* The site font is large: narrower columns would break words. The wrapper scrolls instead. */
+  min-width: 46rem;
+  font-size: 0.95em;
+}
+
+table.data caption {
+  text-align: left;
+  color: var(--dim);
+  padding-bottom: 0.25rem;
+}
+
+table.data th,
+table.data td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.25rem 0.75rem 0.25rem 0;
+  border-bottom: 1px solid var(--code-bg);
+  font-weight: normal;
+  overflow-wrap: break-word; /* site.css sets anywhere; here a word breaks only when it cannot fit */
+}
+
+table.data thead th {
+  color: var(--dim);
+}
+
+table.data tbody th {
+  color: var(--fg);
+}
+
+.testing-page pre {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.5rem;
+  background: var(--code-bg);
+}
+
+.testing-page pre code {
+  padding: 0;
+}
+
+.layers {
+  padding-left: 3ch;
+}
+
+.layers li + li::before {
+  content: "↓ ";
+  color: var(--dim);
+  margin-left: -2ch;
+}
+
+.chart-box {
+  margin: 0 0 1rem;
+  max-width: 44rem;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font);
+  font-size: 16px;
+}
+
+.chart text {
+  fill: var(--text);
+}
+
+.chart-grid {
+  stroke: var(--code-bg);
+  stroke-width: 1;
+}
+
+.chart-limit line {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.chart-limit text {
+  fill: var(--accent);
+}
+
+.chart-series path {
+  stroke: var(--fg);
+  stroke-width: 2;
+}
+
+.chart-series circle,
+.chart-series rect,
+.chart-series path + circle {
+  fill: var(--fg);
+}
+
+.chart-series.s2 path {
+  stroke: var(--accent);
+}
+
+.chart-series.s2 rect {
+  fill: var(--accent);
+}
+
+.chart-series.s3 path {
+  stroke: var(--text);
+}
+
+.chart-series.s3 path:not([fill]) {
+  fill: var(--text);
+}
+
+@media (forced-colors: active) {
+  .chart text,
+  .chart-series circle,
+  .chart-series rect {
+    fill: CanvasText;
+  }
+
+  .chart-series path,
+  .chart-limit line,
+  .chart-grid {
+    stroke: CanvasText;
+  }
+}

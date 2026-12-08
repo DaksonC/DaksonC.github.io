@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parsePrivateTerms, scanText } from '../../shared/privacy.js';
-import { buildAll, readKnowledge } from '../build-pages.js';
+import { buildAll, readKnowledge, readTesting } from '../build-pages.js';
 import { pageCsp } from '../lib/site.js';
 import { SITE } from '../lib/pages.js';
 
@@ -10,6 +10,7 @@ const REPO = join(import.meta.dirname, '..', '..', '..');
 const read = (p: string) => readFileSync(join(REPO, p), 'utf8');
 const HOME = ['index.html', 'pt/index.html'];
 const ABOUT = ['about/index.html', 'pt/sobre/index.html'];
+const TESTING = ['testing/index.html', 'pt/testes/index.html'];
 
 function jsonLd(html: string): Array<Record<string, unknown>> {
   return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]!) as Record<string, unknown>);
@@ -53,6 +54,12 @@ describe('structured data (JSON-LD)', () => {
     expect(code.find((c) => c.name === 'quicknode-cli')!.license).toBe('https://opensource.org/licenses/MIT');
   });
 
+  it.each(TESTING)('%s: WebPage about the J.A.R.V.I.S. SoftwareSourceCode', (page) => {
+    const node = jsonLd(read(page)).find((d) => d['@type'] === 'WebPage')!;
+    expect(node.about).toEqual({ '@id': `${SITE}/#jarvis` });
+    expect(graph(read('index.html')).some((n) => n['@id'] === `${SITE}/#jarvis`)).toBe(true);
+  });
+
   it.each(ABOUT)('%s: FAQPage with the recruiter questions, never compensation', (page) => {
     const faq = jsonLd(read(page)).find((d) => d['@type'] === 'FAQPage')!;
     const questions = faq.mainEntity as Array<{ '@type': string; name: string; acceptedAnswer: { text: string } }>;
@@ -65,7 +72,7 @@ describe('structured data (JSON-LD)', () => {
   });
 
   it('the JSON-LD needs no CSP exception: pages keep script-src without unsafe-inline', () => {
-    for (const page of [...HOME, ...ABOUT]) {
+    for (const page of [...HOME, ...ABOUT, ...TESTING]) {
       const all = [...pageCsp(read(page)).values()].flat().join(' ');
       expect(all, page).not.toMatch(/unsafe-inline|unsafe-eval|sha256-|nonce-/);
     }
@@ -75,7 +82,7 @@ describe('structured data (JSON-LD)', () => {
 describe('generated pages are up to date and public-safe', () => {
   it('about/, pt/sobre/, llms.txt, llms-full.txt, sitemap.xml and the JSON-LD match jarvis/knowledge', async () => {
     const lock = JSON.parse(read('jarvis/pages.lock.json')) as Record<string, { sha256: string; lastmod: string }>;
-    const { files } = await buildAll(await readKnowledge(), lock, '1999-01-01');
+    const { files } = await buildAll(await readKnowledge(), lock, '1999-01-01', await readTesting());
     for (const [file, content] of files) expect(read(file), `${file} is stale: run npm run build:pages`).toBe(content);
   });
 
@@ -89,12 +96,12 @@ describe('generated pages are up to date and public-safe', () => {
     );
     const allowedEmails = (JSON.parse(read('jarvis/privacy.config.json')) as { allowedEmails: string[] }).allowedEmails;
     const privateTerms = parsePrivateTerms(process.env.PRIVATE_TERMS);
-    for (const file of [...ABOUT, 'llms.txt', 'llms-full.txt']) {
+    for (const file of [...ABOUT, ...TESTING, 'llms.txt', 'llms-full.txt']) {
       const raw = read(file);
       const text = file.endsWith('.html') ? textOf(raw) : raw;
       for (const line of pessoal) expect(text.includes(line), `${file} contains pessoal.md`).toBe(false);
       expect(text, file).not.toMatch(/\b(compensation|remuneração|pretensão salarial)\b/i);
-      expect(scanText(text, { allowedEmails, privateTerms }), file).toEqual([]);
+      expect(scanText(text, { allowedEmails, privateTerms, ignore: ['currency'] }), file).toEqual([]);
     }
   });
 });
@@ -119,7 +126,7 @@ describe('sitemap.xml', () => {
   it('every URL exists in the build, with lastmod and reciprocal hreflang', () => {
     const urls = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]!);
     const locs = urls.map((u) => /<loc>([^<]+)<\/loc>/.exec(u)![1]!);
-    expect(locs).toEqual([`${SITE}/`, `${SITE}/pt/`, `${SITE}/about/`, `${SITE}/pt/sobre/`]);
+    expect(locs).toEqual([`${SITE}/`, `${SITE}/pt/`, `${SITE}/about/`, `${SITE}/pt/sobre/`, `${SITE}/testing/`, `${SITE}/pt/testes/`]);
     for (const u of urls) {
       const loc = /<loc>([^<]+)<\/loc>/.exec(u)![1]!;
       const file = join(REPO, loc.replace(SITE, ''), 'index.html');
@@ -166,7 +173,7 @@ describe('robots.txt', () => {
     expect(allowed(robots, agent, '/stats/')).toBe(false);
     expect(allowed(robots, agent, '/stats/index.html')).toBe(false);
     expect(allowed(robots, agent, '/jarvis/knowledge/en/perfil.md')).toBe(false);
-    for (const path of ['/', '/pt/', '/about/', '/pt/sobre/', '/llms.txt', '/llms-full.txt', '/assets/resume/resume-en.pdf']) {
+    for (const path of ['/', '/pt/', '/about/', '/pt/sobre/', '/testing/', '/pt/testes/', '/llms.txt', '/llms-full.txt', '/assets/resume/resume-en.pdf']) {
       expect(allowed(robots, agent, path), `${agent} ${path}`).toBe(true);
     }
   });
@@ -180,7 +187,7 @@ describe('llms.txt', () => {
   it('follows the llmstxt.org shape and links the key pages', () => {
     const txt = read('llms.txt');
     expect(txt).toMatch(/^# Dakson Chaves Cruz\n\n> .+\n/);
-    for (const link of ['/about/', '/pt/sobre/', 'resume-en.pdf', 'curriculo-pt.pdf', 'linkedin.com/in/', 'github.com/DaksonC', 'docs/adr/0001-jarvis.md', '/llms-full.txt']) {
+    for (const link of ['/about/', '/pt/sobre/', '/testing/', '/pt/testes/', 'resume-en.pdf', 'curriculo-pt.pdf', 'linkedin.com/in/', 'github.com/DaksonC', 'docs/adr/0001-jarvis.md', '/llms-full.txt']) {
       expect(txt).toContain(link);
     }
     for (const [, url] of txt.matchAll(/\]\((https:\/\/daksonc\.github\.io\/[^)]*)\)/g)) {

@@ -204,7 +204,7 @@
 <h2 id="projects-title"><span class="prompt" aria-hidden="true">C:\&gt; </span>Projetos</h2>
 <article class="job" id="projeto-jarvis">
 <h3>J.A.R.V.I.S.</h3>
-<p>O J.A.R.V.I.S. é o assistente que responde às perguntas neste site. Ele o construiu como projeto de vitrine para mostrar IA em produção com custo zero.</p>
+<p>O J.A.R.V.I.S. é o assistente que responde às perguntas neste site, com RAG híbrido (Cloudflare Vectorize e busca por palavras-chave) sobre estes documentos. Ele o construiu como projeto de vitrine para mostrar IA em produção com custo zero.</p>
 <h4>Como funciona</h4>
 <ul class="list" role="list">
   <li><strong>RAG híbrido:</strong> busca vetorial (Cloudflare Vectorize, embeddings bge-m3) combinada com busca por palavra-chave (SQLite FTS5 no D1) por Reciprocal Rank Fusion.</li>
@@ -218,7 +218,14 @@
   <li><strong>Interface generativa:</strong> o visitante pode pedir ao J.A.R.V.I.S. para mudar o tema, o layout, as seções visíveis e os destaques da página. O modelo só escolhe valores de um schema fechado por meio de uma ferramenta (set_page_view) e o código do próprio site os aplica; ele nunca gera HTML, CSS ou JavaScript.</li>
   <li><strong>Modo análise de vaga:</strong> o visitante cola a descrição de uma vaga e recebe uma tabela com os requisitos, cada um marcado como atende, atende em parte ou não documentado, com um trecho citado destes documentos e o link como evidência. O texto colado não é guardado.</li>
   <li><strong>Núcleo 3D:</strong> um núcleo em wireframe desenhado com um subconjunto do three.js, carregado só quando o dispositivo e as preferências do visitante permitem.</li>
-  <li><strong>Evals no CI:</strong> todo pull request roda os casos com mocks offline, e a branch main roda com os modelos reais.</li>
+  <li><strong>Evals no CI:</strong> todo pull request roda os casos com mocks offline; a rodada com os modelos reais é disparada à mão, no máximo uma vez por dia, por causa da cota gratuita.</li>
+</ul>
+<h4>Transparência e evals públicos</h4>
+<ul class="list" role="list">
+  <li><strong>Painel &quot;por trás da resposta&quot;:</strong> toda resposta tem um painel fechado que mostra a intenção, qual camada de guardrail decidiu, os trechos usados com os scores vetorial e de palavras-chave, o modelo, os tokens e o tempo de cada etapa, e o custo. Ele só mostra dados da própria resposta daquele visitante.</li>
+  <li><strong>Testar um guardrail:</strong> um botão no chat preenche o campo com um exemplo de tentativa de prompt injection, para o visitante ver a recusa e a camada que bloqueou.</li>
+  <li><strong>Página pública de testes:</strong> <a href="https://daksonc.github.io/pt/testes/">https://daksonc.github.io/pt/testes/</a> mostra o que os evals conferem, as métricas da última rodada publicada contra os limites do ADR, o histórico e as limitações conhecidas. Os resultados ficam num arquivo versionado no repositório.</li>
+  <li><strong>Falar com o Cruz:</strong> um botão no chat abre um e-mail para o Cruz com as perguntas do visitante, que ele pode revisar e editar antes de enviar.</li>
 </ul>
 <h4>Decisões</h4>
 <p>As decisões de arquitetura estão no ADR do repositório do site, em <code>docs/adr/0001-jarvis.md</code>.</p>
@@ -335,7 +342,7 @@
   </main>
 
   <footer class="wrap">
-    <p>© 2026 Dakson Chaves Cruz. HTML, CSS e JavaScript puros, sem frameworks. Sem cookies nem rastreadores: só contagens anônimas de visitas (país, estado e cidade). <a href="https://github.com/DaksonC/DaksonC.github.io" rel="noopener noreferrer">Código-fonte no GitHub</a>.</p>
+    <p>© 2026 Dakson Chaves Cruz. HTML, CSS e JavaScript puros, sem frameworks. Sem cookies nem rastreadores: só contagens anônimas de visitas (país, estado e cidade). <a href="../../pt/testes/">Como o assistente é testado</a> · <a href="https://github.com/DaksonC/DaksonC.github.io" rel="noopener noreferrer">Código-fonte no GitHub</a>.</p>
   </footer>
 </body>
 </html>

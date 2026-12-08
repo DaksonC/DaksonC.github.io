@@ -2,7 +2,7 @@
 
 > Transcrição em Markdown do documento original no Google Docs (PDF exportado em 06/12/2026). Em caso de divergência, vale o documento original.
 
-**Status:** Proposto (rev. 8: fase 3, interface generativa detalhada em §3.5, modo vaga em §3.12, núcleo 3D e a exceção do three.js em §3.13, portão de credenciais em §3.6, evals reais só no main em §3.7; rev. 7: modelos trocados pelo gpt-oss-20b depois do desligamento dos Llama no Groq e no Workers AI, §3.2; rev. 6: estatísticas anônimas de visitas e SEO para buscas com IA, §3.10 e §3.11; rev. 5: projeto nomeado J.A.R.V.I.S.; rev. 4 incluiu informações pessoais e guardrails de privacidade) | **Data:** 06/12/2026 (rev. 8: 08/12/2026) | **Autor:** Cruz | **Revisão:** a cada fase concluída
+**Status:** Proposto (rev. 9: fase 4, `meta` como contrato público e painel "por trás da resposta" em §3.8, histórico dos evals num arquivo versionado e página de testes em §3.7, card do projeto e "Falar com o Cruz" em §3.14; rev. 8: fase 3, interface generativa detalhada em §3.5, modo vaga em §3.12, núcleo 3D e a exceção do three.js em §3.13, portão de credenciais em §3.6, evals reais só no main em §3.7; rev. 7: modelos trocados pelo gpt-oss-20b depois do desligamento dos Llama no Groq e no Workers AI, §3.2; rev. 6: estatísticas anônimas de visitas e SEO para buscas com IA, §3.10 e §3.11; rev. 5: projeto nomeado J.A.R.V.I.S.; rev. 4 incluiu informações pessoais e guardrails de privacidade) | **Data:** 06/12/2026 (rev. 8 e rev. 9: 08/12/2026) | **Autor:** Cruz | **Revisão:** a cada fase concluída
 
 ## 1. Contexto
 
@@ -164,7 +164,18 @@ O site aplica a configuração com CSS variables e classes já existentes, salva
 - **Idioma:** resposta no idioma da pergunta.
 - **Operação:** latência p95, tempo até o primeiro token, tokens por resposta.
 
-O histórico fica no D1 e vira uma página pública "como este assistente é testado" no próprio site.
+~~O histórico fica no D1 e vira uma página pública "como este assistente é testado" no próprio site.~~
+
+**Histórico e página de testes (rev. 9, 08/12/2026):** o histórico fica num arquivo versionado, `jarvis/evals/published/history.json`, e não no D1. `npm run eval -- --publish` (só perfil live, Worker de produção e sem `--filter`) acrescenta um resumo com agregados: data, commit, versão da base, modelos, casos por categoria, cada métrica com valor, limite e situação, latência p50/p95, TTFT, tokens, custo sombra e custo real (US$ 0). O arquivo guarda as últimas 30 rodadas, e nenhum texto de pergunta ou resposta. O `build:pages` gera a partir dele as páginas `testing/` e `pt/testes/`, o card do projeto e a tabela dos READMEs, e o CI confere com `--check`. Motivos:
+
+- a página é estática, como o resto do site, e funciona sem JavaScript e sem o Worker no ar;
+- cada rodada publicada vira um diff revisável num PR, e o `privacy-scan` passa por ela antes de ir ao ar;
+- nenhum endpoint novo expõe dados do D1;
+- o D1 do plano gratuito não guarda nada que precise de histórico longo.
+
+O job `eval-live` do CI grava o mesmo resumo como artefato, e `scripts/publish-summary.ts` o acrescenta com as mesmas regras. Sem nenhuma rodada publicada, a página diz "nenhuma rodada publicada ainda".
+
+**Linhas de base (rev. 9):** `view_correct` e `match_row_accuracy` continuam só reportados no perfil live até a primeira rodada real publicada. Ela ainda não rodou: falta o deploy da fase 3/4 (SETUP, passo 22). Os limites de §7 não mudam. `layer_correct` (a recusa aponta a camada esperada) entra com 100%, bloqueando no perfil mock e só reportado no live.
 
 ### 3.8 Observabilidade e controle de custo
 
@@ -172,8 +183,16 @@ O histórico fica no D1 e vira uma página pública "como este assistente é tes
 - **Langfuse Hobby** (gratuito: 50 mil unidades/mês, 30 dias de histórico) para traces completos: retrieval, chamadas de modelo, ferramenta, guardrails, tokens e tempo de cada etapa. Envio assíncrono via `ctx.waitUntil` para não atrasar a resposta. Se a cota apertar, amostragem (100% dos erros, parte do resto).
 - **Feedback 👍/👎** em cada resposta, salvo no D1 e ligado ao trace.
 - **Roteamento de modelos** (pequeno para classificar, grande para responder), orçamento máximo de tokens e de passos do agente por pergunta, timeouts com fallback e streaming via SSE.
-- **Custo sombra:** cada trace calcula quanto a resposta custaria com preços pagos. A página do projeto mostra "custo real: US$ 0; custo projetado: US$ X por 1.000 conversas".
+- **Custo sombra:** cada trace calcula quanto a resposta custaria com preços pagos. A página do projeto mostra "custo real: US$ 0; custo projetado: US$ X por 1.000 conversas". (rev. 9: o número publicado é por 1.000 **perguntas**, o custo sombra da última rodada publicada dividido pelos casos. Uma conversa pode ter várias perguntas, então "por conversa" exigiria um tamanho médio de conversa que não medimos.)
 - **Painel "por trás da resposta"** no chat: intenção, trechos usados com score, ferramenta chamada, modelo, fallback acionado, tokens, tempo por etapa e custo sombra.
+
+**O `meta` como contrato público (rev. 9, 08/12/2026):** o painel só usa o evento `meta` que o Worker já mandava; nenhuma chamada nova a modelo. Como o `meta` agora é exibido, ele passou a ser tratado como contrato público (`worker/src/public-meta.ts`):
+
+- erros de provedor viram um código fechado (`timeout`, `rate_limited`, `unauthorized`, `http_4xx`, `http_5xx`, `network`, `aborted`, `empty_response`, `invalid_output`, `not_configured`, `error`), sem a mensagem bruta, que podia trazer URL, conta ou stack trace;
+- `retrieval.degraded` vira `vector_unavailable`/`fts_unavailable`, e o `id` interno dos trechos sai;
+- `guardrails.layer` diz qual camada decidiu (`injection_rule`, `privacy_rule`, `scope_rule`, `classifier`, `evidence_gate`, `credential_gate`, `model`), e `guardrails.rule` traz só o nome da regra heurística, nunca a regex.
+
+O Langfuse continua recebendo o `meta` completo. Um teste roda os casos adversariais do dataset com provedores que falham de propósito e confere que nenhum `meta` enviado traz trecho do prompt de sistema, `PRIVATE_TERMS`, IP, sal, id de sessão, segredo ou stack trace. O painel mostra só a resposta que o próprio visitante acabou de receber, monta tudo como text node (sem `innerHTML`), é carregado na primeira resposta (fora do caminho crítico) e não precisa de mudança na CSP: as larguras das barras vão por CSSOM. Um botão "testar um guardrail" preenche o campo, sem enviar, com um de quatro exemplos fixos de injection.
 
 ### 3.9 Serviços e exigência de cartão
 
@@ -277,6 +296,11 @@ Um núcleo em wireframe (icosaedro externo e interno e linhas de dados) desenhad
 - **Fora do caminho crítico:** nada carrega antes do `load`. Depois, em `requestIdleCallback`, carrega só se a caixa estiver visível (`IntersectionObserver`), com WebGL, sem `prefers-reduced-motion`, com animações ligadas, sem Save-Data, em tela de 48rem ou mais e com mais de 4 núcleos. Nos outros casos fica o quadro estático (`assets/img/jarvis-core.svg`, a mesma cena congelada, gerada pelo mesmo script). No máximo 30 quadros por segundo, pausa com a aba oculta e descarte completo ao trocar de tema. Se o `import()` falhar, o quadro estático fica e nada é registrado.
 - **Medição (Lighthouse, mediana de 5 rodadas, servidor com gzip):** FCP, LCP e TBT iguais ao `main` no mobile e no desktop. O CLS do desktop caiu de 0,082 para 0,001, porque o cabeçalho agora reserva o espaço do que o `site.js` revela.
 
+### 3.14 Card do projeto e "Falar com o Cruz" (rev. 9, 08/12/2026)
+
+- **Card:** o espaço reservado `#featured-ai` da seção de projetos vira o card do J.A.R.V.I.S. (mantendo os ids `featured-ai` e `proj-featured-ai`, usados pela interface generativa). O card é gerado pelo `build:pages` entre marcadores, com números tirados do dataset e do histórico publicado, e não escritos à mão. Os links são: perguntar ao J.A.R.V.I.S. (só aparece quando o chat carregou), como é testado, código e este ADR.
+- **Falar com o Cruz:** um botão no chat monta no navegador um `mailto:` para o e-mail público de contato. O corpo traz só as perguntas do próprio visitante (cada uma cortada em 200 caracteres), o link `?view=`, se houver, e o resumo do modo vaga, se houver. O visitante vê e edita o texto antes de abrir o cliente de e-mail. A URL fica em até 1.800 caracteres, cortada com "…". Nada passa pelo Worker. Motivo: o fluxo "não documentado → contato" do §2 precisava de um caminho de um clique, sem formulário com backend nem serviço de e-mail.
+
 ## 4. Jornada do recrutador
 
 1. **Chegada:** vem pelo link do LinkedIn ou do currículo. O site abre como hoje, rápido e estático. No canto, um botão "Pergunte ao J.A.R.V.I.S." e três sugestões: "Qual a experiência dele com LLMs em produção?", "Mostre só o que for de backend em Go", "Colar uma vaga".
@@ -302,7 +326,7 @@ Navegador (GitHub Pages) → Turnstile → Worker (rate limit, CORS, guardrails 
 | 1. Conteúdo e RAG | 1 a 2 | Pasta `knowledge/` escrita e revisada (PT/EN), ingestão no Vectorize/D1, Worker respondendo com citações, primeiros 40 casos de eval rodando local. |
 | 2. Produção | 3 a 4 | Chat no site, streaming, Turnstile, rate limit, fallbacks, Langfuse, evals no CI bloqueando PR. |
 | 3. Interface generativa e modo vaga | 5 a 7 | Temas e layouts, ferramenta `set_page_view` com schema, link compartilhável, modo vaga, dataset com 100+ casos. |
-| 4. Vitrine | 8 a 10 | Painel "por trás da resposta", página "como é testado", README com decisões e métricas, post no LinkedIn em PT e EN, card no topo da seção de projetos. |
+| 4. Vitrine | 8 a 10 | Painel "por trás da resposta", página "como é testado", README com decisões e métricas, post no LinkedIn em PT e EN, card no topo da seção de projetos. **Concluída em 08/12/2026 (rev. 9)**, menos o post no LinkedIn, que ficou fora desta entrega. Pendente: a primeira rodada real publicada e as linhas de base de `view_correct` e `match_row_accuracy` (§3.7). |
 
 ## 7. Critérios de sucesso
 

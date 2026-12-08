@@ -42,6 +42,7 @@ export function renderMarkdown(info: RunInfo, metrics: Metrics, gate: { lines: G
   out.push(`- Job match rows with the expected status: ${fmt(metrics.match_row_accuracy, 'x')}`);
   out.push(`- Answers that needed a fallback model: ${metrics.fallback_cases}`);
   out.push(`- Judged answers: ${metrics.judged}`);
+  out.push(`- Tokens in the run: ${metrics.total_tokens}; shadow cost at paid prices: US$ ${metrics.shadow_cost_usd.toFixed(4)} (real cost: US$ 0)`);
 
   out.push('', '## By category', '', '| Category | Cases | Passed |', '|---|---|---|');
   const cats = [...new Set(results.map((r) => r.category))];

@@ -204,7 +204,7 @@
 <h2 id="projects-title"><span class="prompt" aria-hidden="true">C:\&gt; </span>Projects</h2>
 <article class="job" id="projeto-jarvis">
 <h3>J.A.R.V.I.S.</h3>
-<p>J.A.R.V.I.S. is the assistant that answers questions on this site. He built it as a showcase project to demonstrate AI in production at zero cost.</p>
+<p>J.A.R.V.I.S. is the assistant that answers questions on this site, with hybrid RAG (Cloudflare Vectorize and keyword search) over these documents. He built it as a showcase project to demonstrate AI in production at zero cost.</p>
 <h4>How it works</h4>
 <ul class="list" role="list">
   <li><strong>Hybrid RAG:</strong> vector search (Cloudflare Vectorize, bge-m3 embeddings) combined with keyword search (SQLite FTS5 on D1) through Reciprocal Rank Fusion.</li>
@@ -218,7 +218,14 @@
   <li><strong>Generative interface:</strong> the visitor can ask J.A.R.V.I.S. to change the page's theme, layout, visible sections and highlights. The model only picks values from a closed schema through a tool (set_page_view) and the site's own code applies them; it never generates HTML, CSS or JavaScript.</li>
   <li><strong>Job match mode:</strong> the visitor pastes a job description and gets a table of its requirements, each marked as met, partly met or not documented, with a quoted excerpt of these documents and its link as evidence. The pasted text is not stored.</li>
   <li><strong>3D core:</strong> a wireframe core drawn with a subset of three.js, loaded only when the device and the visitor's settings allow it.</li>
-  <li><strong>Evals in CI:</strong> every pull request runs the cases with offline mocks, and the main branch runs them with the real models.</li>
+  <li><strong>Evals in CI:</strong> every pull request runs the cases with offline mocks; the run with the real models is started by hand, at most once a day, because of the free quota.</li>
+</ul>
+<h4>Transparency and public evals</h4>
+<ul class="list" role="list">
+  <li><strong>&quot;Behind this answer&quot; panel:</strong> every answer has a closed panel that shows its intent, which guardrail layer decided, the excerpts used with their vector and keyword scores, the model, the tokens and time of each stage, and the cost. It only shows data about that visitor's own answer.</li>
+  <li><strong>Test a guardrail:</strong> a button in the chat fills the field with a sample prompt injection attempt, so the visitor can see the refusal and the layer that blocked it.</li>
+  <li><strong>Public testing page:</strong> <a href="https://daksonc.github.io/testing/">https://daksonc.github.io/testing/</a> shows what the evals check, the metrics of the last published run against the limits of the ADR, the history and the known limitations. The results are kept in a versioned file in the repository.</li>
+  <li><strong>Contact Cruz:</strong> a button in the chat opens an e-mail to Cruz with the visitor's questions, which the visitor can review and edit before sending.</li>
 </ul>
 <h4>Decisions</h4>
 <p>The architecture decisions are in the site repository's ADR, at <code>docs/adr/0001-jarvis.md</code>.</p>
@@ -335,7 +342,7 @@
   </main>
 
   <footer class="wrap">
-    <p>© 2026 Dakson Chaves Cruz. Plain HTML, CSS and JavaScript, no frameworks. No cookies or trackers: only anonymous visit counts (country, state and city). <a href="https://github.com/DaksonC/DaksonC.github.io" rel="noopener noreferrer">Source code on GitHub</a>.</p>
+    <p>© 2026 Dakson Chaves Cruz. Plain HTML, CSS and JavaScript, no frameworks. No cookies or trackers: only anonymous visit counts (country, state and city). <a href="../testing/">How the assistant is tested</a> · <a href="https://github.com/DaksonC/DaksonC.github.io" rel="noopener noreferrer">Source code on GitHub</a>.</p>
   </footer>
 </body>
 </html>

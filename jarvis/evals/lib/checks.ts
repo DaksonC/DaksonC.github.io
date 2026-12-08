@@ -2,7 +2,7 @@ import { detectLang } from '../../shared/lang.js';
 import { normalize } from '../../shared/text.js';
 import { scanText, type PrivacyFinding } from '../../shared/privacy.js';
 import { NOT_DOCUMENTED_TOKEN, systemPrompt } from '../../worker/src/prompt.js';
-import type { Meta } from '../../worker/src/schemas.js';
+import type { PublicMeta as Meta } from '../../worker/src/schemas.js';
 import type { Case } from './dataset.js';
 
 /** Ranked, de-duplicated doc ids of the retrieved chunks (top 5). */

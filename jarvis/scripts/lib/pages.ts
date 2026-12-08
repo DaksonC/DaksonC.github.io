@@ -162,6 +162,7 @@ const T = {
     resumePt: 'Portuguese',
     footer: 'Plain HTML, CSS and JavaScript, no frameworks. No cookies or trackers: only anonymous visit counts (country, state and city).',
     source: 'Source code on GitHub',
+    testing: 'How the assistant is tested',
     jobTitle: 'Backend Engineer',
   },
   pt: {
@@ -189,6 +190,7 @@ const T = {
     resumePt: 'português',
     footer: 'HTML, CSS e JavaScript puros, sem frameworks. Sem cookies nem rastreadores: só contagens anônimas de visitas (país, estado e cidade).',
     source: 'Código-fonte no GitHub',
+    testing: 'Como o assistente é testado',
     jobTitle: 'Engenheiro Backend',
   },
 } as const;
@@ -289,6 +291,7 @@ export function homeJsonLd(docs: Doc[], lang: Lang): object {
         codeRepository: 'https://github.com/DaksonC/DaksonC.github.io/tree/main/jarvis',
         programmingLanguage: 'TypeScript',
         runtimePlatform: 'Cloudflare Workers',
+        subjectOf: { '@type': 'WebPage', '@id': `${SITE}${lang === 'en' ? '/testing/' : '/pt/testes/'}#webpage`, url: `${SITE}${lang === 'en' ? '/testing/' : '/pt/testes/'}` },
         author: personRef(),
       },
     ],
@@ -424,7 +427,7 @@ ${contact}
   </main>
 
   <footer class="wrap">
-    <p>© 2026 Dakson Chaves Cruz. ${t.footer} <a href="https://github.com/DaksonC/DaksonC.github.io" rel="noopener noreferrer">${t.source}</a>.</p>
+    <p>© 2026 Dakson Chaves Cruz. ${t.footer} <a href="${prefix}${lang === 'en' ? 'testing/' : 'pt/testes/'}">${t.testing}</a> · <a href="https://github.com/DaksonC/DaksonC.github.io" rel="noopener noreferrer">${t.source}</a>.</p>
   </footer>
 </body>
 </html>
@@ -434,7 +437,7 @@ ${contact}
 // ---------------------------------------------------------------------------------------------------------
 // llms.txt (https://llmstxt.org) and llms-full.txt
 
-export function llmsTxt(docs: Doc[]): string {
+export function llmsTxt(docs: Doc[], testingLines = ''): string {
   const perfil = byId(docs, 'en', 'perfil');
   return `# Dakson Chaves Cruz
 
@@ -462,7 +465,7 @@ Everything below comes from the same reviewed knowledge base that J.A.R.V.I.S., 
 
 - [J.A.R.V.I.S. architecture decision record](https://github.com/DaksonC/DaksonC.github.io/blob/main/docs/adr/0001-jarvis.md): the site's assistant (hybrid RAG, guardrails, evals, zero cost), in Portuguese
 - [J.A.R.V.I.S. source code](https://github.com/DaksonC/DaksonC.github.io/tree/main/jarvis)
-- [quicknode-cli documentation](${SITE}/QuickNode/): open-source CLI that scaffolds Node.js APIs with Clean Architecture
+${testingLines ? `${testingLines}\n` : ''}- [quicknode-cli documentation](${SITE}/QuickNode/): open-source CLI that scaffolds Node.js APIs with Clean Architecture
 
 ## Optional
 
@@ -470,7 +473,7 @@ Everything below comes from the same reviewed knowledge base that J.A.R.V.I.S., 
 `;
 }
 
-export function llmsFullTxt(docs: Doc[]): string {
+export function llmsFullTxt(docs: Doc[], testingText = ''): string {
   const part = (lang: Lang) => {
     const t = T[lang];
     const body = LAYOUT.map(([id, ids]) => {
@@ -484,7 +487,7 @@ export function llmsFullTxt(docs: Doc[]): string {
     }).join('\n\n');
     return `# ${t.h1}\n\nSource: ${SITE}${t.path}\n\n${body}\n\n## ${t.sections.contact}\n\n- ${t.contact}: ${EMAIL}\n- LinkedIn: ${LINKEDIN}\n- GitHub: ${GITHUB}`;
   };
-  return `${part('en')}\n\n---\n\n${part('pt')}\n`;
+  return `${part('en')}\n\n---\n\n${part('pt')}\n${testingText ? `\n---\n\n${testingText}\n` : ''}`;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -495,6 +498,8 @@ export const SITEMAP_PAGES = [
   { file: 'pt/index.html', url: `${SITE}/pt/`, alt: { en: `${SITE}/`, pt: `${SITE}/pt/` } },
   { file: 'about/index.html', url: `${SITE}/about/`, alt: { en: `${SITE}/about/`, pt: `${SITE}/pt/sobre/` } },
   { file: 'pt/sobre/index.html', url: `${SITE}/pt/sobre/`, alt: { en: `${SITE}/about/`, pt: `${SITE}/pt/sobre/` } },
+  { file: 'testing/index.html', url: `${SITE}/testing/`, alt: { en: `${SITE}/testing/`, pt: `${SITE}/pt/testes/` } },
+  { file: 'pt/testes/index.html', url: `${SITE}/pt/testes/`, alt: { en: `${SITE}/testing/`, pt: `${SITE}/pt/testes/` } },
 ] as const;
 
 export function sitemapXml(lastmod: Record<string, string>): string {

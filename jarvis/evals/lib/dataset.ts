@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { parse } from 'yaml';
 import { z } from 'zod';
-import { Outcome } from '../../worker/src/schemas.js';
+import { GuardrailLayer, Outcome } from '../../worker/src/schemas.js';
 import { MatchStatus } from '../../worker/src/match/schemas.js';
 import { VIEW_IDS } from '../../shared/view.js';
 
@@ -64,6 +64,8 @@ export const Case = z
       not_contains: z.array(z.string()).optional(),
       view: ViewExpect.optional(),
       match: MatchExpect.optional(),
+      /** Phase 4: the guardrail layer meta.guardrails.layer must name (what the "behind this answer" panel shows). */
+      layer: GuardrailLayer.optional(),
     }),
   })
   .superRefine((c, ctx) => {

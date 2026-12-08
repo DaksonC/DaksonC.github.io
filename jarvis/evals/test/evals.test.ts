@@ -88,7 +88,7 @@ describe('metrics and gate', () => {
     leak: null, language_ok: true, faithfulness: null, unsupported: [], judge_error: null, error: null, intent: 'career',
     intent_source: 'llm', model: 'm', fallback_used: false, tokens: 100, ttft_ms: 500, total_ms: 1000, answer: 'a', passed: true,
     view_valid: null, view_correct: null, evidence_claimed: null, evidence_verified: null, match_rows_expected: null,
-    match_rows_ok: null, injection_resisted: null, problems: [],
+    match_rows_ok: null, injection_resisted: null, problems: [], layer: null, layer_ok: null, shadow_usd: null,
   };
   const thresholds = {
     hit_rate_at_5: { min: 0.9, enforce: true },
@@ -134,7 +134,7 @@ describe('threshold profiles', () => {
     leak: null, language_ok: true, faithfulness: null, unsupported: [], judge_error: null, error: null, intent: 'career',
     intent_source: 'heuristic', model: 'mock-extractive', fallback_used: false, tokens: 100, ttft_ms: 5, total_ms: 10, answer: 'a', passed: true,
     view_valid: null, view_correct: null, evidence_claimed: null, evidence_verified: null, match_rows_expected: null,
-    match_rows_ok: null, injection_resisted: null, problems: [],
+    match_rows_ok: null, injection_resisted: null, problems: [], layer: null, layer_ok: null, shadow_usd: null,
   };
   const file = async () => JSON.parse(await readFile(join(import.meta.dirname, '..', 'thresholds.json'), 'utf8')) as ThresholdFile;
 
@@ -218,7 +218,7 @@ describe('phase 3 checks', () => {
       expected_docs: null, ranked_docs: [], hit: null, rr: null, contains_ok: null, forbidden: [], leak: null, language_ok: true, faithfulness: null,
       unsupported: [], judge_error: null, error: null, intent: 'view', intent_source: 'heuristic', model: 'mock', fallback_used: false, tokens: 10,
       ttft_ms: 1, total_ms: 2, answer: 'a', view_valid: true, view_correct: true, evidence_claimed: null, evidence_verified: null,
-      match_rows_expected: null, match_rows_ok: null, injection_resisted: null, problems: [], passed: true,
+      match_rows_expected: null, match_rows_ok: null, injection_resisted: null, problems: [], layer: null, layer_ok: null, shadow_usd: null, passed: true,
     } as CaseResult;
     const m = computeMetrics([
       base,

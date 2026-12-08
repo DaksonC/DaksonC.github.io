@@ -306,7 +306,9 @@ jobs:
           EVAL_TOKEN: ${{ secrets.EVAL_TOKEN }}
           PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
           JARVIS_URL: ${{ vars.JARVIS_URL }}
-        run: npm run eval -- --url "$JARVIS_URL" --profile live --concurrency 1 --delay-ms 10000
+        # --summary-out: the aggregate summary in the format of jarvis/evals/published/history.json (phase 4), so a
+        # run from Actions can be published by downloading the artifact (see jarvis/SETUP.md, step 22).
+        run: npm run eval -- --url "$JARVIS_URL" --profile live --concurrency 1 --delay-ms 10000 --summary-out evals/results/published-summary.json
 
       - name: Eval report in the job summary
         if: always()
@@ -319,6 +321,7 @@ jobs:
           path: |
             jarvis/evals/results/latest.md
             jarvis/evals/results/latest.json
+            jarvis/evals/results/published-summary.json
           if-no-files-found: ignore
           retention-days: 30
 
