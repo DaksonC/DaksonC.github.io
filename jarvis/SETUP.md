@@ -305,3 +305,18 @@ Nenhuma conta, secret ou serviço novo. O painel, a página de testes e o "Falar
    O CI confere com `build:pages --check` que as páginas batem com o histórico.
 
 Sem nenhuma rodada publicada, a página mostra "Nenhuma rodada publicada ainda" e o CI passa.
+
+## Fase 5: respostas melhores
+
+Nenhuma conta, secret ou serviço novo.
+
+## 23. Deploy da fase 5 e conferência da base
+
+1. **A base de produção estava desatualizada.** Em 08/12/2026 o `/health` de produção mostrava `kb_version 647daca61b47`, a base de antes do commit `5c9c29a` (fase 3 descrita como feita), enquanto o `main` gera `be9cb6f0ec97`. Por isso o chat dizia que a interface generativa era "a próxima fase". O deploy é manual, e a ingestão só roda nele.
+2. **Conferir a qualquer momento, sem login:**
+   ```sh
+   cd jarvis
+   npm run kb:status -- --url https://jarvis.daksonc.workers.dev
+   ```
+   O script calcula a versão da base do `knowledge/` local do mesmo jeito que a ingestão e compara com a do `/health`, que é público. O job `check` do CI roda o mesmo comando em todo PR e mostra um aviso (nunca um erro) quando produção não tem a base do PR. Ele usa a variável `JARVIS_URL` do passo 14; sem ela, o passo é pulado.
+3. **Deploy:** depois do merge da fase 5, rode **Actions → jarvis → Run workflow** no `main` com `deploy` marcado. Ele publica o Worker (prompt novo, filtros, sugestões) e reingere a base. Confira com o `kb:status` que produção ficou `in sync`.
