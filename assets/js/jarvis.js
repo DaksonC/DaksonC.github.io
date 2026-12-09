@@ -809,11 +809,36 @@
     setScroll(log.scrollHeight);
   }
 
+  /*
+   * The question being followed. Asking happens before its answer exists, so the log is usually too short to bring
+   * the question to the top yet (scrollTop is clamped). Each time the answer grows, follow() tries again, until the
+   * question reaches the top; from then on nothing moves and the answer is read from its start.
+   */
+  let followNode = null;
+
+  function follow() {
+    if (!followNode || !followNode.isConnected) {
+      followNode = null;
+      return;
+    }
+    if (readingAbove) {
+      // The visitor scrolled up to read something else: offer the way down instead of moving the log.
+      jumpTarget = followNode;
+      jumpButton.hidden = false;
+      return;
+    }
+    jumpButton.hidden = true;
+    const target = Math.max(0, followNode.offsetTop - 8);
+    setScroll(target);
+    if (log.scrollTop >= target - 1) followNode = null; // at the top: stop following
+  }
+
   /** Puts `node` at the top of the log (the log is the offset parent of its messages: position: relative). */
   function scrollToNode(node) {
-    setScroll(node.offsetTop - 8);
     jumpButton.hidden = true;
     readingAbove = false;
+    followNode = node;
+    follow();
   }
 
   log.addEventListener('scroll', () => {
@@ -828,14 +853,10 @@
     jumpButton.hidden = true;
   });
 
-  /** A new answer: scroll to its question if the visitor is following along, else offer the button. */
+  /** A new answer: follow its question if the visitor is following along, else offer the button. */
   function showNew(node) {
-    if (readingAbove) {
-      jumpTarget = node;
-      jumpButton.hidden = false;
-    } else {
-      scrollToNode(node);
-    }
+    followNode = node;
+    follow();
   }
 
   /** Error line with the contact e-mail, always (ADR §4: any failure offers the contact). */
@@ -1087,6 +1108,7 @@
       body.replaceChildren(...renderBlocks(parseAnswer(answer, { streaming: true }), null));
       const tail = body.lastElementChild && body.lastElementChild.tagName === 'UL' ? body.lastElementChild.lastElementChild : body.lastElementChild;
       (tail || body).append(cursor);
+      follow();
     };
     try {
       for await (const { event, data } of readSse(response.body)) {
@@ -1117,6 +1139,7 @@
     else body.replaceChildren(...renderBlocks(parseAnswer(answer), null));
     if (pendingView) onView(pendingView, msg);
     if (meta) attachPanel(msg, meta, 'chat');
+    follow();
     chatState(meta && /^refused|^declined/.test(meta.outcome || '') ? 'refused' : 'idle');
     if (streamError) {
       if (streamError.partial || answer) {
@@ -1137,6 +1160,7 @@
 
     remember(question, answer);
     renderNext(msg, meta);
+    follow(); // the final render, the sources and the next questions made the answer taller
     setStatus(T.done);
     setBusy(false);
   }
