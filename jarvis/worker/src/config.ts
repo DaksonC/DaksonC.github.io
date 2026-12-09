@@ -160,11 +160,31 @@ export type Config = z.infer<typeof ConfigSchema>;
 
 const cache = new WeakMap<object, Config>();
 
+/**
+ * wrangler.toml keeps most vars inside one object var, SETTINGS, because the Workers Free plan counts at most 64
+ * variables per Worker (secrets included) and the flat list had 75. This puts its keys back at the top level, as the
+ * strings the schema expects; a top-level var with the same name (a secret, a .dev.vars entry, a test) wins.
+ */
+export function flattenSettings(env: object): Record<string, unknown> {
+  const all = env as Record<string, unknown>;
+  const settings = all.SETTINGS;
+  if (settings === undefined) return all;
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+    throw new Error('invalid configuration: SETTINGS must be an object of vars');
+  }
+  const flat: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(settings as Record<string, unknown>)) {
+    flat[key] = typeof value === 'string' ? value : JSON.stringify(value);
+  }
+  const { SETTINGS: _settings, ...top } = all;
+  return { ...flat, ...top };
+}
+
 /** Parses the env once per isolate. Throws a readable error listing every bad var. */
 export function loadConfig(env: object): Config {
   const hit = cache.get(env);
   if (hit) return hit;
-  const parsed = ConfigSchema.safeParse(env);
+  const parsed = ConfigSchema.safeParse(flattenSettings(env));
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     throw new Error(`invalid configuration: ${issues}`);

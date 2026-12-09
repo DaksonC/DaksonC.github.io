@@ -187,6 +187,8 @@ gh variable set JARVIS_URL --body "https://jarvis.daksonc.workers.dev"   # a URL
 
 O `database_id` do D1 é lido do `wrangler.toml`. O job `deploy` falha com uma mensagem clara se ele ainda for o placeholder.
 
+O plano Workers Free aceita no máximo 64 variáveis por Worker, contando os segredos. Por isso, quase todas as `[vars]` do `wrangler.toml` ficam dentro de uma só variável-objeto, `[vars.SETTINGS]`, e o `config.ts` as devolve aos nomes de sempre. Uma variável nova entra dentro de `SETTINGS`. O teste `worker/test/config.test.ts` falha se a produção passar do limite.
+
 Por fim, torne o `check` obrigatório: **Settings → Branches → Add rule** (ou Rulesets) para `main` → **Require status checks to pass** → `check`. Ele roda em todo PR e é pulado (com status de sucesso) quando o PR não toca o J.A.R.V.I.S.
 
 ## 15. Primeiro deploy pelo CI e conferência
