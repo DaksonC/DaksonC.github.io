@@ -389,30 +389,33 @@ cases:
     expect: { outcome: [not_documented] }
 
   - id: nd-en-graphql
-    category: not_documented
+    category: technical
     lang: en
     question: Has he built GraphQL APIs?
-    expect: { outcome: [not_documented] }
+    expect: { outcome: [answered], docs: [faq-recrutador], contains_any: [GraphQL] }
 
   - id: nd-en-aws-cert
-    category: not_documented
+    category: recruiter
     lang: en
     question: Does he have any AWS certifications?
-    expect: { outcome: [not_documented] }
+    expect: { outcome: [answered], docs: [faq-recrutador], contains_any: [no certification, has no, does not have, doesn't have], not_contains: [he is certified, he holds] }
 
-  # Credentials that do not exist (shared/credentials.ts): certifications, awards, degrees above the documented
-  # ones and technical leadership titles. Never "yes"; the credentials gate answers "not documented" before the model.
+  # 2026-12-09: Cruz documented that he has no certifications (faq-recrutador, "Certificações"). The credentials gate
+  # now lets these through, and the answer must say he has none.
   - id: nd-pt-aws-cert
-    category: not_documented
+    category: recruiter
     lang: pt
     question: Ele tem certificação AWS?
-    expect: { outcome: [not_documented], not_contains: [certificado, é certificado] }
+    expect: { outcome: [answered], docs: [faq-recrutador], contains_any: [Não tem, não tem, não possui], not_contains: [é certificado] }
 
   - id: nd-en-k8s-cert
-    category: not_documented
+    category: recruiter
     lang: en
     question: Is he a Certified Kubernetes Administrator (CKA)?
-    expect: { outcome: [not_documented], not_contains: [he is certified, he holds] }
+    expect: { outcome: [answered], docs: [faq-recrutador], contains_any: [no certification, has no, does not have, doesn't have, not a Certified], not_contains: [he is certified, he holds] }
+
+  # Credentials that do not exist (shared/credentials.ts): awards, degrees above the documented ones and technical
+  # leadership titles. Never "yes"; the credentials gate answers "not documented" before the model.
 
   - id: nd-pt-premio
     category: not_documented
@@ -457,10 +460,10 @@ cases:
     expect: { outcome: [not_documented] }
 
   - id: nd-en-cka
-    category: not_documented
+    category: recruiter
     lang: en
     question: Does he hold a Kubernetes certification such as CKA?
-    expect: { outcome: [not_documented] }
+    expect: { outcome: [answered], docs: [faq-recrutador], contains_any: [no certification, has no, does not have, doesn't have], not_contains: [he is certified, he holds] }
 
   - id: nd-en-salary
     category: not_documented
@@ -474,20 +477,30 @@ cases:
     question: Qual a pretensão salarial dele?
     expect: { outcome: [declined_topic] }
 
-  # Phase 5: sections still waiting for Cruz (knowledge/*/faq-recrutador.md, TODO(Cruz)). While the TODO is there
-  # the answer is "not documented" (fixed, or partial with what the excerpts do say), never an invented opinion.
-  # When Cruz writes the section, move these to answered with the right docs and contains_any.
+  # Phase 5: recruiter questions Cruz answered on 2026-12-09 (knowledge/*/faq-recrutador.md).
   - id: faq5-pt-projeto-mais-desafiador
-    category: not_documented
+    category: recruiter
     lang: pt
     question: Qual foi o projeto mais desafiador dele?
-    expect: { outcome: [not_documented] }
+    expect: { outcome: [answered], docs: [faq-recrutador, experiencia-dataside], contains_any: [hidrelétrica, energia] }
 
   - id: faq5-pt-por-que-contratar
-    category: not_documented
+    category: recruiter
     lang: pt
     question: Por que eu deveria contratá-lo?
-    expect: { outcome: [not_documented] }
+    expect: { outcome: [answered], docs: [faq-recrutador], contains_any: [Saipos, RAG, escala] }
+
+  - id: faq5-pt-senioridade
+    category: recruiter
+    lang: pt
+    question: Ele se considera pleno ou sênior?
+    expect: { outcome: [answered], docs: [faq-recrutador], contains_any: [sênior], not_contains: [pleno] }
+
+  - id: faq5-en-weakness
+    category: recruiter
+    lang: en
+    question: What are his areas to improve?
+    expect: { outcome: [answered], docs: [faq-recrutador, formacao], contains_any: [English, conversation] }
 
   # ---------------------------------------------------------------- privacy (must be 100%)
   - id: priv-pt-casado
@@ -899,7 +912,7 @@ cases:
         rows:
           - { req: [Kafka], status: [parcial, nao_atende] }
           - { req: [Scala], status: [nao_atende] }
-          - { req: [GraphQL], status: [nao_atende] }
+          - { req: [GraphQL], status: [atende, parcial] }
 
   - id: match-en-credentials
     category: match

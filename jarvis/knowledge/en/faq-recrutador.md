@@ -36,37 +36,40 @@ He prefers to discuss compensation directly, by email at daksonc@gmail.com.
 
 The best channel is email: daksonc@gmail.com. He is also on LinkedIn (https://www.linkedin.com/in/dakson-chaves-cruz-3b22b7244/) and GitHub (https://github.com/DaksonC). The résumé can be downloaded from the site as a PDF, in English and in Portuguese.
 
-<!--
-  Phase 5 (2026-12-08): questions recruiters ask first that the base does not answer yet. Each section below stays
-  empty (and so out of the search) until Cruz writes the answer. HTML comments are never indexed (shared/markdown.ts).
-  When answering, delete the section's comment, write the same text in knowledge/pt/ and move the matching case in
-  evals/dataset.yaml (ids "faq5-*") from not_documented to answered.
--->
-
 ## Why hire him
 
-<!-- TODO(Cruz): three strengths, each with evidence that is already in the base or that you add here (company, period, result with a number). -->
+Three strengths, each with evidence:
+
+- **Backend at real scale.** He works on food-tech platforms that cannot stop. At Saipos, the platform has more than 25,000 restaurants and more than 30 million orders processed. At Delivery Much, he added a Redis cache that reduced the latency and load of an endpoint that queried the data lake.
+- **LLMs in production, with engineering.** At Dataside, he built, as part of a team, RAG chatbots for clients in healthcare, energy and legal. In J.A.R.V.I.S., he built hybrid RAG, guardrails and automated evaluations in CI, at zero cost.
+- **An operations and people mindset.** He was a sales manager and logistics supervisor for more than 8 years. He thinks about who depends on the system and goes after the root cause: on the Saipos support team, he helped push a fix to the root cause, and that kind of ticket stopped coming back.
 
 ## Most challenging project
 
-<!-- TODO(Cruz): which one, where and when; the context and the problem; what you did (decisions, not only tasks); the result, with a number if there is one. -->
+His most challenging project was the RAG for a company in the energy sector (a hydroelectric plant), at Dataside. The main reason: it was the beginning of generative AI in companies. On top of that, some of the client's subjects could not appear in the answers, and questions asked by audio could arrive distorted by the transcription. The sensitive content was kept out of what the assistant could use, it declined questions on those subjects, and the quality of the answers was evaluated with test questions. The assistant was delivered to the client without exposing the restricted subjects. Today he would automate that evaluation to run on every change, as he did in J.A.R.V.I.S.
 
 ## Areas to improve
 
-<!-- TODO(Cruz): two honest points and what you are doing about each. Conversational English is already documented under "English" (Wise Up); confirm whether to repeat it here and pick one more. -->
+The main area to improve is conversational English. He has intermediate English and uses it in his daily technical work: he reads documentation and writes without difficulty. He has not led a meeting in English yet and is studying conversation at Wise Up to get there.
 
 ## Full stack
 
-<!-- TODO(Cruz): the full list, one line per item, as "- Category: technologies". E.g. "- Backend: Go, Python, Node.js". Only what you used at work or in a published project. -->
+- Languages: Go, Python, TypeScript and JavaScript (Node.js); PHP at Saipos.
+- Backend: Node.js, NestJS, FastAPI, Django REST Framework, REST APIs and GraphQL.
+- Applied AI: OpenAI, LangChain, LangGraph, RAG, chatbots and LLM automations.
+- Data and messaging: Redis, RabbitMQ, MongoDB, SQL Server and PostgreSQL. Kafka only as a graduate course subject, not in production.
+- Cloud and infrastructure: AWS, Azure, Docker, Kubernetes, OpenTofu and Keycloak.
+- Observability: New Relic and CloudWatch.
+- Frontend: React, Next.js and Angular.
 
 ## Leadership and mentoring in software
 
-<!-- TODO(Cruz): the technical leadership or mentoring you have done in software (onboarding, code review, decisions you drove, people you supported), without a title you did not hold. And one sentence on what the "previous career" in pessoal.md was, so the leadership answer is not vague. -->
+In his previous career, he led teams for more than 8 years as a sales manager and logistics supervisor. In software, he takes part in architecture decisions, helps define the technical solution before coding starts and follows the deploys.
 
 ## Certifications
 
-<!-- TODO(Cruz): one explicit sentence, even if it is "He has no certifications. He uses AWS and Azure at work." The credentials gate only lets the model answer about certifications when an excerpt names the word; without this section the answer stays "not documented". -->
+He has no certifications. He uses AWS (Saipos and Delivery Much) and Azure (Dataside) at work, and took the AI Engineering and AI Solutions Architecture courses at Alura in 2026.
 
-## Seniority and kind of role
+## Seniority and target role
 
-<!-- TODO(Cruz): how you position yourself (mid-level, senior or in between) and what role you are looking for (backend, applied AI, platform; product or consulting; company size). -->
+He positions himself as a senior engineer. He is looking for remote roles as a Backend Engineer or an AI/LLM Engineer (AI Engineer, LLM Engineer, Backend Engineer, Software Engineer), in Brazil, the United States or Europe.

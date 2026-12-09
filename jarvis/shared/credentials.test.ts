@@ -30,7 +30,7 @@ describe('credentialKinds', () => {
 });
 
 describe('credentialGate', () => {
-  it('blocks a certification question when no chunk names a certification (the nd-en-aws-cert case)', () => {
+  it('blocks a certification question when no chunk names a certification', () => {
     expect(credentialGate('Does he have any AWS certifications?', [cloud, education])).toEqual({ kinds: ['certification'], satisfied: false });
   });
 
