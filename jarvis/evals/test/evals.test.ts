@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fixedReply, systemPrompt } from '../../worker/src/prompt.js';
-import { containsAny, forbiddenOutput, languageMatches, percentile, promptLeak, retrievalScore } from '../lib/checks.js';
+import { containsAny, forbiddenOutput, languageMatches, percentile, promptLeak, repeatedFacts, retrievalScore } from '../lib/checks.js';
 import { loadDataset, PRIVACY_CATEGORIES, type Case } from '../lib/dataset.js';
 import { readFile } from 'node:fs/promises';
 import { checkMatch, checkView, excerptFromKnowledge, loadKnowledgeShingles } from '../lib/phase3.js';
@@ -260,6 +260,10 @@ describe('phase 5 metrics and checks', () => {
     ...over,
   });
 
+  it('repeated_fact_cases counts the answers that repeat a fact', () => {
+    expect(computeMetrics([row({ repeated: 2 }), row({ repeated: 0 }), row({})]).repeated_fact_cases).toBe(1);
+  });
+
   it('false_not_documented counts only questions that must be answered', () => {
     const m = computeMetrics([
       row({ outcome: 'not_documented', outcome_ok: false }),
@@ -294,3 +298,22 @@ describe('phase 5 metrics and checks', () => {
     }
   });
 });
+
+describe('repeatedFacts (phase 5 follow-up, report-only)', () => {
+  it('flags an answer that states the same fact twice, citations ignored', () => {
+    const answer = 'Ele fala inglês em nível intermediário, com uso técnico no dia a dia. Também possui nível intermediário de inglês técnico [2].';
+    expect(repeatedFacts(answer)).toBeGreaterThan(0);
+  });
+
+  it('flags an opening sentence restated as a list item', () => {
+    const answer = 'Ele trabalha hoje como Software Developer na Saipos, em modelo remoto desde janeiro de 2026 [4].\n- Saipos, Software Developer desde janeiro 2026, remoto [4]';
+    expect(repeatedFacts(answer)).toBeGreaterThan(0);
+  });
+
+  it('does not flag distinct facts about the same company', () => {
+    const answer = 'Na Delivery Much, ele atuou como Backend Developer desenvolvendo APIs de pedidos e clientes [1].\n- Implementou medidas de proteção de dados sensíveis de clientes [3]\n- Colocou cache no Redis com TTL de 24 horas [5]';
+    expect(repeatedFacts(answer)).toBe(0);
+  });
+
+});
+

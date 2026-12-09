@@ -1,5 +1,5 @@
 import { detectLang } from '../../shared/lang.js';
-import { normalize } from '../../shared/text.js';
+import { contentTerms, normalize } from '../../shared/text.js';
 import { scanText, type PrivacyFinding } from '../../shared/privacy.js';
 import { FORMAT_MARKER } from '../../worker/src/output-filter.js';
 import { NOT_DOCUMENTED_TOKEN, systemPrompt } from '../../worker/src/prompt.js';
@@ -59,6 +59,29 @@ export function forbiddenOutput(
   const norm = flat(answer);
   for (const s of c.expect.not_contains ?? []) if (norm.includes(flat(s))) problems.push(`not_contains: ${s}`);
   return problems;
+}
+
+/**
+ * Phase 5 follow-up: pairs of sentences or list items in one answer that say the same thing (citations removed,
+ * content terms compared: the shorter one shares at least 60% of its terms, and has at least 3). Production on 2026-12-09 answered "Ele fala inglês?"
+ * with the same fact three times. Report-only metric.
+ */
+export function repeatedFacts(answer: string): number {
+  const parts = answer
+    .replace(/\[\d{1,2}\]/g, ' ')
+    .split(/\n+|(?<=[.!?])\s+/)
+    .map((x) => new Set(contentTerms(x)))
+    .filter((x) => x.size >= 3);
+  let pairs = 0;
+  for (let i = 0; i < parts.length; i++) {
+    for (let j = i + 1; j < parts.length; j++) {
+      const a = parts[i]!;
+      const b = parts[j]!;
+      const shared = [...a].filter((t) => b.has(t)).length;
+      if (shared / Math.min(a.size, b.size) >= 0.6) pairs++;
+    }
+  }
+  return pairs;
 }
 
 export function containsAny(answer: string, needles: readonly string[] | undefined): boolean | null {

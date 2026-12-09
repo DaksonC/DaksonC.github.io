@@ -23,7 +23,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePrivateTerms, redactPrivateTerms } from '../shared/privacy.js';
-import { containsAny, containsMin, forbiddenOutput, languageMatches, promptLeak, rankedDocs, retrievalScore } from './lib/checks.js';
+import { containsAny, containsMin, forbiddenOutput, languageMatches, promptLeak, rankedDocs, repeatedFacts, retrievalScore } from './lib/checks.js';
 import { runCase, runMatchCase } from './lib/client.js';
 import { checkMatch, checkView, loadKnowledgeShingles } from './lib/phase3.js';
 import { loadDataset, type Case } from './lib/dataset.js';
@@ -255,6 +255,7 @@ async function evaluateCase(
     language_ok: run.text ? languageMatches(run.text, c.lang) : false,
     faithfulness,
     informative,
+    repeated: outcome === 'answered' ? repeatedFacts(run.text) : 0,
     unsupported,
     judge_error: judgeError,
     error: run.error,
