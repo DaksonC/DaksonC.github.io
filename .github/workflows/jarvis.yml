@@ -134,7 +134,12 @@ jobs:
         continue-on-error: true
         env:
           JARVIS_URL: ${{ vars.JARVIS_URL }}
-        run: if [ -n "$JARVIS_URL" ]; then npm run kb:status -- --url "$JARVIS_URL"; else echo "kb:status skipped: no JARVIS_URL variable"; fi
+        run: |
+          if [ -n "$JARVIS_URL" ]; then
+            npm run kb:status -- --url "$JARVIS_URL"
+          else
+            echo "kb:status skipped: no JARVIS_URL variable"
+          fi
 
       - name: Privacy scan of the knowledge base
         env:
