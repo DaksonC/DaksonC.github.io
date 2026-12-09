@@ -30,6 +30,26 @@ He studied Kafka in a course of his graduate program in Software Engineering (US
 
 <!-- Kafka: kept on the résumé and the site, identified as graduate-program study (Cruz's decision on 2026-12-06). -->
 
+## Queues, messaging and WebSockets
+
+He works with queues and messaging (RabbitMQ) and with WebSockets for real-time communication.
+
+## Databases
+
+Relational: MySQL, PostgreSQL and SQL Server. Non-relational: MongoDB, DynamoDB and Redis.
+
+## Microservices and micro-frontends
+
+He has experience with microservices architecture on the backend and micro-frontends on the frontend.
+
+## Git and GitHub
+
+He uses Git and GitHub for version control and GitHub Actions for CI (for example, to publish quicknode-cli and in J.A.R.V.I.S.).
+
+## C#
+
+He studied C# in college. He has not used C# at work.
+
 ## Docker
 
 He uses Docker and included it in the quicknode-cli templates (Docker with PostgreSQL).
