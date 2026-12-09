@@ -4,6 +4,18 @@
  * carry over. Motion respects prefers-reduced-motion and the site's [FX] switch (.motion).
  */
 
+/*
+ * Phase 5: answers are read in the system monospace font (the site's VT323 tires the eyes after a few lines); VT323
+ * stays on the title and the labels. The minimal theme reads in its own sans-serif font.
+ */
+:root {
+  --jarvis-read-font: ui-monospace, "Cascadia Mono", "Consolas", "Liberation Mono", "Courier New", monospace;
+}
+
+:root[data-view-theme="minimalista"] {
+  --jarvis-read-font: var(--font);
+}
+
 /* The launcher sits bottom right; the "top" link moves up to make room. */
 .jarvis-launcher {
   position: fixed;
@@ -38,9 +50,9 @@
   z-index: 7;
   display: flex;
   flex-direction: column;
-  width: min(32rem, calc(100vw - 2 * var(--gutter)));
-  max-height: min(42rem, calc(100vh - 5.5rem));
-  max-height: min(42rem, calc(100dvh - 5.5rem));
+  width: min(36rem, calc(100vw - 2 * var(--gutter)));
+  height: min(80vh, 48rem, calc(100vh - 5.5rem));
+  height: min(80dvh, 48rem, calc(100dvh - 5.5rem));
   padding: 0.75rem;
   color: var(--text);
   background: var(--bg);
@@ -53,12 +65,22 @@
   display: none;
 }
 
+.jarvis-panel.is-wide {
+  width: min(max(36rem, 50vw), calc(100vw - 2 * var(--gutter)));
+  height: min(88vh, calc(100vh - 5.5rem));
+  height: min(88dvh, calc(100dvh - 5.5rem));
+}
+
 .jarvis-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem;
   border-bottom: 1px dashed var(--dim);
+}
+
+.jarvis-expand[aria-pressed="true"] {
+  color: var(--accent);
 }
 
 .jarvis-title {
@@ -74,15 +96,145 @@
   color: var(--dim);
 }
 
-.jarvis-log {
+/* The assistant and privacy note: open before the first question, then one line (a native <details>). */
+.jarvis-about > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.jarvis-about > summary::-webkit-details-marker {
+  display: none;
+}
+
+.jarvis-about > summary::before {
+  content: "[i] ";
+  color: var(--accent);
+}
+
+.jarvis-about > p {
+  margin: 0.125rem 0 0;
+  max-width: none;
+}
+
+.jarvis-log-wrap {
+  position: relative;
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
   min-height: 4rem;
+}
+
+/* position: relative makes the log the offset parent of its messages (jarvis.js scrolls a question to the top). */
+.jarvis-log {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
+.jarvis-jump {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 0.5rem;
+  color: var(--bg);
+  background: var(--fg);
+  border: 1px solid var(--fg);
+}
+
+.jarvis-jump[hidden] {
+  display: none;
+}
+
 .jarvis-msg {
   margin: 0.5rem 0;
+}
+
+/* Each question starts a new block: question and answer read as one pair. */
+.jarvis-msg--user {
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--dim);
+}
+
+.jarvis-log > .jarvis-msg--user:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.jarvis-msg p.jarvis-who--bot {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+/* The answer: higher contrast (--text) and a reading font; sources, votes and the panel stay dimmer. */
+.jarvis-text {
+  font-family: var(--jarvis-read-font);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+:root[data-view-theme="minimalista"] .jarvis-text {
+  font-size: 1.125rem; /* its sans-serif labels are already easy to read: the answer must not be smaller */
+}
+
+.jarvis-text p {
+  margin: 0 0 0.5rem;
+}
+
+.jarvis-text .jarvis-list {
+  margin: 0 0 0.5rem;
+  padding-left: 1.5rem;
+  list-style: square;
+}
+
+.jarvis-text .jarvis-list li {
+  margin: 0 0 0.125rem;
+  max-width: none;
+}
+
+.jarvis-text .jarvis-list li::marker {
+  color: var(--fg);
+}
+
+.jarvis-text strong {
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.jarvis-text .jarvis-cursor {
+  font-family: var(--font);
+}
+
+/* One line under the answer: "Sources: [1] … 👍 👎 [+] behind this answer"; it wraps on narrow screens. */
+.jarvis-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 1rem;
+  font-size: 1.125rem;
+  color: var(--dim);
+}
+
+.jarvis-foot > .jp {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: inherit;
+}
+
+.jarvis-foot > .jp[open] {
+  flex-basis: 100%;
+  padding-top: 0.25rem;
+  border-top: 1px dashed var(--dim);
+}
+
+.jarvis-feedback-note:not(:empty) {
+  margin-left: 0.5rem;
 }
 
 .jarvis-msg p {
@@ -109,6 +261,11 @@
 .jarvis-feedback {
   font-size: 1.125rem;
   color: var(--dim);
+}
+
+/* Follow-up questions under the latest answer (phase 5): the same look as the first suggestions. */
+.jarvis-next {
+  margin-top: 0.5rem;
 }
 
 .jarvis-cite {
@@ -157,6 +314,7 @@
   display: block;
   width: 100%;
   resize: vertical;
+  overflow-y: auto;
   padding: 0.25rem 0.5rem;
   font: inherit;
   color: var(--code-fg);
@@ -184,8 +342,19 @@
 }
 
 .jarvis-counter {
+  margin-right: auto;
   font-size: 1.125rem;
   color: var(--dim);
+}
+
+/* The "⋯" menu exists only on phones (below). */
+.jarvis-more {
+  display: none;
+}
+
+/* The question field of the chat grows from one line to four in jarvis.js; the job and e-mail fields keep their size. */
+.jarvis-form #jarvis-input {
+  resize: none;
 }
 
 .jarvis-panel button:disabled {
@@ -218,13 +387,72 @@
   }
 }
 
-/* Phones: the panel takes the screen width and most of its height. */
+/*
+ * Phones (phase 5): the panel is the whole screen, the page behind it stops scrolling (html.jarvis-locked, set by
+ * jarvis.js while it is open) and the launcher hides. jarvis.js follows the visual viewport (--jarvis-vvh,
+ * --jarvis-vvtop), so the on-screen keyboard never covers the last message.
+ */
 @media (max-width: 40rem) {
-  .jarvis-panel {
-    right: 0.5rem;
-    left: 0.5rem;
+  .jarvis-panel,
+  .jarvis-panel.is-wide {
+    top: var(--jarvis-vvtop, 0);
+    right: 0;
+    bottom: auto;
+    left: 0;
     width: auto;
+    height: 100vh;
+    height: var(--jarvis-vvh, 100dvh);
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    box-shadow: none;
     font-size: 1.25rem;
+  }
+
+  .jarvis-head {
+    align-items: center;
+    padding-bottom: 0.25rem;
+  }
+
+  .jarvis-panel .jarvis-scene--panel {
+    width: 1.5rem;
+  }
+
+  .jarvis-expand,
+  .jarvis-launcher[aria-expanded="true"] {
+    display: none;
+  }
+
+  .jarvis-sub {
+    margin: 0.25rem 0;
+    font-size: 1rem;
+  }
+
+  .jarvis-status {
+    min-height: 1.25em;
+    margin: 0.125rem 0;
+    font-size: 1rem;
+  }
+
+  .jarvis-more {
+    display: inline-block;
+  }
+
+  .jarvis-panel .jarvis-actions-row {
+    display: none;
+  }
+
+  .jarvis-panel .jarvis-actions-row.is-open {
+    display: flex;
+  }
+
+  .jarvis-counter {
+    font-size: 1rem;
+  }
+
+  html.jarvis-locked,
+  html.jarvis-locked body {
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 }
 

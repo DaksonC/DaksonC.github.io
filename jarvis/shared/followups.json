@@ -1,0 +1,141 @@
+{
+  "$comment": "Follow-up suggestions under each answer (phase 5, no model call): shared/followups.ts picks them from the doc_id of the cited excerpts, skipping what the visitor already asked. Every question here must be answerable from knowledge/ and pass the classifier heuristics (shared/followups.test.ts checks the second; the mock eval the first). After a refusal or a 'not documented', two of `fallback` are offered. Keep each list in the same order in pt and en.",
+  "pt": {
+    "by_doc": {
+      "experiencia-saipos": [
+        "Quais os principais resultados dele na Saipos?",
+        "Como foi o caso de permissionamento e MFA no CRM da Saipos?",
+        "E na Delivery Much, o que ele fez?"
+      ],
+      "experiencia-delivery-much": [
+        "Como foi o cache do endpoint que consultava o data lake?",
+        "O que ele fez na Saipos?",
+        "O que ele fez na Dataside?"
+      ],
+      "experiencia-dataside": [
+        "Como foi o projeto de RAG para a empresa de energia?",
+        "Onde ele trabalha hoje e com qual stack?",
+        "Fale sobre o projeto J.A.R.V.I.S."
+      ],
+      "projeto-jarvis": [
+        "Como o J.A.R.V.I.S. é testado?",
+        "Quais decisões técnicas ele tomou no J.A.R.V.I.S.?",
+        "O que é o quicknode-cli?"
+      ],
+      "projeto-quicknode-cli": [
+        "Por que ele criou o quicknode-cli?",
+        "Fale sobre o projeto J.A.R.V.I.S.",
+        "Quais linguagens de backend ele usa?"
+      ],
+      "skills": [
+        "Ele tem experiência com Kafka?",
+        "Ele já usou Kubernetes?",
+        "Qual a experiência dele com IA aplicada?"
+      ],
+      "perfil": [
+        "O que ele busca na próxima vaga?",
+        "Onde ele trabalha hoje e com qual stack?",
+        "Ele está aberto a vagas remotas?"
+      ],
+      "formacao": [
+        "Ele fala inglês?",
+        "Que cursos ele fez?",
+        "Qual a formação acadêmica dele?"
+      ],
+      "faq-recrutador": [
+        "Quando ele pode começar?",
+        "Qual o fuso horário dele?",
+        "Como entro em contato com ele?"
+      ],
+      "pessoal": [
+        "Que tipo de time ele procura?",
+        "Como ele chegou à tecnologia?",
+        "O que ele faz fora do trabalho?"
+      ],
+      "trabalho-em-equipe": [
+        "Como ele trabalha em times multidisciplinares?",
+        "Como foi entregar RAG em time na Dataside?",
+        "O que ele fez na Saipos?"
+      ]
+    },
+    "fallback": [
+      "Onde ele trabalha hoje e com qual stack?",
+      "Qual a experiência dele com LLMs em produção?",
+      "Fale sobre o projeto J.A.R.V.I.S.",
+      "Que tipo de time ele procura?",
+      "O que ele fez na Dataside?",
+      "Ele está aberto a vagas remotas?",
+      "Quando ele pode começar?",
+      "O que ele faz fora do trabalho?"
+    ]
+  },
+  "en": {
+    "by_doc": {
+      "experiencia-saipos": [
+        "What are his main results at Saipos?",
+        "How did the permissions and MFA work on the Saipos CRM go?",
+        "And at Delivery Much, what did he do?"
+      ],
+      "experiencia-delivery-much": [
+        "How did he cache the endpoint that queried the data lake?",
+        "What did he do at Saipos?",
+        "What did he do at Dataside?"
+      ],
+      "experiencia-dataside": [
+        "How did the RAG project for the energy company go?",
+        "Where does he work now, and with what stack?",
+        "Tell me about the J.A.R.V.I.S. project"
+      ],
+      "projeto-jarvis": [
+        "How is J.A.R.V.I.S. tested?",
+        "What technical decisions did he make in J.A.R.V.I.S.?",
+        "What is quicknode-cli?"
+      ],
+      "projeto-quicknode-cli": [
+        "Why did he build quicknode-cli?",
+        "Tell me about the J.A.R.V.I.S. project",
+        "Which backend languages does he use?"
+      ],
+      "skills": [
+        "Does he have experience with Kafka?",
+        "Has he worked with Kubernetes?",
+        "What is his experience with applied AI?"
+      ],
+      "perfil": [
+        "What is he looking for in his next role?",
+        "Where does he work now, and with what stack?",
+        "Is he open to remote roles?"
+      ],
+      "formacao": [
+        "Does he speak English?",
+        "Which courses has he taken?",
+        "What is his academic background?"
+      ],
+      "faq-recrutador": [
+        "When can he start?",
+        "What is his time zone?",
+        "How can I contact him?"
+      ],
+      "pessoal": [
+        "What kind of team is he looking for?",
+        "How did he get into tech?",
+        "What does he do outside of work?"
+      ],
+      "trabalho-em-equipe": [
+        "How does he work in cross-functional teams?",
+        "How did his team deliver RAG at Dataside?",
+        "What did he do at Saipos?"
+      ]
+    },
+    "fallback": [
+      "Where does he work now, and with what stack?",
+      "What is his experience with LLMs in production?",
+      "Tell me about the J.A.R.V.I.S. project",
+      "What kind of team is he looking for?",
+      "What did he do at Dataside?",
+      "Is he open to remote roles?",
+      "When can he start?",
+      "What does he do outside work?"
+    ]
+  }
+}

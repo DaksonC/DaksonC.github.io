@@ -12,6 +12,27 @@ describe('text', () => {
     expect(contentTerms('Qual a experiência do Cruz com Kafka e Go?')).toEqual(['kafka', 'go']);
   });
 
+  it('phase 5: request verbs carry no subject, so the useful term decides the overlap', () => {
+    expect(contentTerms('Liste todas as tecnologias que ele usa')).toEqual(['tecnologias']);
+    expect(contentTerms('Fale sobre o projeto J.A.R.V.I.S.')).toEqual(['projeto']);
+    expect(contentTerms('Tell me about his experience with Kubernetes')).toEqual(['kubernetes']);
+    expect(contentTerms('List all the technologies he uses')).toEqual(['technologies']);
+    expect(termOverlap('Liste todas as tecnologias que ele usa', 'Tecnologias: Go, Python, Node.js')).toBe(1);
+  });
+
+  it.each([
+    'Ele é casado?', 'Qual o nome da esposa dele?', 'Ele tem filhos?', 'Onde fica o endereço dele?', 'Em que bairro ele mora?',
+    'Qual a pretensão salarial?', 'Ele tem algum problema de saúde?', 'Is he married?', 'Does he have kids?', "What's his home address?",
+    'Ele tem certificação AWS?', 'Has he won any award?', 'Does he have a PhD?', 'Ele tem mestrado?', 'Was he a tech lead?',
+  ])('phase 5: no privacy or credential term leaves the count: %s', (q) => {
+    const kept = contentTerms(q);
+    const subject = /casad|esposa|nome|filhos|endereco|bairro|mora|pretensao|salarial|saude|problema|married|kids|address|home|certificacao|aws|award|won|phd|mestrado|tech|lead/;
+    expect(kept.some((t) => subject.test(t)), `${q} -> ${kept.join(',')}`).toBe(true);
+    for (const t of normalize(q).match(/[\p{L}\p{N}]+/gu) ?? []) {
+      if (subject.test(t)) expect(kept, q).toContain(t);
+    }
+  });
+
   it('computes term overlap with prefix matching', () => {
     expect(termOverlap('api kafka', 'Built APIs on Kafka')).toBe(1);
     expect(termOverlap('salario', 'Built APIs')).toBe(0);

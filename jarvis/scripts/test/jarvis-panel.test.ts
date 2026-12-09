@@ -250,8 +250,52 @@ function loadChatLib() {
     mailtoUrl: (email: string, subject: string, body: string, max?: number) => { url: string; truncated: boolean };
     GUARDRAIL_EXAMPLES: Record<'pt' | 'en', string[]>;
     MAILTO_MAX: number;
+    groupSources: (citations: unknown[], chunks?: unknown[]) => Array<{ doc_id: string; title: string; ns: number[]; sections: string[]; label: string }>;
+    normalizeQuestion: (s: string) => string;
+    rewriteDiffers: (asked: string, rewritten: unknown) => boolean;
+    answerLang: (meta: unknown, pageLang: string) => string;
   };
 }
+
+describe('jarvis.js: sources, "understood as" and labels (phase 5)', () => {
+  const cite = (n: number, doc_id: string, title: string) => ({ n, doc_id, title, source_url: 'https://daksonc.github.io/pt/#experiencia' });
+  const ch = (n: number, heading: string) => ({ n, heading });
+
+  it('groups the citations by document, keeping every number, and names the sections when there is more than one excerpt', () => {
+    const lib = loadChatLib();
+    const dm = 'Backend Developer na Delivery Much';
+    const groups = lib.groupSources(
+      [cite(2, 'experiencia-delivery-much', dm), cite(1, 'perfil', 'Perfil'), cite(3, 'experiencia-delivery-much', dm), cite(5, 'experiencia-delivery-much', dm)],
+      [ch(1, 'Perfil'), ch(2, `${dm} > Cache Redis`), ch(3, `${dm} > Filas`), ch(5, `${dm} > Cache Redis`)],
+    );
+    expect(groups.map((g) => [g.doc_id, g.ns, g.label])).toEqual([
+      ['experiencia-delivery-much', [2, 3, 5], `${dm} › Cache Redis, Filas`],
+      ['perfil', [1], 'Perfil'],
+    ]);
+  });
+
+  it('a single excerpt keeps the plain title; bad entries are skipped', () => {
+    const lib = loadChatLib();
+    expect(lib.groupSources([cite(1, 'skills', 'Tech stack')], [ch(1, 'Tech stack > Cloud')]).map((g) => g.label)).toEqual(['Tech stack']);
+    expect(lib.groupSources([null, { n: 'x' }, cite(4, 'skills', 'Tech stack')], undefined).map((g) => g.ns)).toEqual([[4]]);
+  });
+
+  it('"understood as" only when the rewrite differs after normalizing case, accents and punctuation', () => {
+    const lib = loadChatLib();
+    expect(lib.rewriteDiffers('Onde ele trabalha?', 'onde ele trabalha')).toBe(false);
+    expect(lib.rewriteDiffers('Experiência com Go?', 'Experiencia com GO')).toBe(false);
+    expect(lib.rewriteDiffers('e na Saipos?', 'Qual a stack dele na Saipos?')).toBe(true);
+    expect(lib.rewriteDiffers('x', null)).toBe(false);
+    expect(lib.normalizeQuestion('  Ação, já!  ')).toBe('acao ja');
+  });
+
+  it('labels follow the language of the answer (meta.lang), else the page', () => {
+    const lib = loadChatLib();
+    expect(lib.answerLang({ lang: 'en' }, 'pt')).toBe('en');
+    expect(lib.answerLang({ lang: 'xx' }, 'pt')).toBe('pt');
+    expect(lib.answerLang(null, 'en')).toBe('en');
+  });
+});
 
 const T = { mailHello: 'Olá, Cruz!', mailQuestions: 'O que eu perguntei:', mailNone: '(nenhuma)', mailView: 'Página:', mailMatch: 'Vaga:' };
 
@@ -300,5 +344,87 @@ describe('jarvis.js: "test a guardrail"', () => {
       expect(list.length).toBeLessThanOrEqual(4);
       for (const q of list) expect(classifyHeuristic(q)?.label, q).toBe('injection');
     }
+  });
+});
+
+/* ---------- phase 5: minimal Markdown and follow-ups in jarvis.js ---------- */
+
+function loadChatLibWithDom() {
+  const window: Record<string, unknown> = { location: { hostname: 'daksonc.github.io', href: 'https://daksonc.github.io/' } };
+  const document = { currentScript: null, documentElement: { lang: 'pt-BR' }, createElement: (tag: string) => new FakeNode(tag.toLowerCase()) };
+  runInNewContext(CHAT, { window, document, encodeURIComponent, decodeURIComponent, Array, String, Math, Object, Promise, URL, Number, Set, Map });
+  type Inline = Array<{ t: string; v?: string; n?: number; children?: Inline }>;
+  return window.JarvisChatLib as {
+    parseAnswer: (text: string, opts?: { streaming?: boolean }) => Array<{ type: 'p'; inline: Inline } | { type: 'ul'; items: Inline[] }>;
+    renderBlocks: (blocks: unknown, cite?: (n: number) => unknown) => FakeNode[];
+    pickFollowups: (meta: unknown, asked: string[], fallback?: string[]) => string[];
+  };
+}
+
+/** A compact view of rendered nodes: tags and text, so the tests read like the DOM. */
+function shape(node: FakeNode | string): unknown {
+  if (typeof node === 'string') return node;
+  return { [node.tagName]: node.children.map(shape) };
+}
+
+describe('jarvis.js: minimal Markdown (phase 5)', () => {
+  const lib = loadChatLibWithDom();
+  const html = (text: string, opts?: { streaming?: boolean }, cite?: (n: number) => unknown) => lib.renderBlocks(lib.parseAnswer(text, opts), cite).map(shape);
+
+  it('plain text without markup is one paragraph of text', () => {
+    expect(html('Ele trabalha na Saipos desde 2024.')).toEqual([{ p: ['Ele trabalha na Saipos desde 2024.'] }]);
+  });
+
+  it('"- " lines become a list, **x** becomes <strong>, and citations in the middle of an item become links', () => {
+    const link = (n: number) => { const a = new FakeNode('a'); a.append(`[${n}]`); return a; };
+    expect(html('Ele usa três linguagens [1]:\n- **Go** na Saipos [1]\n- Python [2] e Node.js\n\nQuer saber mais?', undefined, link)).toEqual([
+      { p: ['Ele usa três linguagens ', { a: ['[1]'] }, ':'] },
+      { ul: [{ li: [{ strong: ['Go'] }, ' na Saipos ', { a: ['[1]'] }] }, { li: ['Python ', { a: ['[2]'] }, ' e Node.js'] }] },
+      { p: ['Quer saber mais?'] },
+    ]);
+  });
+
+  it('an unknown citation stays text, and bold may hold a citation', () => {
+    const link = (n: number) => (n === 1 ? (() => { const a = new FakeNode('a'); a.append('[1]'); return a; })() : null);
+    expect(html('**Go [1]** e Rust [9]', undefined, link)).toEqual([{ p: [{ strong: ['Go ', { a: ['[1]'] }] }, ' e Rust ', '[9]'] }]);
+  });
+
+  it('HTML in an answer is text: no element but p, ul, li, strong and the citation links is ever created', () => {
+    const out = html('<script>alert(1)</script> **<img src=x onerror=alert(1)>**\n- <b>x</b>');
+    expect(out).toEqual([
+      { p: ['<script>alert(1)</script> ', { strong: ['<img src=x onerror=alert(1)>'] }] },
+      { ul: [{ li: ['<b>x</b>'] }] },
+    ]);
+  });
+
+  it('"**" without a closing pair stays literal; while streaming it is hidden until it closes', () => {
+    expect(html('Ele usa **Go e Python')).toEqual([{ p: ['Ele usa **Go e Python'] }]);
+    expect(html('Ele usa **Go e Py', { streaming: true })).toEqual([{ p: ['Ele usa Go e Py'] }]);
+    expect(html('Ele usa **Go**', { streaming: true })).toEqual([{ p: ['Ele usa ', { strong: ['Go'] }] }]);
+  });
+
+  it('streaming: the list appears while it arrives, piece by piece, without changing shape at the end', () => {
+    const full = 'Tecnologias:\n- Go [1]\n- Python';
+    let prev: unknown = null;
+    for (let i = 1; i <= full.length; i++) prev = html(full.slice(0, i), { streaming: true });
+    expect(prev).toEqual(html(full));
+    expect(html('Tecnologias:\n-', { streaming: true })).toEqual([{ p: ['Tecnologias:'] }, { ul: [{ li: [] }] }]);
+  });
+});
+
+describe('jarvis.js: follow-up buttons (phase 5)', () => {
+  const lib = loadChatLibWithDom();
+  const meta = (outcome: string, followups?: string[]) => ({ outcome, followups });
+
+  it('3 after an answer, 2 after a refusal or "not documented", none after a page change; never one already asked', () => {
+    const f = ['Quais os resultados na Saipos?', 'E na Delivery Much?', 'Ele fala inglês?', 'Que cursos ele fez?'];
+    expect(lib.pickFollowups(meta('answered', f), ['ele fala ingles'])).toEqual(['Quais os resultados na Saipos?', 'E na Delivery Much?', 'Que cursos ele fez?']);
+    expect(lib.pickFollowups(meta('not_documented', f), [])).toHaveLength(2);
+    expect(lib.pickFollowups(meta('refused_private', f), [])).toHaveLength(2);
+    expect(lib.pickFollowups(meta('view_applied', f), [])).toEqual([]);
+  });
+
+  it('a Worker without meta.followups falls back to the initial suggestions', () => {
+    expect(lib.pickFollowups(meta('answered'), ['Onde ele trabalha?'], ['Onde ele trabalha?', 'Que tipo de time ele procura?'])).toEqual(['Que tipo de time ele procura?']);
   });
 });

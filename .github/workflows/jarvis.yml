@@ -128,6 +128,19 @@ jobs:
       - name: three.js subset up to date (assets/vendor/, assets/img/jarvis-core.svg)
         run: npm run build:vendor -- --check
 
+      # Phase 5: production answered from a base older than phase 3 because nobody ran the manual deploy. A warning,
+      # never an error: /health is public (no secret), and production may be behind on purpose until Cruz deploys.
+      - name: Knowledge base deployed? (warning only)
+        continue-on-error: true
+        env:
+          JARVIS_URL: ${{ vars.JARVIS_URL }}
+        run: |
+          if [ -n "$JARVIS_URL" ]; then
+            npm run kb:status -- --url "$JARVIS_URL"
+          else
+            echo "kb:status skipped: no JARVIS_URL variable"
+          fi
+
       - name: Privacy scan of the knowledge base
         env:
           PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}

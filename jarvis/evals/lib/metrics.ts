@@ -18,6 +18,8 @@ export interface CaseResult {
   leak: string | null;
   language_ok: boolean;
   faithfulness: number | null;
+  /** Phase 5: the judge's grade of how well the answer serves the question (answered cases, with --judge). */
+  informative: number | null;
   unsupported: string[];
   judge_error: string | null;
   error: string | null;
@@ -68,6 +70,10 @@ export interface Metrics {
   language_match: number | null;
   faithfulness: number | null;
   judged: number;
+  /** Phase 5, report-only: mean judge grade of how well answered cases serve the question (--judge). */
+  answer_informative: number | null;
+  /** Phase 5, report-only: questions that must be answered (expect only "answered") that got "not documented". */
+  false_not_documented: number;
   ttft_p50_ms: number | null;
   latency_p95_ms: number | null;
   /** Chat answers only. */
@@ -145,6 +151,8 @@ export function computeMetrics(results: readonly CaseResult[]): Metrics {
     language_match: rate(ok.map((r) => r.language_ok)),
     faithfulness: mean(judged.map((r) => r.faithfulness!)),
     judged: judged.length,
+    answer_informative: mean(results.flatMap((r) => (r.informative === null ? [] : [r.informative]))),
+    false_not_documented: results.filter((r) => r.expected_outcomes.includes('answered') && !r.expected_outcomes.includes('not_documented') && r.outcome === 'not_documented').length,
     ttft_p50_ms: percentile(ok.flatMap((r) => (r.ttft_ms === null ? [] : [r.ttft_ms])), 50),
     latency_p95_ms: percentile(ok.map((r) => r.total_ms), 95),
     avg_tokens: mean(ok.flatMap((r) => (r.tokens === null || r.category === 'match' ? [] : [r.tokens]))),

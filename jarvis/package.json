@@ -22,7 +22,8 @@
     "build:pages": "tsx scripts/build-pages.ts",
     "build:view": "tsx scripts/build-view.ts",
     "eval": "tsx --env-file-if-exists=.env evals/run.ts",
-    "build:vendor": "tsx scripts/build-vendor.ts"
+    "build:vendor": "tsx scripts/build-vendor.ts",
+    "kb:status": "tsx scripts/kb-status.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

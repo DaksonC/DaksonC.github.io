@@ -197,3 +197,15 @@ describe('llms.txt', () => {
     }
   });
 });
+
+describe('FAQ sections still waiting for Cruz (phase 5)', () => {
+  it('a section with only a TODO comment is neither a FAQ question nor a heading on the pages', async () => {
+    const { faqEntries, faqMarkdown } = await import('../lib/pages.js');
+    const doc = {
+      body: '# FAQ\n\n## Inglês\n\nIntermediário.\n\n## Por que contratá-lo\n\n<!-- TODO(Cruz): três diferenciais -->\n\n## Remuneração\n\nDireto com ele.\n',
+    } as unknown as Parameters<typeof faqEntries>[0];
+    expect(faqEntries(doc).map((e) => e.q)).toEqual(['Inglês']);
+    expect(faqMarkdown(doc)).not.toMatch(/Por que contratá-lo|TODO|Remuneração/);
+    expect(faqMarkdown(doc)).toContain('## Inglês');
+  });
+});

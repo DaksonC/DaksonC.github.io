@@ -305,3 +305,26 @@ Nenhuma conta, secret ou serviço novo. O painel, a página de testes e o "Falar
    O CI confere com `build:pages --check` que as páginas batem com o histórico.
 
 Sem nenhuma rodada publicada, a página mostra "Nenhuma rodada publicada ainda" e o CI passa.
+
+## Fase 5: respostas melhores
+
+Nenhuma conta, secret ou serviço novo.
+
+## 23. Deploy da fase 5 e conferência da base
+
+1. **A base de produção estava desatualizada.** Em 08/12/2026 o `/health` de produção mostrava `kb_version 647daca61b47`, a base de antes do commit `5c9c29a` (fase 3 descrita como feita), enquanto o `main` gera `be9cb6f0ec97`. Por isso o chat dizia que a interface generativa era "a próxima fase". O deploy é manual, e a ingestão só roda nele.
+2. **Conferir a qualquer momento, sem login:**
+   ```sh
+   cd jarvis
+   npm run kb:status -- --url https://jarvis.daksonc.workers.dev
+   ```
+   O script calcula a versão da base do `knowledge/` local do mesmo jeito que a ingestão e compara com a do `/health`, que é público. O job `check` do CI roda o mesmo comando em todo PR e mostra um aviso (nunca um erro) quando produção não tem a base do PR. Ele usa a variável `JARVIS_URL` do passo 14; sem ela, o passo é pulado.
+3. **Deploy:** depois do merge da fase 5, rode **Actions → jarvis → Run workflow** no `main` com `deploy` marcado. Ele publica o Worker (prompt novo, filtros, sugestões) e reingere a base. Confira com o `kb:status` que produção ficou `in sync`.
+4. **Rodada live depois do deploy, num dia diferente da rodada "antes".** A rodada completa com juiz gasta cerca de 63% dos tokens diários do gpt-oss-120b no Groq, por isso a rodada "antes" (08/12/2026, registrada no PR da fase 5) e a "depois" não podem cair no mesmo dia:
+   ```sh
+   cd jarvis
+   npm run eval -- --url https://jarvis.daksonc.workers.dev --judge --concurrency 1 --delay-ms 2500 --publish
+   npm run build:pages
+   ```
+   Compare `hit_rate_at_5`, `correct_refusal`, `faithfulness`, `answer_informative` e `false_not_documented` com a rodada "antes" do PR. Duas decisões esperam essa rodada: `RETRIEVAL_TOP_K` só sobe para 6 se `answer_informative` melhorar sem perda de `faithfulness`, e a proposta de `MIN_VECTOR_SCORE` descrita no PR só é aplicada com esses números.
+5. **TODO(Cruz) da fase 5.** Preencha as seções vazias de `knowledge/pt/faq-recrutador.md` e `knowledge/en/faq-recrutador.md` (cada uma explica o que escrever). Ao responder uma, apague o comentário dela, mude o caso `faq5-*` correspondente de `evals/dataset.yaml` para `answered` (com `docs` e `contains_any`) e rode `npm run build:pages`. A ingestão do próximo deploy indexa a seção.

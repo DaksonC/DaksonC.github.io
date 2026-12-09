@@ -206,6 +206,11 @@ export const Meta = z.object({
     })
     .nullable()
     .default(null),
+  /**
+   * Phase 5: next questions to offer under the answer, ranked, picked by code from the cited documents
+   * (shared/followups.ts and followups.json), never by a model and never with visitor text.
+   */
+  followups: z.array(z.string()).max(5).default([]),
   guardrails: z.object({
     rate_limit_remaining: z.number().nullable(),
     invalid_citations: z.array(z.number()),
@@ -218,6 +223,11 @@ export const Meta = z.object({
     layer: GuardrailLayer.nullable().default(null),
     /** The name of the heuristic rule behind `layer`, when there is one (never its pattern). */
     rule: z.string().nullable().default(null),
+    /**
+     * Phase 5: how a "not documented" was written. fixed = the standard reply; partial = the model's checked
+     * sentence naming what is missing and a related documented fact (NOT_DOCUMENTED_PARTIAL), plus the contact.
+     */
+    not_documented: z.enum(['fixed', 'partial']).nullable().default(null),
   }),
 });
 export type Meta = z.infer<typeof Meta>;

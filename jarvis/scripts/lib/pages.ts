@@ -124,13 +124,15 @@ export function faqEntries(doc: Doc): Array<{ q: string; a: string }> {
     else if (current && b.type === 'ul') current.a.push(b.items!.join('; '));
   }
   if (current) out.push({ q: current.q, a: current.a.join(' ') });
-  return out.filter((e) => !EXCLUDED_FAQ.test(e.q));
+  // A section still waiting for Cruz (only a TODO comment, removed above) is not a question with an answer.
+  return out.filter((e) => !EXCLUDED_FAQ.test(e.q) && e.a.trim() !== '');
 }
 
-/** The FAQ doc without the excluded sections. */
+/** The FAQ doc without the excluded sections, nor the ones that are empty once the TODO comments are removed. */
 export function faqMarkdown(doc: Doc): string {
   const parts = stripHtmlComments(doc.body).split(/^(?=## )/m);
-  return parts.filter((p) => !(p.startsWith('## ') && EXCLUDED_FAQ.test(p.split('\n')[0]!))).join('');
+  const empty = (p: string) => p.split('\n').slice(1).join('\n').trim() === '';
+  return parts.filter((p) => !(p.startsWith('## ') && (EXCLUDED_FAQ.test(p.split('\n')[0]!) || empty(p)))).join('');
 }
 
 // ---------------------------------------------------------------------------------------------------------
