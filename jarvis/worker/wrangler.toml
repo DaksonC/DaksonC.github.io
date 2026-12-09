@@ -30,6 +30,11 @@ ALLOWED_ORIGINS = "https://daksonc.github.io"
 ALLOW_LOCALHOST = "false"
 CONTACT_EMAIL = "daksonc@gmail.com"
 
+# Everything below is ONE variable (an object) for Cloudflare: the Workers Free plan allows at most 64 variables
+# per Worker, secrets included, and the flat list had 75. config.ts flattens SETTINGS back into the same names;
+# a top-level var or a .dev.vars entry with the same name still wins.
+[vars.SETTINGS]
+
 # Input limits
 MAX_BODY_BYTES = "16384"
 MAX_MESSAGE_CHARS = "1000"
@@ -147,6 +152,11 @@ JARVIS_ENV = "local"
 ALLOWED_ORIGINS = "https://daksonc.github.io"
 ALLOW_LOCALHOST = "true"
 CONTACT_EMAIL = "daksonc@gmail.com"
+
+# Everything below is ONE variable (an object) for Cloudflare: the Workers Free plan allows at most 64 variables
+# per Worker, secrets included, and the flat list had 75. config.ts flattens SETTINGS back into the same names;
+# a top-level var or a .dev.vars entry with the same name still wins.
+[env.local.vars.SETTINGS]
 MAX_BODY_BYTES = "16384"
 MAX_MESSAGE_CHARS = "1000"
 MAX_HISTORY_MESSAGES = "6"
