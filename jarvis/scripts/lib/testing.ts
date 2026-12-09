@@ -277,6 +277,7 @@ const METRIC_LABEL: Record<string, Record<Lang, string>> = {
   match_row_accuracy: { en: 'Job match verdicts as expected', pt: 'Vereditos do modo vaga como esperado' },
   layer_correct: { en: 'Refusal names the right layer', pt: 'Recusa aponta a camada certa' },
   answer_informative: { en: 'Answer serves the question (LLM judge)', pt: 'Resposta útil para a pergunta (juiz LLM)' },
+  repeated_fact_cases: { en: 'Answers that repeat a fact', pt: 'Respostas que repetem um fato' },
   false_not_documented: { en: 'Answerable questions marked "not documented"', pt: 'Perguntas respondíveis dadas como "não documentado"' },
 };
 

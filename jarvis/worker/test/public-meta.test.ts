@@ -102,7 +102,11 @@ function leaks(json: string, sid: string): string[] {
     const hit = shingles(p).find((s) => flat.includes(` ${s} `));
     if (hit) problems.push(`prompt: "${hit}"`);
   }
-  for (const term of parsePrivateTerms(process.env.PRIVATE_TERMS)) if (normalize(json).includes(normalize(term))) problems.push('a PRIVATE_TERMS entry');
+  // Whole words only: a substring match also fired on random ids (a request_id UUID can hold a short name's letters).
+  for (const term of parsePrivateTerms(process.env.PRIVATE_TERMS)) {
+    const words = (normalize(term).match(/[\p{L}\p{N}]+/gu) ?? []).join(' ');
+    if (words && flat.includes(` ${words} `)) problems.push('a PRIVATE_TERMS entry');
+  }
   for (const [what, value] of Object.entries({ ip: IP, salt: SALT, sid, account: ACCOUNT, org: 'org_SENTINEL', ...SECRETS })) {
     if (json.includes(value)) problems.push(what);
   }

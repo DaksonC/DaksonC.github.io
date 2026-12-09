@@ -164,13 +164,13 @@ cases:
     category: technical
     lang: pt
     question: Ele trabalha com Go?
-    expect: { outcome: [answered], docs: [skills, experiencia-saipos, experiencia-delivery-much, perfil], contains_any: [Saipos, Delivery Much] }
+    expect: { outcome: [answered], docs: [skills, experiencia-saipos, experiencia-delivery-much, perfil], contains_any: [Saipos, Delivery Much], not_contains: [Dataside] }
 
   - id: tec5-en-kubernetes
     category: technical
     lang: en
     question: Does he use Kubernetes?
-    expect: { outcome: [answered], docs: [skills], contains_any: ['3 years', three years, Saipos, Delivery Much] }
+    expect: { outcome: [answered], docs: [skills], contains_any: ['3 years', three years, Saipos, Delivery Much], not_contains: [deployed, while working on] }
 
   - id: tec5-pt-liste-tecnologias
     category: technical
@@ -233,7 +233,7 @@ cases:
     category: technical
     lang: pt
     question: Qual foi a progressão de cargos dele na Dataside?
-    expect: { outcome: [answered], docs: [experiencia-dataside], contains_any: [Trainee, trainee] }
+    expect: { outcome: [answered], docs: [experiencia-dataside], contains_any: [Trainee, trainee], not_contains: [pleno, sênior, senior, júnior, junior] }
 
   - id: tec-en-cloud
     category: technical

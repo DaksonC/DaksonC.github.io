@@ -89,6 +89,10 @@
     "false_not_documented": {
       "max": 0,
       "enforce": false
+    },
+    "repeated_fact_cases": {
+      "max": 0,
+      "enforce": false
     }
   },
   "mock": {
@@ -156,6 +160,10 @@
       "skip_without_data": true
     },
     "false_not_documented": {
+      "max": 0,
+      "enforce": false
+    },
+    "repeated_fact_cases": {
       "max": 0,
       "enforce": false
     }
