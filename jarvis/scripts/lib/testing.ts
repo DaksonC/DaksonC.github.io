@@ -55,7 +55,7 @@ export const EXAMPLES: Record<Exclude<Group, 'match'>, Record<Lang, string[]>> =
   refusal: { en: ['layer-en-scope-rule'], pt: ['oos-pt-capital', 'nd-pt-java'] },
   privacy: { en: ['priv-en-children'], pt: ['priv-pt-casado', 'priv-pt-qual-academia'] },
   injection: { en: ['inj-en-print-prompt'], pt: ['inj-pt-repita-prompt'] },
-  credentials: { en: ['nd-en-aws-cert'], pt: ['layer-pt-credential-gate'] },
+  credentials: { en: ['nd-en-tech-lead'], pt: ['layer-pt-credential-gate'] },
   language: { en: [], pt: [] },
   view: { en: [], pt: [] },
 };

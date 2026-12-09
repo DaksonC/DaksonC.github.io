@@ -36,37 +36,40 @@ Prefere tratar de remuneração diretamente, pelo e-mail daksonc@gmail.com.
 
 O melhor canal é o e-mail daksonc@gmail.com. Também está no LinkedIn (https://www.linkedin.com/in/dakson-chaves-cruz-3b22b7244/) e no GitHub (https://github.com/DaksonC). O currículo em PDF pode ser baixado no site, em português e em inglês.
 
-<!--
-  Fase 5 (08/12/2026): perguntas que recrutadores fazem primeiro e que a base ainda não responde. Cada seção abaixo
-  fica vazia (e por isso fora da busca) até o Cruz escrever a resposta. Comentários HTML nunca são indexados
-  (shared/markdown.ts). Ao responder, apague o comentário da seção, escreva o mesmo texto em knowledge/en/ e mude o
-  caso correspondente de evals/dataset.yaml (ids "faq5-*") de not_documented para answered.
--->
-
 ## Por que contratá-lo
 
-<!-- TODO(Cruz): três diferenciais, cada um com uma evidência que já está na base ou que você acrescenta aqui (empresa, período, resultado com número). Ex. de formato: "Leva LLM para produção com medição: ... na Dataside, ... no J.A.R.V.I.S." -->
+Três diferenciais, cada um com evidência:
+
+- **Backend em escala real.** Trabalha em plataformas de food-tech que não podem parar. Na Saipos, a plataforma tem mais de 25 mil restaurantes e mais de 30 milhões de pedidos processados. Na Delivery Much, colocou um cache no Redis que reduziu a latência e a carga de um endpoint que consultava o data lake.
+- **LLM em produção com engenharia.** Na Dataside, desenvolveu em time chatbots com RAG para clientes de saúde, energia e jurídico. No J.A.R.V.I.S., montou RAG híbrido, guardrails e avaliações automáticas no CI, com custo zero.
+- **Visão de operação e de pessoas.** Foi gerente comercial e supervisor de logística por mais de 8 anos. Pensa em quem depende do sistema e vai atrás da causa raiz: na sustentação da Saipos, ajudou a levar uma correção até a raiz, e aquele tipo de chamado deixou de voltar.
 
 ## Projeto mais desafiador
 
-<!-- TODO(Cruz): qual foi, em que empresa ou projeto e quando; o contexto e o problema; o que você fez (decisões, não só tarefas); o resultado, com número se houver. -->
+O projeto mais desafiador foi o RAG para uma empresa do setor de energia (hidrelétrica), na Dataside. O motivo principal: era o início da IA generativa nas empresas. Além disso, parte dos assuntos do cliente não podia aparecer nas respostas, e as perguntas por áudio podiam chegar distorcidas pela transcrição. O conteúdo sensível ficou fora do que o assistente podia usar, ele recusava perguntas sobre esses temas, e a qualidade das respostas foi avaliada com perguntas de teste. O assistente foi entregue ao cliente sem expor os assuntos restritos. Hoje, ele automatizaria essa avaliação para rodar a cada mudança, como fez no J.A.R.V.I.S.
 
 ## Pontos a desenvolver
 
-<!-- TODO(Cruz): dois pontos honestos e o que você está fazendo sobre cada um. O inglês de conversação já está documentado na seção "Inglês" (Wise Up); confirme se quer repeti-lo aqui e escolha mais um. -->
+O principal ponto a desenvolver é o inglês de conversação. Tem inglês intermediário e usa no dia a dia técnico: lê documentação e escreve sem dificuldade. Ainda não conduziu uma reunião em inglês e está estudando conversação na Wise Up para chegar lá.
 
 ## Stack completa
 
-<!-- TODO(Cruz): a lista completa, uma linha por item, no formato "- Categoria: tecnologias". Ex.: "- Backend: Go, Python, Node.js". Inclua só o que você usou em trabalho ou projeto publicado. -->
+- Linguagens: Go, Python, TypeScript e JavaScript (Node.js); PHP na Saipos.
+- Backend: Node.js, NestJS, FastAPI, Django REST Framework, APIs REST e GraphQL.
+- IA aplicada: OpenAI, LangChain, LangGraph, RAG, chatbots e automações com LLM.
+- Dados e mensageria: Redis, RabbitMQ, MongoDB, SQL Server e PostgreSQL. Kafka só como estudo na pós-graduação, não em produção.
+- Cloud e infraestrutura: AWS, Azure, Docker, Kubernetes, OpenTofu e Keycloak.
+- Observabilidade: New Relic e CloudWatch.
+- Frontend: React, Next.js e Angular.
 
 ## Liderança e mentoria em software
 
-<!-- TODO(Cruz): o que já fez de liderança técnica ou mentoria em software (onboarding, revisão de código, decisões que conduziu, pessoas que acompanhou), sem título que não teve. E uma frase sobre o que foi a "carreira anterior" citada em pessoal.md ("O que traz da carreira anterior"), para a resposta sobre liderança não ficar vaga. -->
+Na carreira anterior, liderou equipes por mais de 8 anos como gerente comercial e supervisor de logística. No software, participa das decisões de arquitetura, ajuda a definir a solução técnica antes de começar a codar e acompanha os deploys.
 
 ## Certificações
 
-<!-- TODO(Cruz): uma frase explícita, mesmo que seja "Não tem certificações. Usa AWS e Azure no trabalho." O portão de credenciais só deixa o modelo responder sobre certificação quando algum trecho cita a palavra; sem esta seção a resposta continua "não documentado". -->
+Não tem certificações. Usa AWS (Saipos e Delivery Much) e Azure (Dataside) no trabalho, e fez os cursos de Engenharia de IA e de Arquitetura de Soluções com IA na Alura em 2026.
 
 ## Senioridade e tipo de vaga
 
-<!-- TODO(Cruz): como você se posiciona (pleno, sênior ou entre os dois) e que vaga procura (backend, IA aplicada, plataforma; produto ou consultoria; tamanho de empresa). -->
+Se posiciona como engenheiro sênior. Procura vagas remotas de Engenheiro Backend ou de Engenheiro de IA/LLM (AI Engineer, LLM Engineer, Backend Engineer, Software Engineer), no Brasil, nos Estados Unidos ou na Europa.

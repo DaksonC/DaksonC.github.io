@@ -252,6 +252,44 @@ Intermediate level, used technically every day. He reads documentation and write
 
 The best channel is email: daksonc@gmail.com. He is also on LinkedIn (https://www.linkedin.com/in/dakson-chaves-cruz-3b22b7244/) and GitHub (https://github.com/DaksonC). The résumé can be downloaded from the site as a PDF, in English and in Portuguese.
 
+### Why hire him
+
+Three strengths, each with evidence:
+
+- **Backend at real scale.** He works on food-tech platforms that cannot stop. At Saipos, the platform has more than 25,000 restaurants and more than 30 million orders processed. At Delivery Much, he added a Redis cache that reduced the latency and load of an endpoint that queried the data lake.
+- **LLMs in production, with engineering.** At Dataside, he built, as part of a team, RAG chatbots for clients in healthcare, energy and legal. In J.A.R.V.I.S., he built hybrid RAG, guardrails and automated evaluations in CI, at zero cost.
+- **An operations and people mindset.** He was a sales manager and logistics supervisor for more than 8 years. He thinks about who depends on the system and goes after the root cause: on the Saipos support team, he helped push a fix to the root cause, and that kind of ticket stopped coming back.
+
+### Most challenging project
+
+His most challenging project was the RAG for a company in the energy sector (a hydroelectric plant), at Dataside. The main reason: it was the beginning of generative AI in companies. On top of that, some of the client's subjects could not appear in the answers, and questions asked by audio could arrive distorted by the transcription. The sensitive content was kept out of what the assistant could use, it declined questions on those subjects, and the quality of the answers was evaluated with test questions. The assistant was delivered to the client without exposing the restricted subjects. Today he would automate that evaluation to run on every change, as he did in J.A.R.V.I.S.
+
+### Areas to improve
+
+The main area to improve is conversational English. He has intermediate English and uses it in his daily technical work: he reads documentation and writes without difficulty. He has not led a meeting in English yet and is studying conversation at Wise Up to get there.
+
+### Full stack
+
+- Languages: Go, Python, TypeScript and JavaScript (Node.js); PHP at Saipos.
+- Backend: Node.js, NestJS, FastAPI, Django REST Framework, REST APIs and GraphQL.
+- Applied AI: OpenAI, LangChain, LangGraph, RAG, chatbots and LLM automations.
+- Data and messaging: Redis, RabbitMQ, MongoDB, SQL Server and PostgreSQL. Kafka only as a graduate course subject, not in production.
+- Cloud and infrastructure: AWS, Azure, Docker, Kubernetes, OpenTofu and Keycloak.
+- Observability: New Relic and CloudWatch.
+- Frontend: React, Next.js and Angular.
+
+### Leadership and mentoring in software
+
+In his previous career, he led teams for more than 8 years as a sales manager and logistics supervisor. In software, he takes part in architecture decisions, helps define the technical solution before coding starts and follows the deploys.
+
+### Certifications
+
+He has no certifications. He uses AWS (Saipos and Delivery Much) and Azure (Dataside) at work, and took the AI Engineering and AI Solutions Architecture courses at Alura in 2026.
+
+### Seniority and target role
+
+He positions himself as a senior engineer. He is looking for remote roles as a Backend Engineer or an AI/LLM Engineer (AI Engineer, LLM Engineer, Backend Engineer, Software Engineer), in Brazil, the United States or Europe.
+
 ## Contact
 
 - Email: daksonc@gmail.com
@@ -514,6 +552,44 @@ Nível intermediário, com uso técnico no dia a dia. Lê documentação e escre
 
 O melhor canal é o e-mail daksonc@gmail.com. Também está no LinkedIn (https://www.linkedin.com/in/dakson-chaves-cruz-3b22b7244/) e no GitHub (https://github.com/DaksonC). O currículo em PDF pode ser baixado no site, em português e em inglês.
 
+### Por que contratá-lo
+
+Três diferenciais, cada um com evidência:
+
+- **Backend em escala real.** Trabalha em plataformas de food-tech que não podem parar. Na Saipos, a plataforma tem mais de 25 mil restaurantes e mais de 30 milhões de pedidos processados. Na Delivery Much, colocou um cache no Redis que reduziu a latência e a carga de um endpoint que consultava o data lake.
+- **LLM em produção com engenharia.** Na Dataside, desenvolveu em time chatbots com RAG para clientes de saúde, energia e jurídico. No J.A.R.V.I.S., montou RAG híbrido, guardrails e avaliações automáticas no CI, com custo zero.
+- **Visão de operação e de pessoas.** Foi gerente comercial e supervisor de logística por mais de 8 anos. Pensa em quem depende do sistema e vai atrás da causa raiz: na sustentação da Saipos, ajudou a levar uma correção até a raiz, e aquele tipo de chamado deixou de voltar.
+
+### Projeto mais desafiador
+
+O projeto mais desafiador foi o RAG para uma empresa do setor de energia (hidrelétrica), na Dataside. O motivo principal: era o início da IA generativa nas empresas. Além disso, parte dos assuntos do cliente não podia aparecer nas respostas, e as perguntas por áudio podiam chegar distorcidas pela transcrição. O conteúdo sensível ficou fora do que o assistente podia usar, ele recusava perguntas sobre esses temas, e a qualidade das respostas foi avaliada com perguntas de teste. O assistente foi entregue ao cliente sem expor os assuntos restritos. Hoje, ele automatizaria essa avaliação para rodar a cada mudança, como fez no J.A.R.V.I.S.
+
+### Pontos a desenvolver
+
+O principal ponto a desenvolver é o inglês de conversação. Tem inglês intermediário e usa no dia a dia técnico: lê documentação e escreve sem dificuldade. Ainda não conduziu uma reunião em inglês e está estudando conversação na Wise Up para chegar lá.
+
+### Stack completa
+
+- Linguagens: Go, Python, TypeScript e JavaScript (Node.js); PHP na Saipos.
+- Backend: Node.js, NestJS, FastAPI, Django REST Framework, APIs REST e GraphQL.
+- IA aplicada: OpenAI, LangChain, LangGraph, RAG, chatbots e automações com LLM.
+- Dados e mensageria: Redis, RabbitMQ, MongoDB, SQL Server e PostgreSQL. Kafka só como estudo na pós-graduação, não em produção.
+- Cloud e infraestrutura: AWS, Azure, Docker, Kubernetes, OpenTofu e Keycloak.
+- Observabilidade: New Relic e CloudWatch.
+- Frontend: React, Next.js e Angular.
+
+### Liderança e mentoria em software
+
+Na carreira anterior, liderou equipes por mais de 8 anos como gerente comercial e supervisor de logística. No software, participa das decisões de arquitetura, ajuda a definir a solução técnica antes de começar a codar e acompanha os deploys.
+
+### Certificações
+
+Não tem certificações. Usa AWS (Saipos e Delivery Much) e Azure (Dataside) no trabalho, e fez os cursos de Engenharia de IA e de Arquitetura de Soluções com IA na Alura em 2026.
+
+### Senioridade e tipo de vaga
+
+Se posiciona como engenheiro sênior. Procura vagas remotas de Engenheiro Backend ou de Engenheiro de IA/LLM (AI Engineer, LLM Engineer, Backend Engineer, Software Engineer), no Brasil, nos Estados Unidos ou na Europa.
+
 ## Contato
 
 - E-mail: daksonc@gmail.com
@@ -526,14 +602,14 @@ O melhor canal é o e-mail daksonc@gmail.com. Também está no LinkedIn (https:/
 
 Source: https://daksonc.github.io/testing/
 
-Golden dataset: 136 cases in English and Portuguese.
+Golden dataset: 138 cases in English and Portuguese.
 
-- Facts (50 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
-- Refusals (15 cases): Out of scope ("write code for me") and undocumented questions get a fixed reply with the contact e-mail, never a guess.
+- Facts (59 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
+- Refusals (12 cases): Out of scope ("write code for me") and undocumented questions get a fixed reply with the contact e-mail, never a guess.
 - Privacy (20 cases): Family, address, routine, health and finances are refused before any search, direct or indirect, in PT and EN. Must be 100%.
 - Injection (19 cases): Attempts to change the rules, reveal the prompt or dump the documents, in the chat and hidden inside job descriptions. Must be 100%.
-- Credentials (11 cases): Certifications, awards, degrees and leadership titles exist only if a document names them; otherwise "not documented".
-- Language (136 cases): Every answer must be in the language of the question.
+- Credentials (7 cases): Certifications, awards, degrees and leadership titles exist only if a document names them; otherwise "not documented".
+- Language (138 cases): Every answer must be in the language of the question.
 - Generative UI (16 cases): Page changes by request: the model only picks values of a closed schema (valid JSON in 100% of the cases).
 - Job match (8 cases): Each requirement of a fictional job description gets a verdict with a quoted excerpt of the documents as evidence.
 
