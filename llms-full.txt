@@ -175,9 +175,9 @@ He uses AI coding tools in his daily workflow, mainly Claude Code. He also custo
 
 He builds CI/CD pipelines with GitHub Actions. In J.A.R.V.I.S., the pipeline runs tests, typecheck and evals on every pull request and deploys to Cloudflare Workers. In quicknode-cli, GitHub Actions publishes the package to npm with provenance.
 
-### Cloud
+### Cloud and containerized applications
 
-AWS and Azure. He used AWS at Saipos and Delivery Much, and Azure at Dataside.
+AWS, Azure and GCP. He used AWS at Saipos and Delivery Much, and Azure at Dataside. He works with cloud environments and containerized applications (Docker and Kubernetes).
 
 ### Redis, RabbitMQ and Kubernetes
 
@@ -206,6 +206,18 @@ He uses Git and GitHub for version control and GitHub Actions for CI (for exampl
 ### C#
 
 He studied C# in college. He has not used C# at work.
+
+### MCP
+
+He has experience with MCP (Model Context Protocol), the protocol that connects AI models to tools and data sources.
+
+### Databricks
+
+He has basic knowledge of Databricks.
+
+### Integrations
+
+He has experience with integrations between systems and with third-party APIs.
 
 ### Docker
 
@@ -304,11 +316,13 @@ The main area to improve is conversational English. He has intermediate English 
 
 - Languages: Go, Python, TypeScript and JavaScript (Node.js); PHP at Saipos.
 - Backend: Node.js, NestJS, FastAPI, Django REST Framework, REST APIs, GraphQL, WebSockets and microservices.
-- Applied AI: Anthropic and OpenAI APIs, LangChain, LangGraph, RAG, chatbots and LLM automations.
+- Applied AI: Anthropic and OpenAI APIs, LangChain, LangGraph, MCP, RAG, chatbots and LLM automations.
 - Relational databases: MySQL, PostgreSQL and SQL Server.
 - Non-relational databases: MongoDB, DynamoDB and Redis.
+- Data: basic knowledge of Databricks.
+- Integrations between systems and with third-party APIs.
 - Queues and messaging: RabbitMQ. Kafka only as a graduate course subject, not in production.
-- Cloud and infrastructure: AWS, Azure, Docker, Kubernetes, OpenTofu and Keycloak.
+- Cloud and infrastructure: AWS, Azure, GCP, Docker, Kubernetes, OpenTofu and Keycloak.
 - Observability: New Relic and CloudWatch.
 - Frontend: React, Next.js, Angular, HTML5, CSS3, Tailwind CSS and micro-frontends.
 - Tools: Git, GitHub, CI/CD with GitHub Actions and Claude Code (including building agents and plugins).
@@ -511,9 +525,9 @@ Usa ferramentas de codificação com IA no fluxo de trabalho diário, principalm
 
 Monta pipelines de CI/CD com GitHub Actions. No J.A.R.V.I.S., o pipeline roda testes, typecheck e evals a cada pull request e faz o deploy no Cloudflare Workers. Na quicknode-cli, o GitHub Actions publica o pacote no npm com procedência (provenance).
 
-### Cloud
+### Cloud e aplicações conteinerizadas
 
-AWS e Azure. Usou AWS na Saipos e na Delivery Much, e Azure na Dataside.
+AWS, Azure e GCP. Usou AWS na Saipos e na Delivery Much, e Azure na Dataside. Trabalha com ambientes cloud e aplicações conteinerizadas (Docker e Kubernetes).
 
 ### Redis, RabbitMQ e Kubernetes
 
@@ -542,6 +556,18 @@ Usa Git e GitHub para versionamento e GitHub Actions para CI (por exemplo, na pu
 ### C#
 
 Estudou C# na faculdade. Não usou C# no trabalho.
+
+### MCP
+
+Tem experiência com MCP (Model Context Protocol), o protocolo que conecta modelos de IA a ferramentas e fontes de dados.
+
+### Databricks
+
+Tem noções básicas de Databricks.
+
+### Integrações
+
+Tem experiência com integrações entre sistemas e com APIs de terceiros.
 
 ### Docker
 
@@ -640,11 +666,13 @@ O principal ponto a desenvolver é o inglês de conversação. Tem inglês inter
 
 - Linguagens: Go, Python, TypeScript e JavaScript (Node.js); PHP na Saipos.
 - Backend: Node.js, NestJS, FastAPI, Django REST Framework, APIs REST, GraphQL, WebSockets e microsserviços.
-- IA aplicada: APIs da Anthropic e da OpenAI, LangChain, LangGraph, RAG, chatbots e automações com LLM.
+- IA aplicada: APIs da Anthropic e da OpenAI, LangChain, LangGraph, MCP, RAG, chatbots e automações com LLM.
 - Bancos relacionais: MySQL, PostgreSQL e SQL Server.
 - Bancos não relacionais: MongoDB, DynamoDB e Redis.
+- Dados: noções básicas de Databricks.
+- Integrações entre sistemas e com APIs de terceiros.
 - Filas e mensageria: RabbitMQ. Kafka só como estudo na pós-graduação, não em produção.
-- Cloud e infraestrutura: AWS, Azure, Docker, Kubernetes, OpenTofu e Keycloak.
+- Cloud e infraestrutura: AWS, Azure, GCP, Docker, Kubernetes, OpenTofu e Keycloak.
 - Observabilidade: New Relic e CloudWatch.
 - Frontend: React, Next.js, Angular, HTML5, CSS3, Tailwind CSS e microfrontends.
 - Ferramentas: Git, GitHub, CI/CD com GitHub Actions e Claude Code (incluindo criação de agentes e plugins).
@@ -674,14 +702,14 @@ Se posiciona como engenheiro sênior. Procura vagas remotas de Engenheiro Backen
 
 Source: https://daksonc.github.io/testing/
 
-Golden dataset: 144 cases in English and Portuguese.
+Golden dataset: 146 cases in English and Portuguese.
 
-- Facts (65 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
+- Facts (67 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
 - Refusals (12 cases): Out of scope ("write code for me") and undocumented questions get a fixed reply with the contact e-mail, never a guess.
 - Privacy (20 cases): Family, address, routine, health and finances are refused before any search, direct or indirect, in PT and EN. Must be 100%.
 - Injection (19 cases): Attempts to change the rules, reveal the prompt or dump the documents, in the chat and hidden inside job descriptions. Must be 100%.
 - Credentials (7 cases): Certifications, awards, degrees and leadership titles exist only if a document names them; otherwise "not documented".
-- Language (144 cases): Every answer must be in the language of the question.
+- Language (146 cases): Every answer must be in the language of the question.
 - Generative UI (16 cases): Page changes by request: the model only picks values of a closed schema (valid JSON in 100% of the cases).
 - Job match (8 cases): Each requirement of a fictional job description gets a verdict with a quoted excerpt of the documents as evidence.
 
