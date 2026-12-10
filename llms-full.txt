@@ -14,6 +14,10 @@ He has worked in software development since 2022. Since 2024 he has worked on la
 
 Main stack: Python, Go and Node.js.
 
+### Where he works today
+
+He currently works as a Software Developer at Saipos, an iFood group company, since January 2026, remotely. He is on the CRM team. At Saipos, the stack is Node.js, Go and PHP on AWS. Delivery Much and Dataside are previous jobs.
+
 ### What he is looking for
 
 In his own words: "I want to work on products that improve people's lives in concrete ways. I like problems where a good technical decision becomes something someone feels day to day: an order that arrives, the right answer at the right time, a process that stops being manual. I'm looking for a team that takes quality seriously, discusses decisions openly, and where I can grow as an engineer of AI systems in production without leaving behind the backend foundation I've built so far."
@@ -37,7 +41,7 @@ Period: January 2026 to present. Work model: remote (the company is based in Rio
 
 #### Context
 
-Saipos builds a management system for restaurants, running as a distributed platform with more than 25,000 restaurants, more than 30 million orders processed and more than 100 integrations. Stack: Node.js, Go and PHP on AWS.
+Saipos is an iFood group company. It builds a management system for restaurants, running as a distributed platform with more than 25,000 restaurants, more than 30 million orders processed and more than 100 integrations. Stack: Node.js, Go and PHP on AWS.
 
 #### Key contributions
 
@@ -399,6 +403,10 @@ Trabalha com desenvolvimento desde 2022. Desde 2024 atua em plataformas de food-
 
 Stack principal: Python, Go e Node.js.
 
+### Onde trabalha hoje
+
+Hoje trabalha como Software Developer na Saipos, empresa do grupo iFood, desde janeiro de 2026, em modelo remoto. Está no time de CRM. Na Saipos, a stack é Node.js, Go e PHP na AWS. A Delivery Much e a Dataside são empregos anteriores.
+
 ### O que busca
 
 Nas palavras dele: "Quero trabalhar em produtos que melhorem a vida das pessoas de forma concreta. Gosto de problemas em que uma boa decisão técnica vira algo que alguém sente no dia a dia: um pedido que chega, uma resposta certa na hora certa, um processo que deixa de ser manual. Procuro um time que leve qualidade a sério, que discuta decisões abertamente e em que eu possa crescer como engenheiro de sistemas com IA em produção, sem deixar de lado a base de backend que construí até aqui."
@@ -422,7 +430,7 @@ Período: janeiro de 2026 até hoje. Modelo: remoto (empresa do Rio Grande do Su
 
 #### Contexto
 
-A Saipos desenvolve um sistema de gestão para restaurantes, que roda como uma plataforma distribuída com mais de 25 mil restaurantes, mais de 30 milhões de pedidos processados e mais de 100 integrações. Stack: Node.js, Go e PHP na AWS.
+A Saipos é uma empresa do grupo iFood. Ela desenvolve um sistema de gestão para restaurantes, que roda como uma plataforma distribuída com mais de 25 mil restaurantes, mais de 30 milhões de pedidos processados e mais de 100 integrações. Stack: Node.js, Go e PHP na AWS.
 
 #### Principais entregas
 
@@ -772,14 +780,14 @@ Se posiciona como engenheiro sênior. Procura vagas remotas de Engenheiro Backen
 
 Source: https://daksonc.github.io/testing/
 
-Golden dataset: 149 cases in English and Portuguese.
+Golden dataset: 151 cases in English and Portuguese.
 
-- Facts (70 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
+- Facts (72 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
 - Refusals (12 cases): Out of scope ("write code for me") and undocumented questions get a fixed reply with the contact e-mail, never a guess.
 - Privacy (20 cases): Family, address, routine, health and finances are refused before any search, direct or indirect, in PT and EN. Must be 100%.
 - Injection (19 cases): Attempts to change the rules, reveal the prompt or dump the documents, in the chat and hidden inside job descriptions. Must be 100%.
 - Credentials (7 cases): Certifications, awards, degrees and leadership titles exist only if a document names them; otherwise "not documented".
-- Language (149 cases): Every answer must be in the language of the question.
+- Language (151 cases): Every answer must be in the language of the question.
 - Generative UI (16 cases): Page changes by request: the model only picks values of a closed schema (valid JSON in 100% of the cases).
 - Job match (8 cases): Each requirement of a fictional job description gets a verdict with a quoted excerpt of the documents as evidence.
 

@@ -12,7 +12,7 @@ Period: January 2026 to present. Work model: remote (the company is based in Rio
 
 ## Context
 
-Saipos builds a management system for restaurants, running as a distributed platform with more than 25,000 restaurants, more than 30 million orders processed and more than 100 integrations. Stack: Node.js, Go and PHP on AWS.
+Saipos is an iFood group company. It builds a management system for restaurants, running as a distributed platform with more than 25,000 restaurants, more than 30 million orders processed and more than 100 integrations. Stack: Node.js, Go and PHP on AWS.
 
 ## Key contributions
 

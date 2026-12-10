@@ -18,6 +18,10 @@ He has worked in software development since 2022. Since 2024 he has worked on la
 
 Main stack: Python, Go and Node.js.
 
+## Where he works today
+
+He currently works as a Software Developer at Saipos, an iFood group company, since January 2026, remotely. He is on the CRM team. At Saipos, the stack is Node.js, Go and PHP on AWS. Delivery Much and Dataside are previous jobs.
+
 ## What he is looking for
 
 In his own words: "I want to work on products that improve people's lives in concrete ways. I like problems where a good technical decision becomes something someone feels day to day: an order that arrives, the right answer at the right time, a process that stops being manual. I'm looking for a team that takes quality seriously, discusses decisions openly, and where I can grow as an engineer of AI systems in production without leaving behind the backend foundation I've built so far."
