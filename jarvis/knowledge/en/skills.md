@@ -18,11 +18,11 @@ RAG, chatbots and LLM automations (OpenAI, LangChain) since 2023. At Dataside, h
 
 ## LLM features: RAG, chatbots and agents
 
-He builds LLM-based features: RAG, chatbots and agents. At Dataside, he used the OpenAI API with LangChain. In J.A.R.V.I.S., the model uses a tool (set_page_view) to change the page, and the calls fall back between Groq, Workers AI and Gemini.
+He builds LLM-based features: RAG, chatbots and agents, with the Anthropic and OpenAI APIs. At Dataside, he used the OpenAI API with LangChain. In J.A.R.V.I.S., the model uses a tool (set_page_view) to change the page, and the calls fall back between Groq, Workers AI and Gemini.
 
 ## Claude Code and AI coding tools
 
-He uses AI coding tools in his daily workflow, mainly Claude Code. Example: J.A.R.V.I.S. and the daksonc.github.io site were built with Claude Code, in pull requests that are merged only after tests, typecheck and evals pass in CI.
+He uses AI coding tools in his daily workflow, mainly Claude Code. He also customizes Claude Code by building agents and plugins. Example: J.A.R.V.I.S. and the daksonc.github.io site were built with Claude Code, in pull requests that are merged only after tests, typecheck and evals pass in CI.
 
 ## CI/CD
 

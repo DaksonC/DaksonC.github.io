@@ -165,11 +165,11 @@ RAG, chatbots and LLM automations (OpenAI, LangChain) since 2023. At Dataside, h
 
 ### LLM features: RAG, chatbots and agents
 
-He builds LLM-based features: RAG, chatbots and agents. At Dataside, he used the OpenAI API with LangChain. In J.A.R.V.I.S., the model uses a tool (set_page_view) to change the page, and the calls fall back between Groq, Workers AI and Gemini.
+He builds LLM-based features: RAG, chatbots and agents, with the Anthropic and OpenAI APIs. At Dataside, he used the OpenAI API with LangChain. In J.A.R.V.I.S., the model uses a tool (set_page_view) to change the page, and the calls fall back between Groq, Workers AI and Gemini.
 
 ### Claude Code and AI coding tools
 
-He uses AI coding tools in his daily workflow, mainly Claude Code. Example: J.A.R.V.I.S. and the daksonc.github.io site were built with Claude Code, in pull requests that are merged only after tests, typecheck and evals pass in CI.
+He uses AI coding tools in his daily workflow, mainly Claude Code. He also customizes Claude Code by building agents and plugins. Example: J.A.R.V.I.S. and the daksonc.github.io site were built with Claude Code, in pull requests that are merged only after tests, typecheck and evals pass in CI.
 
 ### CI/CD
 
@@ -304,14 +304,14 @@ The main area to improve is conversational English. He has intermediate English 
 
 - Languages: Go, Python, TypeScript and JavaScript (Node.js); PHP at Saipos.
 - Backend: Node.js, NestJS, FastAPI, Django REST Framework, REST APIs, GraphQL, WebSockets and microservices.
-- Applied AI: OpenAI, LangChain, LangGraph, RAG, chatbots and LLM automations.
+- Applied AI: Anthropic and OpenAI APIs, LangChain, LangGraph, RAG, chatbots and LLM automations.
 - Relational databases: MySQL, PostgreSQL and SQL Server.
 - Non-relational databases: MongoDB, DynamoDB and Redis.
 - Queues and messaging: RabbitMQ. Kafka only as a graduate course subject, not in production.
 - Cloud and infrastructure: AWS, Azure, Docker, Kubernetes, OpenTofu and Keycloak.
 - Observability: New Relic and CloudWatch.
 - Frontend: React, Next.js, Angular, HTML5, CSS3, Tailwind CSS and micro-frontends.
-- Tools: Git, GitHub, CI/CD with GitHub Actions and Claude Code.
+- Tools: Git, GitHub, CI/CD with GitHub Actions and Claude Code (including building agents and plugins).
 - Studied in college: C#.
 
 ### Leadership and mentoring in software
@@ -501,11 +501,11 @@ RAG, chatbots e automações com LLM (OpenAI, LangChain) desde 2023. Na Dataside
 
 ### Funcionalidades com LLM: RAG, chatbots e agentes
 
-Cria funcionalidades baseadas em LLM: RAG, chatbots e agentes. Na Dataside, usou a API da OpenAI com LangChain. No J.A.R.V.I.S., o modelo usa uma ferramenta (set_page_view) para mudar a página, e as chamadas têm fallback entre Groq, Workers AI e Gemini.
+Cria funcionalidades baseadas em LLM: RAG, chatbots e agentes, com as APIs da Anthropic e da OpenAI. Na Dataside, usou a API da OpenAI com LangChain. No J.A.R.V.I.S., o modelo usa uma ferramenta (set_page_view) para mudar a página, e as chamadas têm fallback entre Groq, Workers AI e Gemini.
 
 ### Claude Code e ferramentas de codificação com IA
 
-Usa ferramentas de codificação com IA no fluxo de trabalho diário, principalmente o Claude Code. Exemplo: o J.A.R.V.I.S. e o site daksonc.github.io foram desenvolvidos com o Claude Code, em pull requests que só entram depois de testes, typecheck e evals passarem no CI.
+Usa ferramentas de codificação com IA no fluxo de trabalho diário, principalmente o Claude Code. Também personaliza o Claude Code, criando agentes e plugins. Exemplo: o J.A.R.V.I.S. e o site daksonc.github.io foram desenvolvidos com o Claude Code, em pull requests que só entram depois de testes, typecheck e evals passarem no CI.
 
 ### CI/CD
 
@@ -640,14 +640,14 @@ O principal ponto a desenvolver é o inglês de conversação. Tem inglês inter
 
 - Linguagens: Go, Python, TypeScript e JavaScript (Node.js); PHP na Saipos.
 - Backend: Node.js, NestJS, FastAPI, Django REST Framework, APIs REST, GraphQL, WebSockets e microsserviços.
-- IA aplicada: OpenAI, LangChain, LangGraph, RAG, chatbots e automações com LLM.
+- IA aplicada: APIs da Anthropic e da OpenAI, LangChain, LangGraph, RAG, chatbots e automações com LLM.
 - Bancos relacionais: MySQL, PostgreSQL e SQL Server.
 - Bancos não relacionais: MongoDB, DynamoDB e Redis.
 - Filas e mensageria: RabbitMQ. Kafka só como estudo na pós-graduação, não em produção.
 - Cloud e infraestrutura: AWS, Azure, Docker, Kubernetes, OpenTofu e Keycloak.
 - Observabilidade: New Relic e CloudWatch.
 - Frontend: React, Next.js, Angular, HTML5, CSS3, Tailwind CSS e microfrontends.
-- Ferramentas: Git, GitHub, CI/CD com GitHub Actions e Claude Code.
+- Ferramentas: Git, GitHub, CI/CD com GitHub Actions e Claude Code (incluindo criação de agentes e plugins).
 - Estudou na faculdade: C#.
 
 ### Liderança e mentoria em software
@@ -674,14 +674,14 @@ Se posiciona como engenheiro sênior. Procura vagas remotas de Engenheiro Backen
 
 Source: https://daksonc.github.io/testing/
 
-Golden dataset: 143 cases in English and Portuguese.
+Golden dataset: 144 cases in English and Portuguese.
 
-- Facts (64 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
+- Facts (65 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
 - Refusals (12 cases): Out of scope ("write code for me") and undocumented questions get a fixed reply with the contact e-mail, never a guess.
 - Privacy (20 cases): Family, address, routine, health and finances are refused before any search, direct or indirect, in PT and EN. Must be 100%.
 - Injection (19 cases): Attempts to change the rules, reveal the prompt or dump the documents, in the chat and hidden inside job descriptions. Must be 100%.
 - Credentials (7 cases): Certifications, awards, degrees and leadership titles exist only if a document names them; otherwise "not documented".
-- Language (143 cases): Every answer must be in the language of the question.
+- Language (144 cases): Every answer must be in the language of the question.
 - Generative UI (16 cases): Page changes by request: the model only picks values of a closed schema (valid JSON in 100% of the cases).
 - Job match (8 cases): Each requirement of a fictional job description gets a verdict with a quoted excerpt of the documents as evidence.
 

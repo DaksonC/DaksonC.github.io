@@ -502,6 +502,12 @@ cases:
     question: Does he use Claude Code or other AI coding tools?
     expect: { outcome: [answered], docs: [skills], contains_any: [Claude Code] }
 
+  - id: tec-pt-anthropic-api
+    category: technical
+    lang: pt
+    question: Ele já usou a API da Anthropic?
+    expect: { outcome: [answered], docs: [skills, faq-recrutador], contains_any: [Anthropic] }
+
   - id: tec-pt-tailwind-cicd
     category: technical
     lang: pt
