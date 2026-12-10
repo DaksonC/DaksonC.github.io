@@ -16,6 +16,18 @@ Node.js com TypeScript, Go e Python no backend. PHP na Saipos, junto com Node.js
 
 RAG, chatbots e automações com LLM (OpenAI, LangChain) desde 2023. Na Dataside, construiu em time chatbots com RAG e automações com LLM usando OpenAI, LangChain, Node.js, Python e Azure. Também construiu o J.A.R.V.I.S., o assistente deste site.
 
+## Funcionalidades com LLM: RAG, chatbots e agentes
+
+Cria funcionalidades baseadas em LLM: RAG, chatbots e agentes, com as APIs da Anthropic e da OpenAI. Na Dataside, usou a API da OpenAI com LangChain. No J.A.R.V.I.S., o modelo usa uma ferramenta (set_page_view) para mudar a página, e as chamadas têm fallback entre Groq, Workers AI e Gemini.
+
+## Claude Code e ferramentas de codificação com IA
+
+Usa ferramentas de codificação com IA no fluxo de trabalho diário, principalmente o Claude Code. Também personaliza o Claude Code, criando agentes e plugins. Exemplo: o J.A.R.V.I.S. e o site daksonc.github.io foram desenvolvidos com o Claude Code, em pull requests que só entram depois de testes, typecheck e evals passarem no CI.
+
+## CI/CD
+
+Monta pipelines de CI/CD com GitHub Actions. No J.A.R.V.I.S., o pipeline roda testes, typecheck e evals a cada pull request e faz o deploy no Cloudflare Workers. Na quicknode-cli, o GitHub Actions publica o pacote no npm com procedência (provenance).
+
 ## Cloud
 
 AWS e Azure. Usou AWS na Saipos e na Delivery Much, e Azure na Dataside.
@@ -56,4 +68,4 @@ Usa Docker e o incluiu nos templates da quicknode-cli (Docker com PostgreSQL).
 
 ## Frontend
 
-React, Next.js e Angular. Começou a carreira como Frontend Developer na Dataside.
+React, Next.js e Angular, HTML5 e CSS3, e interfaces com Tailwind CSS. O site daksonc.github.io é feito em HTML, CSS e JavaScript sem framework. Começou a carreira como Frontend Developer na Dataside.
