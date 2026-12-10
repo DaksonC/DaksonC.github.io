@@ -28,9 +28,9 @@ Usa ferramentas de codificação com IA no fluxo de trabalho diário, principalm
 
 Monta pipelines de CI/CD com GitHub Actions. No J.A.R.V.I.S., o pipeline roda testes, typecheck e evals a cada pull request e faz o deploy no Cloudflare Workers. Na quicknode-cli, o GitHub Actions publica o pacote no npm com procedência (provenance).
 
-## Cloud
+## Cloud e aplicações conteinerizadas
 
-AWS e Azure. Usou AWS na Saipos e na Delivery Much, e Azure na Dataside.
+AWS, Azure e GCP. Usou AWS na Saipos e na Delivery Much, e Azure na Dataside. Trabalha com ambientes cloud e aplicações conteinerizadas (Docker e Kubernetes).
 
 ## Redis, RabbitMQ e Kubernetes
 
@@ -61,6 +61,18 @@ Usa Git e GitHub para versionamento e GitHub Actions para CI (por exemplo, na pu
 ## C#
 
 Estudou C# na faculdade. Não usou C# no trabalho.
+
+## MCP
+
+Tem experiência com MCP (Model Context Protocol), o protocolo que conecta modelos de IA a ferramentas e fontes de dados.
+
+## Databricks
+
+Tem noções básicas de Databricks.
+
+## Integrações
+
+Tem experiência com integrações entre sistemas e com APIs de terceiros.
 
 ## Docker
 

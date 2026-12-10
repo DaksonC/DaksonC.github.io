@@ -56,11 +56,13 @@ The main area to improve is conversational English. He has intermediate English 
 
 - Languages: Go, Python, TypeScript and JavaScript (Node.js); PHP at Saipos.
 - Backend: Node.js, NestJS, FastAPI, Django REST Framework, REST APIs, GraphQL, WebSockets and microservices.
-- Applied AI: Anthropic and OpenAI APIs, LangChain, LangGraph, RAG, chatbots and LLM automations.
+- Applied AI: Anthropic and OpenAI APIs, LangChain, LangGraph, MCP, RAG, chatbots and LLM automations.
 - Relational databases: MySQL, PostgreSQL and SQL Server.
 - Non-relational databases: MongoDB, DynamoDB and Redis.
+- Data: basic knowledge of Databricks.
+- Integrations between systems and with third-party APIs.
 - Queues and messaging: RabbitMQ. Kafka only as a graduate course subject, not in production.
-- Cloud and infrastructure: AWS, Azure, Docker, Kubernetes, OpenTofu and Keycloak.
+- Cloud and infrastructure: AWS, Azure, GCP, Docker, Kubernetes, OpenTofu and Keycloak.
 - Observability: New Relic and CloudWatch.
 - Frontend: React, Next.js, Angular, HTML5, CSS3, Tailwind CSS and micro-frontends.
 - Tools: Git, GitHub, CI/CD with GitHub Actions and Claude Code (including building agents and plugins).

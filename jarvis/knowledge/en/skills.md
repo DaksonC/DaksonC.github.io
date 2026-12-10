@@ -28,9 +28,9 @@ He uses AI coding tools in his daily workflow, mainly Claude Code. He also custo
 
 He builds CI/CD pipelines with GitHub Actions. In J.A.R.V.I.S., the pipeline runs tests, typecheck and evals on every pull request and deploys to Cloudflare Workers. In quicknode-cli, GitHub Actions publishes the package to npm with provenance.
 
-## Cloud
+## Cloud and containerized applications
 
-AWS and Azure. He used AWS at Saipos and Delivery Much, and Azure at Dataside.
+AWS, Azure and GCP. He used AWS at Saipos and Delivery Much, and Azure at Dataside. He works with cloud environments and containerized applications (Docker and Kubernetes).
 
 ## Redis, RabbitMQ and Kubernetes
 
@@ -61,6 +61,18 @@ He uses Git and GitHub for version control and GitHub Actions for CI (for exampl
 ## C#
 
 He studied C# in college. He has not used C# at work.
+
+## MCP
+
+He has experience with MCP (Model Context Protocol), the protocol that connects AI models to tools and data sources.
+
+## Databricks
+
+He has basic knowledge of Databricks.
+
+## Integrations
+
+He has experience with integrations between systems and with third-party APIs.
 
 ## Docker
 
