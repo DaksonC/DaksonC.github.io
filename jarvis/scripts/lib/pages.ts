@@ -270,7 +270,7 @@ export function homeJsonLd(docs: Doc[], lang: Lang): object {
           { '@type': 'CollegeOrUniversity', name: 'Univesp' },
         ],
         worksFor: { '@type': 'Organization', name: 'Saipos' },
-        sameAs: [LINKEDIN, GITHUB, 'https://www.npmjs.com/~10565'],
+        sameAs: [LINKEDIN, GITHUB, 'https://www.npmjs.com/~10565', 'https://cursos.alura.com.br/user/daksonc'],
       },
       {
         '@type': 'SoftwareSourceCode',
