@@ -34,7 +34,7 @@ AWS, Azure e GCP. Usou AWS na Saipos e na Delivery Much, e Azure na Dataside. Tr
 
 ## Redis, RabbitMQ e Kubernetes
 
-Usa Redis, RabbitMQ e Kubernetes há mais de 3 anos no trabalho como backend. Um exemplo com Redis: um cache com TTL de 24 horas para um endpoint que consultava um data lake, na Delivery Much.
+Usa Redis, RabbitMQ e Kubernetes há mais de 3 anos no trabalho como backend. Um exemplo com Redis: um cache com TTL de 24 horas no fluxo de campanhas da Delivery Much, que consultava o data lake a cada 10 segundos; o fluxo passou de 2 a 3 minutos para milissegundos.
 
 ## Kafka
 

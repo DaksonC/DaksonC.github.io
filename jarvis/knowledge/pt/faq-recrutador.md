@@ -40,7 +40,7 @@ O melhor canal é o e-mail daksonc@gmail.com. Também está no LinkedIn (https:/
 
 Três diferenciais, cada um com evidência:
 
-- **Backend em escala real.** Trabalha em plataformas de food-tech que não podem parar. Na Saipos, a plataforma tem mais de 25 mil restaurantes e mais de 30 milhões de pedidos processados. Na Delivery Much, colocou um cache no Redis que reduziu a latência e a carga de um endpoint que consultava o data lake.
+- **Backend em escala real.** Trabalha em plataformas de food-tech que não podem parar. Na Saipos, a plataforma tem mais de 25 mil restaurantes e mais de 30 milhões de pedidos processados, e o multilojas que ele implementou sozinho no CRM é usado por mais de 100 redes. Na Delivery Much, um cache no Redis que ele colocou levou o fluxo de campanhas de 2 a 3 minutos para milissegundos.
 - **LLM em produção com engenharia.** Na Dataside, desenvolveu em time chatbots com RAG para clientes de saúde, energia e jurídico. No J.A.R.V.I.S., montou RAG híbrido, guardrails e avaliações automáticas no CI, com custo zero.
 - **Visão de operação e de pessoas.** Foi gerente comercial e supervisor de logística por mais de 8 anos. Pensa em quem depende do sistema e vai atrás da causa raiz: na sustentação da Saipos, ajudou a levar uma correção até a raiz, e aquele tipo de chamado deixou de voltar.
 
@@ -59,7 +59,7 @@ O principal ponto a desenvolver é o inglês de conversação. Tem inglês inter
 - IA aplicada: APIs da Anthropic e da OpenAI, LangChain, LangGraph, MCP, RAG, chatbots e automações com LLM.
 - Bancos relacionais: MySQL, PostgreSQL e SQL Server.
 - Bancos não relacionais: MongoDB, DynamoDB e Redis.
-- Dados: noções básicas de Databricks.
+- Dados: ETL, Power BI e noções básicas de Databricks.
 - Integrações entre sistemas e com APIs de terceiros.
 - Filas e mensageria: RabbitMQ. Kafka só como estudo na pós-graduação, não em produção.
 - Cloud e infraestrutura: AWS, Azure, GCP, Docker, Kubernetes, OpenTofu e Keycloak.

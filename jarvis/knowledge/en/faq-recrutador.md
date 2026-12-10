@@ -40,7 +40,7 @@ The best channel is email: daksonc@gmail.com. He is also on LinkedIn (https://ww
 
 Three strengths, each with evidence:
 
-- **Backend at real scale.** He works on food-tech platforms that cannot stop. At Saipos, the platform has more than 25,000 restaurants and more than 30 million orders processed. At Delivery Much, he added a Redis cache that reduced the latency and load of an endpoint that queried the data lake.
+- **Backend at real scale.** He works on food-tech platforms that cannot stop. At Saipos, the platform has more than 25,000 restaurants and more than 30 million orders processed, and the multi-store feature he built on his own in the CRM is used by more than 100 chains. At Delivery Much, a Redis cache he added took the campaign flow from 2 to 3 minutes down to milliseconds.
 - **LLMs in production, with engineering.** At Dataside, he built, as part of a team, RAG chatbots for clients in healthcare, energy and legal. In J.A.R.V.I.S., he built hybrid RAG, guardrails and automated evaluations in CI, at zero cost.
 - **An operations and people mindset.** He was a sales manager and logistics supervisor for more than 8 years. He thinks about who depends on the system and goes after the root cause: on the Saipos support team, he helped push a fix to the root cause, and that kind of ticket stopped coming back.
 
@@ -59,7 +59,7 @@ The main area to improve is conversational English. He has intermediate English 
 - Applied AI: Anthropic and OpenAI APIs, LangChain, LangGraph, MCP, RAG, chatbots and LLM automations.
 - Relational databases: MySQL, PostgreSQL and SQL Server.
 - Non-relational databases: MongoDB, DynamoDB and Redis.
-- Data: basic knowledge of Databricks.
+- Data: ETL, Power BI and basic knowledge of Databricks.
 - Integrations between systems and with third-party APIs.
 - Queues and messaging: RabbitMQ. Kafka only as a graduate course subject, not in production.
 - Cloud and infrastructure: AWS, Azure, GCP, Docker, Kubernetes, OpenTofu and Keycloak.

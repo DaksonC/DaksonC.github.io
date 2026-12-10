@@ -34,7 +34,7 @@ AWS, Azure and GCP. He used AWS at Saipos and Delivery Much, and Azure at Datasi
 
 ## Redis, RabbitMQ and Kubernetes
 
-He has used Redis, RabbitMQ and Kubernetes for more than 3 years at work as a backend developer. One Redis example: a cache with a 24-hour TTL for an endpoint that queried a data lake, at Delivery Much.
+He has used Redis, RabbitMQ and Kubernetes for more than 3 years at work as a backend developer. One Redis example: a cache with a 24-hour TTL in the Delivery Much campaign flow, which used to query the data lake every 10 seconds; the flow went from 2 to 3 minutes down to milliseconds.
 
 ## Kafka
 
