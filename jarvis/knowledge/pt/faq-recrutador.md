@@ -62,8 +62,8 @@ O principal ponto a desenvolver é o inglês de conversação. Tem inglês inter
 - Filas e mensageria: RabbitMQ. Kafka só como estudo na pós-graduação, não em produção.
 - Cloud e infraestrutura: AWS, Azure, Docker, Kubernetes, OpenTofu e Keycloak.
 - Observabilidade: New Relic e CloudWatch.
-- Frontend: React, Next.js, Angular e microfrontends.
-- Ferramentas: Git, GitHub e GitHub Actions.
+- Frontend: React, Next.js, Angular, HTML5, CSS3, Tailwind CSS e microfrontends.
+- Ferramentas: Git, GitHub, CI/CD com GitHub Actions e Claude Code.
 - Estudou na faculdade: C#.
 
 ## Liderança e mentoria em software

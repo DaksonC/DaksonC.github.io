@@ -62,8 +62,8 @@ The main area to improve is conversational English. He has intermediate English 
 - Queues and messaging: RabbitMQ. Kafka only as a graduate course subject, not in production.
 - Cloud and infrastructure: AWS, Azure, Docker, Kubernetes, OpenTofu and Keycloak.
 - Observability: New Relic and CloudWatch.
-- Frontend: React, Next.js, Angular and micro-frontends.
-- Tools: Git, GitHub and GitHub Actions.
+- Frontend: React, Next.js, Angular, HTML5, CSS3, Tailwind CSS and micro-frontends.
+- Tools: Git, GitHub, CI/CD with GitHub Actions and Claude Code.
 - Studied in college: C#.
 
 ## Leadership and mentoring in software
