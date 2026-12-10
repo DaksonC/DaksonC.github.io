@@ -514,6 +514,24 @@ cases:
     question: Ele conhece MCP?
     expect: { outcome: [answered], docs: [skills, faq-recrutador], contains_any: [MCP, Model Context Protocol] }
 
+  - id: exp-pt-multilojas-saipos
+    category: technical
+    lang: pt
+    question: O que ele fez de mais importante na Saipos?
+    expect: { outcome: [answered], docs: [experiencia-saipos], contains_any: [multilojas, Multilojas, 100 redes] }
+
+  - id: exp-en-dm-campaigns
+    category: technical
+    lang: en
+    question: What performance improvement did he make at Delivery Much?
+    expect: { outcome: [answered], docs: [experiencia-delivery-much], contains_any: [millisecond, minutes] }
+
+  - id: exp-pt-dados-dataside
+    category: technical
+    lang: pt
+    question: Ele trabalhou com dados na Dataside?
+    expect: { outcome: [answered], docs: [experiencia-dataside], contains_any: [ETL, Power BI, pipeline] }
+
   - id: tec-pt-anthropic-api
     category: technical
     lang: pt

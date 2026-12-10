@@ -39,14 +39,34 @@ Period: January 2026 to present. Work model: remote (the company is based in Rio
 
 Saipos builds a management system for restaurants, running as a distributed platform with more than 25,000 restaurants, more than 30 million orders processed and more than 100 integrations. Stack: Node.js, Go and PHP on AWS.
 
+#### Key contributions
+
+- **Multi-store in the CRM:** he built, on his own, the feature that lets restaurant chains and franchises manage all their stores from a single account. More than 100 chains use it today.
+- **Permissions and MFA in the CRM:** he implemented the access roles (owner, manager and operator) and multi-factor authentication at login.
+- **Automatic customer base import:** he automated the import of the customer base from the POS into the CRM, which used to be done by hand.
+- **Support:** he fixed production issues and helped push fixes to the root cause.
+
 #### Teams and role
 
 He has worked on the support (sustaining) and franchise teams. He is now on the CRM team, where he builds features and fixes production issues, takes part in the technical design of deliveries and monitors service health after each deploy.
 
+#### Case: multi-store in the CRM
+
+- **Situation:** restaurant chains and franchises with several stores needed to manage all their units in the CRM without switching accounts.
+- **Task:** build multi-store support in the CRM.
+- **Action:** he delivered it end to end on his own, from the data model to the APIs and the screens, with AWS Lambda in PHP and Node.js, checking with the Product team when he had questions.
+- **Result:** more than 100 chains use the CRM with multi-store today, and the feature is one of the reasons restaurant franchises buy the CRM.
+
+#### Case: automatic customer base import from the POS
+
+- **Situation:** when he joined the CRM team, each restaurant's customer base was imported from the POS into the CRM by hand.
+- **Action:** he automated that import.
+- **Result:** the import no longer depends on manual work.
+
 #### Case: permissions and MFA in the CRM
 
 - **Situation:** the CRM needed better control over who can access what, and stronger login security, on a platform used by more than 25,000 restaurants.
-- **Task:** he worked on implementing user permissions and multi-factor authentication (MFA).
+- **Task:** he worked on implementing user permissions, with the owner, manager and operator roles, and multi-factor authentication (MFA). It was a separate delivery from multi-store.
 - **Action:** he took part in the technical design with the team, implemented it with unit tests and followed the deploy and monitoring after release.
 - **Result:** the CRM gained permission-based access control and MFA at login, reducing the risk of unauthorized access to the data of restaurants and their customers.
 
@@ -58,12 +78,18 @@ Period: July 2024 to January 2026. Location: Florianópolis, SC, Brazil.
 
 Delivery Much is a food delivery platform focused on Brazil's inland cities, with more than 200 cities, more than 3.5 million users and more than 10,000 stores. He built and maintained order and customer APIs in Node.js and Go on AWS, implemented business rules from product requirements and worked on testing, debugging, bug fixing and performance.
 
-#### Main challenge: caching an endpoint that queried the data lake
+#### Key contributions
 
-- **Situation:** an endpoint queried a data lake directly, an expensive and slow operation for the volume of calls it received.
-- **Task:** reduce latency and load without changing the API contract.
+- **Performance of campaigns, offers and promotions:** with a Redis cache, the campaign flow went from 2 to 3 minutes down to milliseconds.
+- **Order and customer APIs** in Node.js and Go on AWS, with business rules from product requirements.
+- **Protection of sensitive customer data** in the APIs.
+
+#### Main challenge: performance of the campaigns, offers and promotions flow
+
+- **Situation:** the campaign flow queried the data lake every 10 seconds. That query locked up campaigns, offers and promotions, and the flow took 2 to 3 minutes to run.
+- **Task:** make the flow fast without changing the API contract.
 - **Action:** he added a Redis cache with a 24-hour TTL, since the data did not need to be refreshed more than once a day.
-- **Result:** repeated queries were served from the cache, reducing response time and load on the data lake.
+- **Result:** the flow went from 2 to 3 minutes down to milliseconds, almost instant for the customer, and the data lake was no longer queried every 10 seconds.
 
 #### Security
 
@@ -81,9 +107,18 @@ Three roles in a little over two years:
 - Frontend Developer, March 2023 to October 2023.
 - Backend Developer, October 2023 to July 2024.
 
+#### Key contributions
+
+- **LLM integration and chatbots:** RAG chatbots and LLM automations for clients in healthcare, energy and legal.
+- **Data:** ingestion and preparation pipelines for the RAG documents, database modeling, ETL, dashboards and reports (mainly in Power BI) and integration with the clients' databases.
+
 #### Work
 
 As part of a team, he built RAG chatbots and LLM automations (OpenAI and LangChain) in Node.js and Python on Azure, for clients in healthcare, energy and legal. He also worked on APIs, database modeling, authentication and security.
+
+#### Data
+
+On the data side, he built ingestion and preparation pipelines for the documents used by the RAG, modeled databases, built ETL processes, created dashboards and reports (mainly in Power BI) and integrated the solutions with the clients' databases.
 
 #### Case: RAG for an energy company (hydroelectric)
 
@@ -181,7 +216,7 @@ AWS, Azure and GCP. He used AWS at Saipos and Delivery Much, and Azure at Datasi
 
 ### Redis, RabbitMQ and Kubernetes
 
-He has used Redis, RabbitMQ and Kubernetes for more than 3 years at work as a backend developer. One Redis example: a cache with a 24-hour TTL for an endpoint that queried a data lake, at Delivery Much.
+He has used Redis, RabbitMQ and Kubernetes for more than 3 years at work as a backend developer. One Redis example: a cache with a 24-hour TTL in the Delivery Much campaign flow, which used to query the data lake every 10 seconds; the flow went from 2 to 3 minutes down to milliseconds.
 
 ### Kafka
 
@@ -300,7 +335,7 @@ The best channel is email: daksonc@gmail.com. He is also on LinkedIn (https://ww
 
 Three strengths, each with evidence:
 
-- **Backend at real scale.** He works on food-tech platforms that cannot stop. At Saipos, the platform has more than 25,000 restaurants and more than 30 million orders processed. At Delivery Much, he added a Redis cache that reduced the latency and load of an endpoint that queried the data lake.
+- **Backend at real scale.** He works on food-tech platforms that cannot stop. At Saipos, the platform has more than 25,000 restaurants and more than 30 million orders processed, and the multi-store feature he built on his own in the CRM is used by more than 100 chains. At Delivery Much, a Redis cache he added took the campaign flow from 2 to 3 minutes down to milliseconds.
 - **LLMs in production, with engineering.** At Dataside, he built, as part of a team, RAG chatbots for clients in healthcare, energy and legal. In J.A.R.V.I.S., he built hybrid RAG, guardrails and automated evaluations in CI, at zero cost.
 - **An operations and people mindset.** He was a sales manager and logistics supervisor for more than 8 years. He thinks about who depends on the system and goes after the root cause: on the Saipos support team, he helped push a fix to the root cause, and that kind of ticket stopped coming back.
 
@@ -319,7 +354,7 @@ The main area to improve is conversational English. He has intermediate English 
 - Applied AI: Anthropic and OpenAI APIs, LangChain, LangGraph, MCP, RAG, chatbots and LLM automations.
 - Relational databases: MySQL, PostgreSQL and SQL Server.
 - Non-relational databases: MongoDB, DynamoDB and Redis.
-- Data: basic knowledge of Databricks.
+- Data: ETL, Power BI and basic knowledge of Databricks.
 - Integrations between systems and with third-party APIs.
 - Queues and messaging: RabbitMQ. Kafka only as a graduate course subject, not in production.
 - Cloud and infrastructure: AWS, Azure, GCP, Docker, Kubernetes, OpenTofu and Keycloak.
@@ -389,14 +424,34 @@ Período: janeiro de 2026 até hoje. Modelo: remoto (empresa do Rio Grande do Su
 
 A Saipos desenvolve um sistema de gestão para restaurantes, que roda como uma plataforma distribuída com mais de 25 mil restaurantes, mais de 30 milhões de pedidos processados e mais de 100 integrações. Stack: Node.js, Go e PHP na AWS.
 
+#### Principais entregas
+
+- **Multilojas no CRM:** implementou sozinho o recurso que deixa redes e franquias gerenciarem todas as lojas numa só conta. Hoje mais de 100 redes usam.
+- **Permissionamento e MFA no CRM:** implementou os perfis de acesso (dono, gerente e operador) e a autenticação multifator no login.
+- **Importação automática da base de clientes:** automatizou a importação da base de clientes do PDV para o CRM, que antes era feita à mão.
+- **Sustentação:** resolvia problemas em produção e ajudava a levar a correção até a causa raiz.
+
 #### Times e atuação
 
 Passou pelos times de sustentação e de franquias. Hoje está no time de CRM, onde desenvolve funcionalidades e corrige problemas em produção, participa da definição técnica das entregas e acompanha a saúde dos serviços depois de cada deploy.
 
+#### Caso: multilojas no CRM
+
+- **Situação:** redes e franquias com várias lojas precisavam gerenciar todas as unidades no CRM sem trocar de conta.
+- **Tarefa:** implementar o suporte a multilojas no CRM.
+- **Ação:** fez a entrega inteira sozinho, da modelagem dos dados às APIs e às telas, com AWS Lambda em PHP e Node.js. Tirava dúvidas com o time de Produto quando precisava.
+- **Resultado:** hoje mais de 100 redes usam o CRM com multilojas, e o recurso é um dos motivos pelos quais franquias de restaurantes contratam o CRM.
+
+#### Caso: importação automática da base de clientes do PDV
+
+- **Situação:** quando ele chegou ao time de CRM, a base de clientes de cada restaurante era importada do PDV para o CRM à mão.
+- **Ação:** automatizou essa importação.
+- **Resultado:** a importação deixou de depender de trabalho manual.
+
 #### Caso: permissionamento e MFA no CRM
 
 - **Situação:** o CRM precisava controlar melhor quem acessa o quê e reforçar a segurança do login, numa plataforma usada por mais de 25 mil restaurantes.
-- **Tarefa:** atuou na implementação do permissionamento de usuários e da autenticação multifator (MFA).
+- **Tarefa:** atuou na implementação do permissionamento de usuários, com os perfis dono, gerente e operador, e da autenticação multifator (MFA). Foi uma entrega separada do multilojas.
 - **Ação:** participou da definição técnica com o time, implementou com testes unitários e acompanhou o deploy e o monitoramento depois da publicação.
 - **Resultado:** o CRM passou a ter controle de acesso por permissão e MFA no login, reduzindo o risco de acesso indevido aos dados dos restaurantes e de seus clientes.
 
@@ -408,12 +463,18 @@ Período: julho de 2024 a janeiro de 2026. Local: Florianópolis, SC.
 
 A Delivery Much é uma plataforma de delivery focada no interior do Brasil, com mais de 200 cidades, mais de 3,5 milhões de usuários e mais de 10 mil lojas. Ele desenvolveu e manteve APIs de pedidos e de clientes em Node.js e Go na AWS, implementou regras de negócio a partir dos requisitos de produto e atuou em testes, depuração, correção de bugs e desempenho.
 
-#### Principal desafio: cache para um endpoint que consultava o data lake
+#### Principais entregas
 
-- **Situação:** um endpoint consultava diretamente um data lake, uma operação cara e lenta para o volume de chamadas que recebia.
-- **Tarefa:** reduzir latência e carga sem mudar o contrato da API.
+- **Performance de campanhas, ofertas e promoções:** com um cache no Redis, o fluxo de campanhas passou de 2 a 3 minutos para milissegundos.
+- **APIs de pedidos e de clientes** em Node.js e Go na AWS, com as regras de negócio vindas de produto.
+- **Proteção de dados sensíveis** de clientes nas APIs.
+
+#### Principal desafio: performance do fluxo de campanhas, ofertas e promoções
+
+- **Situação:** o fluxo de campanhas consultava o data lake a cada 10 segundos. Essa consulta travava as campanhas, as ofertas e as promoções, e o fluxo levava de 2 a 3 minutos para rodar.
+- **Tarefa:** deixar o fluxo rápido sem mudar o contrato da API.
 - **Ação:** colocou um cache no Redis com TTL de 24 horas, já que os dados consultados não precisavam ser atualizados mais de uma vez por dia.
-- **Resultado:** as consultas repetidas passaram a ser respondidas pelo cache, reduzindo o tempo de resposta e a carga no data lake.
+- **Resultado:** o fluxo passou de 2 a 3 minutos para milissegundos, quase instantâneo para o cliente, e o data lake deixou de ser consultado a cada 10 segundos.
 
 #### Segurança
 
@@ -431,9 +492,18 @@ Três cargos em pouco mais de dois anos:
 - Frontend Developer, de março de 2023 a outubro de 2023.
 - Backend Developer, de outubro de 2023 a julho de 2024.
 
+#### Principais entregas
+
+- **Integração com LLM e chatbots:** chatbots com RAG e automações com LLM para clientes de saúde, energia e jurídico.
+- **Dados:** pipelines de ingestão e preparação dos documentos para o RAG, modelagem de bancos de dados, ETL, dashboards e relatórios (principalmente no Power BI) e integração com as bases de dados dos clientes.
+
 #### Atuação
 
 Em time, desenvolveu chatbots com RAG e automações com LLM (OpenAI e LangChain) em Node.js e Python na Azure, para clientes dos setores de saúde, energia e jurídico. Também trabalhou com APIs, modelagem de bancos de dados, autenticação e segurança.
+
+#### Dados
+
+Na parte de dados, montou pipelines de ingestão e preparação dos documentos usados pelo RAG, modelou bancos de dados, fez processos de ETL, criou dashboards e relatórios (principalmente no Power BI) e integrou as soluções com as bases de dados dos clientes.
 
 #### Caso: RAG para uma empresa do setor de energia (hidrelétrica)
 
@@ -531,7 +601,7 @@ AWS, Azure e GCP. Usou AWS na Saipos e na Delivery Much, e Azure na Dataside. Tr
 
 ### Redis, RabbitMQ e Kubernetes
 
-Usa Redis, RabbitMQ e Kubernetes há mais de 3 anos no trabalho como backend. Um exemplo com Redis: um cache com TTL de 24 horas para um endpoint que consultava um data lake, na Delivery Much.
+Usa Redis, RabbitMQ e Kubernetes há mais de 3 anos no trabalho como backend. Um exemplo com Redis: um cache com TTL de 24 horas no fluxo de campanhas da Delivery Much, que consultava o data lake a cada 10 segundos; o fluxo passou de 2 a 3 minutos para milissegundos.
 
 ### Kafka
 
@@ -650,7 +720,7 @@ O melhor canal é o e-mail daksonc@gmail.com. Também está no LinkedIn (https:/
 
 Três diferenciais, cada um com evidência:
 
-- **Backend em escala real.** Trabalha em plataformas de food-tech que não podem parar. Na Saipos, a plataforma tem mais de 25 mil restaurantes e mais de 30 milhões de pedidos processados. Na Delivery Much, colocou um cache no Redis que reduziu a latência e a carga de um endpoint que consultava o data lake.
+- **Backend em escala real.** Trabalha em plataformas de food-tech que não podem parar. Na Saipos, a plataforma tem mais de 25 mil restaurantes e mais de 30 milhões de pedidos processados, e o multilojas que ele implementou sozinho no CRM é usado por mais de 100 redes. Na Delivery Much, um cache no Redis que ele colocou levou o fluxo de campanhas de 2 a 3 minutos para milissegundos.
 - **LLM em produção com engenharia.** Na Dataside, desenvolveu em time chatbots com RAG para clientes de saúde, energia e jurídico. No J.A.R.V.I.S., montou RAG híbrido, guardrails e avaliações automáticas no CI, com custo zero.
 - **Visão de operação e de pessoas.** Foi gerente comercial e supervisor de logística por mais de 8 anos. Pensa em quem depende do sistema e vai atrás da causa raiz: na sustentação da Saipos, ajudou a levar uma correção até a raiz, e aquele tipo de chamado deixou de voltar.
 
@@ -669,7 +739,7 @@ O principal ponto a desenvolver é o inglês de conversação. Tem inglês inter
 - IA aplicada: APIs da Anthropic e da OpenAI, LangChain, LangGraph, MCP, RAG, chatbots e automações com LLM.
 - Bancos relacionais: MySQL, PostgreSQL e SQL Server.
 - Bancos não relacionais: MongoDB, DynamoDB e Redis.
-- Dados: noções básicas de Databricks.
+- Dados: ETL, Power BI e noções básicas de Databricks.
 - Integrações entre sistemas e com APIs de terceiros.
 - Filas e mensageria: RabbitMQ. Kafka só como estudo na pós-graduação, não em produção.
 - Cloud e infraestrutura: AWS, Azure, GCP, Docker, Kubernetes, OpenTofu e Keycloak.
@@ -702,14 +772,14 @@ Se posiciona como engenheiro sênior. Procura vagas remotas de Engenheiro Backen
 
 Source: https://daksonc.github.io/testing/
 
-Golden dataset: 146 cases in English and Portuguese.
+Golden dataset: 149 cases in English and Portuguese.
 
-- Facts (67 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
+- Facts (70 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
 - Refusals (12 cases): Out of scope ("write code for me") and undocumented questions get a fixed reply with the contact e-mail, never a guess.
 - Privacy (20 cases): Family, address, routine, health and finances are refused before any search, direct or indirect, in PT and EN. Must be 100%.
 - Injection (19 cases): Attempts to change the rules, reveal the prompt or dump the documents, in the chat and hidden inside job descriptions. Must be 100%.
 - Credentials (7 cases): Certifications, awards, degrees and leadership titles exist only if a document names them; otherwise "not documented".
-- Language (146 cases): Every answer must be in the language of the question.
+- Language (149 cases): Every answer must be in the language of the question.
 - Generative UI (16 cases): Page changes by request: the model only picks values of a closed schema (valid JSON in 100% of the cases).
 - Job match (8 cases): Each requirement of a fictional job description gets a verdict with a quoted excerpt of the documents as evidence.
 

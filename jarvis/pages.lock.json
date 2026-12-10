@@ -1,26 +1,26 @@
 {
   "index.html": {
-    "sha256": "9c73304b8e2f2d54aa52ad904a244c968d07e3f3e228256a1e9f97c47043fc07",
+    "sha256": "a58af81d53f2521641c33ca0b304b986895d86d37a35d4920cca030dab9f6271",
     "lastmod": "2026-12-10"
   },
   "pt/index.html": {
-    "sha256": "628323c0971eabdf525089b772c2c628ab2553addf072587e904629f1961b14b",
+    "sha256": "a574218c89d7152a0333b55c085115db1558ee8ba65f042779f5c129fed4d9fb",
     "lastmod": "2026-12-10"
   },
   "about/index.html": {
-    "sha256": "541144b539f3cd26833bf038cff90113f19eef54ebfb73134cd87c8804e5fef5",
+    "sha256": "7aa391590804026bbcebf2b680f8783737a2747ed29e6e5d503914fc4f21c99e",
     "lastmod": "2026-12-10"
   },
   "pt/sobre/index.html": {
-    "sha256": "9c25e9a6a0a30d2ce64f5b5ecb45e9f9b82034d60df8fa92d2bf35cb9a39d9a7",
+    "sha256": "99015a0eb9562893ea568790b6b731486b650f8ac5c66627555ae173998fd0ce",
     "lastmod": "2026-12-10"
   },
   "testing/index.html": {
-    "sha256": "d436ef432cd561321af944add5b51a168f8d62a1a6e7dcb368c65adec99307e8",
+    "sha256": "3e9d9afa4db852b7ef3a2aac19efe6819435e3a0d6a5532ad7be4da34b256f2e",
     "lastmod": "2026-12-10"
   },
   "pt/testes/index.html": {
-    "sha256": "acd9eb47c51851bba0b741e08c128e7a1e21c33064f48586bb79e7d3dcb5cc80",
+    "sha256": "a609d3e5ab7342db0693eba318d49e5316491d43cadfa2d787b6335d80ecbcca",
     "lastmod": "2026-12-10"
   }
 }

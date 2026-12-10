@@ -14,12 +14,18 @@ Period: July 2024 to January 2026. Location: Florianópolis, SC, Brazil.
 
 Delivery Much is a food delivery platform focused on Brazil's inland cities, with more than 200 cities, more than 3.5 million users and more than 10,000 stores. He built and maintained order and customer APIs in Node.js and Go on AWS, implemented business rules from product requirements and worked on testing, debugging, bug fixing and performance.
 
-## Main challenge: caching an endpoint that queried the data lake
+## Key contributions
 
-- **Situation:** an endpoint queried a data lake directly, an expensive and slow operation for the volume of calls it received.
-- **Task:** reduce latency and load without changing the API contract.
+- **Performance of campaigns, offers and promotions:** with a Redis cache, the campaign flow went from 2 to 3 minutes down to milliseconds.
+- **Order and customer APIs** in Node.js and Go on AWS, with business rules from product requirements.
+- **Protection of sensitive customer data** in the APIs.
+
+## Main challenge: performance of the campaigns, offers and promotions flow
+
+- **Situation:** the campaign flow queried the data lake every 10 seconds. That query locked up campaigns, offers and promotions, and the flow took 2 to 3 minutes to run.
+- **Task:** make the flow fast without changing the API contract.
 - **Action:** he added a Redis cache with a 24-hour TTL, since the data did not need to be refreshed more than once a day.
-- **Result:** repeated queries were served from the cache, reducing response time and load on the data lake.
+- **Result:** the flow went from 2 to 3 minutes down to milliseconds, almost instant for the customer, and the data lake was no longer queried every 10 seconds.
 
 ## Security
 

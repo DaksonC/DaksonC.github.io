@@ -18,9 +18,18 @@ Três cargos em pouco mais de dois anos:
 - Frontend Developer, de março de 2023 a outubro de 2023.
 - Backend Developer, de outubro de 2023 a julho de 2024.
 
+## Principais entregas
+
+- **Integração com LLM e chatbots:** chatbots com RAG e automações com LLM para clientes de saúde, energia e jurídico.
+- **Dados:** pipelines de ingestão e preparação dos documentos para o RAG, modelagem de bancos de dados, ETL, dashboards e relatórios (principalmente no Power BI) e integração com as bases de dados dos clientes.
+
 ## Atuação
 
 Em time, desenvolveu chatbots com RAG e automações com LLM (OpenAI e LangChain) em Node.js e Python na Azure, para clientes dos setores de saúde, energia e jurídico. Também trabalhou com APIs, modelagem de bancos de dados, autenticação e segurança.
+
+## Dados
+
+Na parte de dados, montou pipelines de ingestão e preparação dos documentos usados pelo RAG, modelou bancos de dados, fez processos de ETL, criou dashboards e relatórios (principalmente no Power BI) e integrou as soluções com as bases de dados dos clientes.
 
 ## Caso: RAG para uma empresa do setor de energia (hidrelétrica)
 
