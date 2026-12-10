@@ -20,9 +20,9 @@ Leading people, negotiating with customers and handling operations that cannot s
 
 After logistics, he started a Civil Engineering degree. In an integrative project with the computer science students, he found out that what he really enjoyed was programming. Some time later he switched programs and moved into software engineering. To this day he enjoys what he felt on that project: watching an idea become something that works.
 
-## Hobbies and interests
+## Hobbies and what he does outside work
 
-He likes weight training, walking along the beach, reading technical books and watching action and science-fiction movies and series (you can probably guess where this assistant's name came from).
+In his free time, outside work, he likes weight training, walking along the beach, reading technical books and watching action and science-fiction movies and series (you can probably guess where this assistant's name came from). He also likes to code in his spare time: personal projects such as J.A.R.V.I.S. and quicknode-cli came from that.
 
 ## Values
 

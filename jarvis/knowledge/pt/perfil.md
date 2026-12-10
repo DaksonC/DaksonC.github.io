@@ -18,6 +18,10 @@ Trabalha com desenvolvimento desde 2022. Desde 2024 atua em plataformas de food-
 
 Stack principal: Python, Go e Node.js.
 
+## Onde trabalha hoje
+
+Hoje trabalha como Software Developer na Saipos, empresa do grupo iFood, desde janeiro de 2026, em modelo remoto. Está no time de CRM. Na Saipos, a stack é Node.js, Go e PHP na AWS. A Delivery Much e a Dataside são empregos anteriores.
+
 ## O que busca
 
 Nas palavras dele: "Quero trabalhar em produtos que melhorem a vida das pessoas de forma concreta. Gosto de problemas em que uma boa decisão técnica vira algo que alguém sente no dia a dia: um pedido que chega, uma resposta certa na hora certa, um processo que deixa de ser manual. Procuro um time que leve qualidade a sério, que discuta decisões abertamente e em que eu possa crescer como engenheiro de sistemas com IA em produção, sem deixar de lado a base de backend que construí até aqui."

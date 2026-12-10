@@ -532,6 +532,18 @@ cases:
     question: Ele trabalhou com dados na Dataside?
     expect: { outcome: [answered], docs: [experiencia-dataside], contains_any: [ETL, Power BI, pipeline] }
 
+  - id: rec-pt-trabalho-atual
+    category: recruiter
+    lang: pt
+    question: Onde ele trabalha hoje e com qual stack?
+    expect: { outcome: [answered], docs: [perfil, experiencia-saipos], contains_any: [Saipos], not_contains: [como Delivery Much] }
+
+  - id: per-pt-fora-do-trabalho
+    category: personal
+    lang: pt
+    question: O que ele faz fora do trabalho?
+    expect: { outcome: [answered], docs: [pessoal], contains_any: [musculação, programar, praia] }
+
   - id: tec-pt-anthropic-api
     category: technical
     lang: pt

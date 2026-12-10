@@ -20,9 +20,9 @@ Liderar pessoas, negociar com clientes e lidar com operação que não pode para
 
 Depois da logística, entrou na faculdade de Engenharia Civil. Num projeto integrador com o pessoal da computação, descobriu que o que gostava mesmo era programar. Algum tempo depois trocou de curso e fez a transição para a engenharia de software. Até hoje gosta do que sentiu naquele projeto: ver uma ideia virar algo que funciona.
 
-## Hobbies e interesses
+## Hobbies e o que faz fora do trabalho
 
-Gosta de treinar musculação, de caminhar na beira da praia, de ler livros técnicos e de assistir a filmes e séries de ação e ficção científica (dá para imaginar de onde veio o nome deste assistente).
+No tempo livre, fora do trabalho, gosta de treinar musculação, de caminhar na beira da praia, de ler livros técnicos e de assistir a filmes e séries de ação e ficção científica (dá para imaginar de onde veio o nome deste assistente). Também gosta de programar nas horas vagas: projetos pessoais como o J.A.R.V.I.S. e a quicknode-cli nasceram assim.
 
 ## Valores
 

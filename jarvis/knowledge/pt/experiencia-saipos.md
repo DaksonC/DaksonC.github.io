@@ -12,7 +12,7 @@ Período: janeiro de 2026 até hoje. Modelo: remoto (empresa do Rio Grande do Su
 
 ## Contexto
 
-A Saipos desenvolve um sistema de gestão para restaurantes, que roda como uma plataforma distribuída com mais de 25 mil restaurantes, mais de 30 milhões de pedidos processados e mais de 100 integrações. Stack: Node.js, Go e PHP na AWS.
+A Saipos é uma empresa do grupo iFood. Ela desenvolve um sistema de gestão para restaurantes, que roda como uma plataforma distribuída com mais de 25 mil restaurantes, mais de 30 milhões de pedidos processados e mais de 100 integrações. Stack: Node.js, Go e PHP na AWS.
 
 ## Principais entregas
 
