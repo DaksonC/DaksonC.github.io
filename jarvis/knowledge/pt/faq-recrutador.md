@@ -55,12 +55,16 @@ O principal ponto a desenvolver é o inglês de conversação. Tem inglês inter
 ## Stack completa
 
 - Linguagens: Go, Python, TypeScript e JavaScript (Node.js); PHP na Saipos.
-- Backend: Node.js, NestJS, FastAPI, Django REST Framework, APIs REST e GraphQL.
+- Backend: Node.js, NestJS, FastAPI, Django REST Framework, APIs REST, GraphQL, WebSockets e microsserviços.
 - IA aplicada: OpenAI, LangChain, LangGraph, RAG, chatbots e automações com LLM.
-- Dados e mensageria: Redis, RabbitMQ, MongoDB, SQL Server e PostgreSQL. Kafka só como estudo na pós-graduação, não em produção.
+- Bancos relacionais: MySQL, PostgreSQL e SQL Server.
+- Bancos não relacionais: MongoDB, DynamoDB e Redis.
+- Filas e mensageria: RabbitMQ. Kafka só como estudo na pós-graduação, não em produção.
 - Cloud e infraestrutura: AWS, Azure, Docker, Kubernetes, OpenTofu e Keycloak.
 - Observabilidade: New Relic e CloudWatch.
-- Frontend: React, Next.js e Angular.
+- Frontend: React, Next.js, Angular e microfrontends.
+- Ferramentas: Git, GitHub e GitHub Actions.
+- Estudou na faculdade: C#.
 
 ## Liderança e mentoria em software
 

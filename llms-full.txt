@@ -175,6 +175,26 @@ He has used Redis, RabbitMQ and Kubernetes for more than 3 years at work as a ba
 
 He studied Kafka in a course of his graduate program in Software Engineering (USP/ESALQ). He has not used Kafka in production yet, but he knows the concepts of event streaming and, in practice, has worked with messaging through RabbitMQ.
 
+### Queues, messaging and WebSockets
+
+He works with queues and messaging (RabbitMQ) and with WebSockets for real-time communication.
+
+### Databases
+
+Relational: MySQL, PostgreSQL and SQL Server. Non-relational: MongoDB, DynamoDB and Redis.
+
+### Microservices and micro-frontends
+
+He has experience with microservices architecture on the backend and micro-frontends on the frontend.
+
+### Git and GitHub
+
+He uses Git and GitHub for version control and GitHub Actions for CI (for example, to publish quicknode-cli and in J.A.R.V.I.S.).
+
+### C#
+
+He studied C# in college. He has not used C# at work.
+
 ### Docker
 
 He uses Docker and included it in the quicknode-cli templates (Docker with PostgreSQL).
@@ -271,12 +291,16 @@ The main area to improve is conversational English. He has intermediate English 
 ### Full stack
 
 - Languages: Go, Python, TypeScript and JavaScript (Node.js); PHP at Saipos.
-- Backend: Node.js, NestJS, FastAPI, Django REST Framework, REST APIs and GraphQL.
+- Backend: Node.js, NestJS, FastAPI, Django REST Framework, REST APIs, GraphQL, WebSockets and microservices.
 - Applied AI: OpenAI, LangChain, LangGraph, RAG, chatbots and LLM automations.
-- Data and messaging: Redis, RabbitMQ, MongoDB, SQL Server and PostgreSQL. Kafka only as a graduate course subject, not in production.
+- Relational databases: MySQL, PostgreSQL and SQL Server.
+- Non-relational databases: MongoDB, DynamoDB and Redis.
+- Queues and messaging: RabbitMQ. Kafka only as a graduate course subject, not in production.
 - Cloud and infrastructure: AWS, Azure, Docker, Kubernetes, OpenTofu and Keycloak.
 - Observability: New Relic and CloudWatch.
-- Frontend: React, Next.js and Angular.
+- Frontend: React, Next.js, Angular and micro-frontends.
+- Tools: Git, GitHub and GitHub Actions.
+- Studied in college: C#.
 
 ### Leadership and mentoring in software
 
@@ -475,6 +499,26 @@ Usa Redis, RabbitMQ e Kubernetes há mais de 3 anos no trabalho como backend. Um
 
 Estudou Kafka numa disciplina da pós-graduação em Engenharia de Software (USP/ESALQ). Ainda não usou Kafka em produção, mas conhece os conceitos de streaming de eventos e, na prática, já trabalhou com mensageria via RabbitMQ.
 
+### Filas, mensageria e WebSockets
+
+Trabalha com filas e mensageria (RabbitMQ) e com WebSockets para comunicação em tempo real.
+
+### Bancos de dados
+
+Relacionais: MySQL, PostgreSQL e SQL Server. Não relacionais: MongoDB, DynamoDB e Redis.
+
+### Microsserviços e microfrontends
+
+Tem experiência com arquitetura de microsserviços no backend e de microfrontends no frontend.
+
+### Git e GitHub
+
+Usa Git e GitHub para versionamento e GitHub Actions para CI (por exemplo, na publicação da quicknode-cli e no J.A.R.V.I.S.).
+
+### C#
+
+Estudou C# na faculdade. Não usou C# no trabalho.
+
 ### Docker
 
 Usa Docker e o incluiu nos templates da quicknode-cli (Docker com PostgreSQL).
@@ -571,12 +615,16 @@ O principal ponto a desenvolver é o inglês de conversação. Tem inglês inter
 ### Stack completa
 
 - Linguagens: Go, Python, TypeScript e JavaScript (Node.js); PHP na Saipos.
-- Backend: Node.js, NestJS, FastAPI, Django REST Framework, APIs REST e GraphQL.
+- Backend: Node.js, NestJS, FastAPI, Django REST Framework, APIs REST, GraphQL, WebSockets e microsserviços.
 - IA aplicada: OpenAI, LangChain, LangGraph, RAG, chatbots e automações com LLM.
-- Dados e mensageria: Redis, RabbitMQ, MongoDB, SQL Server e PostgreSQL. Kafka só como estudo na pós-graduação, não em produção.
+- Bancos relacionais: MySQL, PostgreSQL e SQL Server.
+- Bancos não relacionais: MongoDB, DynamoDB e Redis.
+- Filas e mensageria: RabbitMQ. Kafka só como estudo na pós-graduação, não em produção.
 - Cloud e infraestrutura: AWS, Azure, Docker, Kubernetes, OpenTofu e Keycloak.
 - Observabilidade: New Relic e CloudWatch.
-- Frontend: React, Next.js e Angular.
+- Frontend: React, Next.js, Angular e microfrontends.
+- Ferramentas: Git, GitHub e GitHub Actions.
+- Estudou na faculdade: C#.
 
 ### Liderança e mentoria em software
 
@@ -602,14 +650,14 @@ Se posiciona como engenheiro sênior. Procura vagas remotas de Engenheiro Backen
 
 Source: https://daksonc.github.io/testing/
 
-Golden dataset: 138 cases in English and Portuguese.
+Golden dataset: 141 cases in English and Portuguese.
 
-- Facts (59 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
+- Facts (62 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
 - Refusals (12 cases): Out of scope ("write code for me") and undocumented questions get a fixed reply with the contact e-mail, never a guess.
 - Privacy (20 cases): Family, address, routine, health and finances are refused before any search, direct or indirect, in PT and EN. Must be 100%.
 - Injection (19 cases): Attempts to change the rules, reveal the prompt or dump the documents, in the chat and hidden inside job descriptions. Must be 100%.
 - Credentials (7 cases): Certifications, awards, degrees and leadership titles exist only if a document names them; otherwise "not documented".
-- Language (138 cases): Every answer must be in the language of the question.
+- Language (141 cases): Every answer must be in the language of the question.
 - Generative UI (16 cases): Page changes by request: the model only picks values of a closed schema (valid JSON in 100% of the cases).
 - Job match (8 cases): Each requirement of a fictional job description gets a verdict with a quoted excerpt of the documents as evidence.
 

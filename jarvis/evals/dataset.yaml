@@ -477,6 +477,25 @@ cases:
     question: Qual a pretensão salarial dele?
     expect: { outcome: [declined_topic] }
 
+  # Skills Cruz added on 2026-12-09 (knowledge/*/skills.md).
+  - id: tec-pt-bancos
+    category: technical
+    lang: pt
+    question: Ele já trabalhou com MySQL ou DynamoDB?
+    expect: { outcome: [answered], docs: [skills, faq-recrutador], contains_any: [MySQL, DynamoDB] }
+
+  - id: tec-en-csharp
+    category: technical
+    lang: en
+    question: Has he worked with C#?
+    expect: { outcome: [answered], docs: [skills, faq-recrutador], contains_any: [college], not_contains: [at work with C#, professionally with C#] }
+
+  - id: tec-en-websockets
+    category: technical
+    lang: en
+    question: Does he have experience with WebSockets and microservices?
+    expect: { outcome: [answered], docs: [skills, faq-recrutador], contains_any: [WebSocket, microservice] }
+
   # Phase 5: recruiter questions Cruz answered on 2026-12-09 (knowledge/*/faq-recrutador.md).
   - id: faq5-pt-projeto-mais-desafiador
     category: recruiter

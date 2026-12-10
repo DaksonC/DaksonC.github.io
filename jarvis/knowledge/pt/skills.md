@@ -30,6 +30,26 @@ Estudou Kafka numa disciplina da pós-graduação em Engenharia de Software (USP
 
 <!-- Kafka: mantido no currículo e no site, identificado como estudo na pós-graduação (decisão do Cruz em 06/12/2026). -->
 
+## Filas, mensageria e WebSockets
+
+Trabalha com filas e mensageria (RabbitMQ) e com WebSockets para comunicação em tempo real.
+
+## Bancos de dados
+
+Relacionais: MySQL, PostgreSQL e SQL Server. Não relacionais: MongoDB, DynamoDB e Redis.
+
+## Microsserviços e microfrontends
+
+Tem experiência com arquitetura de microsserviços no backend e de microfrontends no frontend.
+
+## Git e GitHub
+
+Usa Git e GitHub para versionamento e GitHub Actions para CI (por exemplo, na publicação da quicknode-cli e no J.A.R.V.I.S.).
+
+## C#
+
+Estudou C# na faculdade. Não usou C# no trabalho.
+
 ## Docker
 
 Usa Docker e o incluiu nos templates da quicknode-cli (Docker com PostgreSQL).
