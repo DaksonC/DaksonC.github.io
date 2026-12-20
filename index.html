@@ -256,15 +256,15 @@
           <dt>Action</dt>
           <dd>
             <ul class="list" role="list">
-              <li>Restored revenue analytics for 94% of CRM customer networks by diagnosing a silent failure in aggregated-data refreshes that had gone unnoticed for weeks.</li>
-              <li>Led the CRM security hardening track: 17 vulnerabilities fixed, 2 of them critical (session handling, token lifecycle, cross-tenant scoping, rate limiting).</li>
+              <li>Restored revenue analytics for 137 of 145 CRM customer networks (94%) by fixing a failure in the aggregated-data refreshes; at a single chain, R$58k in sales was missing from the dashboard.</li>
+              <li>Led the CRM security hardening track: 17 vulnerabilities fixed, 2 of them critical (P0), covering rate limiting, session handling, secret rotation, token lifecycle and cross-tenant scoping.</li>
               <li>Automated the import of 12 months of POS customer history at CRM activation, removing manual per-customer work from Product and Engineering.</li>
-              <li>Led the Multi-store and Leads initiatives end to end across 7 repositories (GraphQL API, React, NestJS microservices, event-driven sales sync).</li>
+              <li>Led the Multi-store and Leads initiatives end to end (GraphQL API, React, NestJS microservices, event-driven sales sync); Multi-store alone reached production with 15 merged PRs across 4 repositories.</li>
               <li>Removed a mass-deletion risk from the sales ingestion path and bounded concurrency in customer-segmentation (RFV) jobs on a database shared with the monolith, eliminating a P1 availability risk.</li>
             </ul>
           </dd>
           <dt>Result</dt>
-          <dd>80 merged PRs across 11 repositories in 2026, with 96.5% of deliveries free of production defects.</dd>
+          <dd>116 tasks shipped to production in 2026 (31 of them production hotfixes) and 80 merged PRs across 11 repositories, with 99.1% of deliveries free of production bugs caused by my own code.</dd>
         </dl>
       </article>
 
@@ -309,7 +309,7 @@
         <p class="meta">[featured AI project · RAG · agent · evals] · TypeScript · Cloudflare Workers</p>
         <ul class="list" role="list">
           <li>The assistant on this site: answers about Cruz's career with sources, refuses private questions, changes the page on request and checks a job description against his experience.</li>
-          <li>151 eval cases in English and Portuguese, 39 of them privacy and injection attacks; privacy refusal must be 100% on every pull request.</li>
+          <li>153 eval cases in English and Portuguese, 39 of them privacy and injection attacks; privacy refusal must be 100% on every pull request.</li>
           <li>Real cost US$ 0 on free tiers, no card on file; the shadow cost at paid API prices is computed for every answer.</li>
           <li>Stack: hybrid search (Vectorize + D1 FTS5, Reciprocal Rank Fusion), Groq gpt-oss with Workers AI and Gemini as fallbacks, closed schemas with Zod, "behind this answer" panel.</li>
           <li><span class="key">Links:</span> <a href="#featured-ai" data-jarvis-open hidden>Ask J.A.R.V.I.S.</a><span data-jarvis-open-sep hidden> · </span><a href="testing/">how it is tested</a> · <a href="https://github.com/DaksonC/DaksonC.github.io/tree/main/jarvis" rel="noopener noreferrer">code<span class="sr-only"> of J.A.R.V.I.S. on GitHub</span></a> · <a href="https://github.com/DaksonC/DaksonC.github.io/blob/main/docs/adr/0001-jarvis.md" rel="noopener noreferrer">decisions (ADR)</a></li>

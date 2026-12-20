@@ -193,6 +193,18 @@ cases:
     question: O que ele entregou de segurança no CRM da Saipos?
     expect: { outcome: [answered], docs: [experiencia-saipos], contains_any: [MFA, permission, vulnerab, '17'] }
 
+  - id: tec-pt-qualidade-saipos
+    category: technical
+    lang: pt
+    question: Quantas entregas dele na Saipos deram bug em produção?
+    expect: { outcome: [answered], docs: [experiencia-saipos], contains_any: ['99,1', '99.1'], not_contains: ['96,5', '96.5'] }
+
+  - id: tec-en-crm-dashboard-fix
+    category: technical
+    lang: en
+    question: What was his biggest impact on the Saipos CRM dashboard?
+    expect: { outcome: [answered], docs: [experiencia-saipos], contains_any: ['137', '94%', '94 %'] }
+
   - id: tec-en-jarvis
     category: technical
     lang: en
