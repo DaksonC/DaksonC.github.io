@@ -16,10 +16,12 @@ Saipos is an iFood group company. It builds a management system for restaurants,
 
 ## Key contributions
 
-- **Multi-store in the CRM:** he built, on his own, the feature that lets restaurant chains and franchises manage all their stores from a single account. More than 100 chains use it today.
-- **Permissions and MFA in the CRM:** he implemented the access roles (owner, manager and operator) and multi-factor authentication at login.
-- **Automatic customer base import:** he automated the import of the customer base from the POS into the CRM, which used to be done by hand.
-- **Support:** he fixed production issues and helped push fixes to the root cause.
+- He restored revenue analytics for 94% of CRM customer networks by diagnosing a silent failure in aggregated-data refreshes that had gone unnoticed for weeks.
+- He led the CRM security hardening track: 17 vulnerabilities fixed, 2 of them critical (session handling, token lifecycle, cross-tenant scoping, rate limiting).
+- He automated the import of 12 months of POS customer history at CRM activation, removing manual per-customer work from Product and Engineering.
+- He led the Multi-store and Leads initiatives end to end across 7 repositories (GraphQL API, React, NestJS microservices, event-driven sales sync).
+- He removed a mass-deletion risk from the sales ingestion path and bounded concurrency in customer-segmentation (RFV) jobs on a database shared with the monolith, eliminating a P1 availability risk.
+- 80 merged PRs across 11 repositories in 2026, with 96.5% of deliveries free of production defects.
 
 ## Teams and role
 
@@ -29,7 +31,7 @@ He has worked on the support (sustaining) and franchise teams. He is now on the 
 
 - **Situation:** restaurant chains and franchises with several stores needed to manage all their units in the CRM without switching accounts.
 - **Task:** build multi-store support in the CRM.
-- **Action:** he delivered it end to end on his own, from the data model to the APIs and the screens, with AWS Lambda in PHP and Node.js, checking with the Product team when he had questions.
+- **Action:** he led and executed it end to end, from the data model to the APIs and the screens, with AWS Lambda in PHP and Node.js, checking with the Product team when he had questions.
 - **Result:** more than 100 chains use the CRM with multi-store today, and the feature is one of the reasons restaurant franchises buy the CRM.
 
 ## Case: automatic customer base import from the POS

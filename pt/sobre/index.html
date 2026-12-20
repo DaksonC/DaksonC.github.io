@@ -97,7 +97,7 @@
       "name": "Por que contratá-lo",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Três diferenciais, cada um com evidência: **Backend em escala real.** Trabalha em plataformas de food-tech que não podem parar. Na Saipos, a plataforma tem mais de 25 mil restaurantes e mais de 30 milhões de pedidos processados, e o multilojas que ele implementou sozinho no CRM é usado por mais de 100 redes. Na Delivery Much, um cache no Redis que ele colocou levou o fluxo de campanhas de 2 a 3 minutos para milissegundos.; **LLM em produção com engenharia.** Na Dataside, desenvolveu em time chatbots com RAG para clientes de saúde, energia e jurídico. No J.A.R.V.I.S., montou RAG híbrido, guardrails e avaliações automáticas no CI, com custo zero.; **Visão de operação e de pessoas.** Foi gerente comercial e supervisor de logística por mais de 8 anos. Pensa em quem depende do sistema e vai atrás da causa raiz: na sustentação da Saipos, ajudou a levar uma correção até a raiz, e aquele tipo de chamado deixou de voltar."
+        "text": "Três diferenciais, cada um com evidência: **Backend em escala real.** Trabalha em plataformas de food-tech que não podem parar. Na Saipos, a plataforma tem mais de 25 mil restaurantes e mais de 30 milhões de pedidos processados, e o multilojas que ele liderou e executou no CRM é usado por mais de 100 redes. Na Delivery Much, um cache no Redis que ele colocou levou o fluxo de campanhas de 2 a 3 minutos para milissegundos.; **LLM em produção com engenharia.** Na Dataside, desenvolveu em time chatbots com RAG para clientes de saúde, energia e jurídico. No J.A.R.V.I.S., montou RAG híbrido, guardrails e avaliações automáticas no CI, com custo zero.; **Visão de operação e de pessoas.** Foi gerente comercial e supervisor de logística por mais de 8 anos. Pensa em quem depende do sistema e vai atrás da causa raiz: na sustentação da Saipos, ajudou a levar uma correção até a raiz, e aquele tipo de chamado deixou de voltar."
       }
     },
     {
@@ -129,7 +129,7 @@
       "name": "Liderança e mentoria em software",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Na carreira anterior, liderou equipes por mais de 8 anos como gerente comercial e supervisor de logística. No software, participa das decisões de arquitetura, ajuda a definir a solução técnica antes de começar a codar e acompanha os deploys."
+        "text": "Na carreira anterior, liderou equipes por mais de 8 anos como gerente comercial e supervisor de logística. No software, participa das decisões de arquitetura, ajuda a definir a solução técnica antes de começar a codar e acompanha os deploys. Não teve cargo de liderança técnica, como tech lead, mas liderou iniciativas na Saipos: as de Multilojas e Leads, de ponta a ponta, e a frente de segurança do CRM."
       }
     },
     {
@@ -166,7 +166,7 @@
   <main id="main" class="wrap about-page" tabindex="-1">
     <h1>Dakson Chaves Cruz: engenheiro backend, sistemas com LLM</h1>
     <p>Tudo o que o J.A.R.V.I.S., o assistente deste site, sabe sobre o Dakson, numa página que dá para ler sem JavaScript. Gerada da mesma base de conhecimento revisada. <a href="../../pt/">Voltar à página principal</a>.</p>
-    <p class="dim">Atualizado em: <time datetime="2026-12-10">2026-12-10</time></p>
+    <p class="dim">Atualizado em: <time datetime="2026-12-20">2026-12-20</time></p>
 <nav class="menu" aria-label="Nesta página">
 <ul>
   <li><a href="#summary">[resumo]</a></li>
@@ -211,10 +211,12 @@
 <p>A Saipos é uma empresa do grupo iFood. Ela desenvolve um sistema de gestão para restaurantes, que roda como uma plataforma distribuída com mais de 25 mil restaurantes, mais de 30 milhões de pedidos processados e mais de 100 integrações. Stack: Node.js, Go e PHP na AWS.</p>
 <h4>Principais entregas</h4>
 <ul class="list" role="list">
-  <li><strong>Multilojas no CRM:</strong> implementou sozinho o recurso que deixa redes e franquias gerenciarem todas as lojas numa só conta. Hoje mais de 100 redes usam.</li>
-  <li><strong>Permissionamento e MFA no CRM:</strong> implementou os perfis de acesso (dono, gerente e operador) e a autenticação multifator no login.</li>
-  <li><strong>Importação automática da base de clientes:</strong> automatizou a importação da base de clientes do PDV para o CRM, que antes era feita à mão.</li>
-  <li><strong>Sustentação:</strong> resolvia problemas em produção e ajudava a levar a correção até a causa raiz.</li>
+  <li>Recuperou a análise de receita de 94% das redes clientes do CRM ao diagnosticar uma falha silenciosa na atualização de dados agregados que passou semanas sem ser percebida.</li>
+  <li>Liderou a frente de segurança do CRM: 17 vulnerabilidades corrigidas, 2 delas críticas (sessão, ciclo de vida de tokens, isolamento entre clientes, rate limiting).</li>
+  <li>Automatizou a importação de 12 meses de histórico de clientes do PDV na ativação do CRM, eliminando trabalho manual de Produto e Engenharia por cliente.</li>
+  <li>Liderou de ponta a ponta as iniciativas de Multilojas e Leads em 7 repositórios (API GraphQL, React, microsserviços NestJS, sincronização de vendas orientada a eventos).</li>
+  <li>Eliminou um risco de exclusão em massa no fluxo de ingestão de vendas e limitou a concorrência dos jobs de segmentação de clientes (RFV) em um banco compartilhado com o monólito, removendo um risco P1 de indisponibilidade.</li>
+  <li>80 PRs mergeados em 11 repositórios em 2026, com 96,5% das entregas sem defeitos em produção.</li>
 </ul>
 <h4>Times e atuação</h4>
 <p>Passou pelos times de sustentação e de franquias. Hoje está no time de CRM, onde desenvolve funcionalidades e corrige problemas em produção, participa da definição técnica das entregas e acompanha a saúde dos serviços depois de cada deploy.</p>
@@ -222,7 +224,7 @@
 <ul class="list" role="list">
   <li><strong>Situação:</strong> redes e franquias com várias lojas precisavam gerenciar todas as unidades no CRM sem trocar de conta.</li>
   <li><strong>Tarefa:</strong> implementar o suporte a multilojas no CRM.</li>
-  <li><strong>Ação:</strong> fez a entrega inteira sozinho, da modelagem dos dados às APIs e às telas, com AWS Lambda em PHP e Node.js. Tirava dúvidas com o time de Produto quando precisava.</li>
+  <li><strong>Ação:</strong> liderou e executou a entrega de ponta a ponta, da modelagem dos dados às APIs e às telas, com AWS Lambda em PHP e Node.js. Tirava dúvidas com o time de Produto quando precisava.</li>
   <li><strong>Resultado:</strong> hoje mais de 100 redes usam o CRM com multilojas, e o recurso é um dos motivos pelos quais franquias de restaurantes contratam o CRM.</li>
 </ul>
 <h4>Caso: importação automática da base de clientes do PDV</h4>
@@ -444,7 +446,7 @@
 <h3>Por que contratá-lo</h3>
 <p>Três diferenciais, cada um com evidência:</p>
 <ul class="list" role="list">
-  <li><strong>Backend em escala real.</strong> Trabalha em plataformas de food-tech que não podem parar. Na Saipos, a plataforma tem mais de 25 mil restaurantes e mais de 30 milhões de pedidos processados, e o multilojas que ele implementou sozinho no CRM é usado por mais de 100 redes. Na Delivery Much, um cache no Redis que ele colocou levou o fluxo de campanhas de 2 a 3 minutos para milissegundos.</li>
+  <li><strong>Backend em escala real.</strong> Trabalha em plataformas de food-tech que não podem parar. Na Saipos, a plataforma tem mais de 25 mil restaurantes e mais de 30 milhões de pedidos processados, e o multilojas que ele liderou e executou no CRM é usado por mais de 100 redes. Na Delivery Much, um cache no Redis que ele colocou levou o fluxo de campanhas de 2 a 3 minutos para milissegundos.</li>
   <li><strong>LLM em produção com engenharia.</strong> Na Dataside, desenvolveu em time chatbots com RAG para clientes de saúde, energia e jurídico. No J.A.R.V.I.S., montou RAG híbrido, guardrails e avaliações automáticas no CI, com custo zero.</li>
   <li><strong>Visão de operação e de pessoas.</strong> Foi gerente comercial e supervisor de logística por mais de 8 anos. Pensa em quem depende do sistema e vai atrás da causa raiz: na sustentação da Saipos, ajudou a levar uma correção até a raiz, e aquele tipo de chamado deixou de voltar.</li>
 </ul>
@@ -470,6 +472,7 @@
 </ul>
 <h3>Liderança e mentoria em software</h3>
 <p>Na carreira anterior, liderou equipes por mais de 8 anos como gerente comercial e supervisor de logística. No software, participa das decisões de arquitetura, ajuda a definir a solução técnica antes de começar a codar e acompanha os deploys.</p>
+<p>Não teve cargo de liderança técnica, como tech lead, mas liderou iniciativas na Saipos: as de Multilojas e Leads, de ponta a ponta, e a frente de segurança do CRM.</p>
 <h3>Certificações</h3>
 <p>Não tem certificações. Usa AWS (Saipos e Delivery Much) e Azure (Dataside) no trabalho, e fez os cursos de Engenharia de IA e de Arquitetura de Soluções com IA na Alura em 2026.</p>
 <h3>Senioridade e tipo de vaga</h3>

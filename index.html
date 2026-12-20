@@ -254,10 +254,17 @@
           <dt>Context</dt>
           <dd>Saipos builds a management system for restaurants, running as a distributed platform with 30M+ orders, 25,000+ restaurants and 100+ integrations.</dd>
           <dt>Action</dt>
-          <dd>With Node.js, Go, PHP and AWS, I have worked on the sustaining and franchise teams and now on CRM: I build new features and fix production issues with unit tests and monitoring, take part in architecture decisions and follow production deploys.</dd>
+          <dd>
+            <ul class="list" role="list">
+              <li>Restored revenue analytics for 94% of CRM customer networks by diagnosing a silent failure in aggregated-data refreshes that had gone unnoticed for weeks.</li>
+              <li>Led the CRM security hardening track: 17 vulnerabilities fixed, 2 of them critical (session handling, token lifecycle, cross-tenant scoping, rate limiting).</li>
+              <li>Automated the import of 12 months of POS customer history at CRM activation, removing manual per-customer work from Product and Engineering.</li>
+              <li>Led the Multi-store and Leads initiatives end to end across 7 repositories (GraphQL API, React, NestJS microservices, event-driven sales sync).</li>
+              <li>Removed a mass-deletion risk from the sales ingestion path and bounded concurrency in customer-segmentation (RFV) jobs on a database shared with the monolith, eliminating a P1 availability risk.</li>
+            </ul>
+          </dd>
           <dt>Result</dt>
-          <!-- TODO(ADR-001 §6): add a measurable result (latency, test coverage, incidents avoided, orders served). -->
-          <dd>Features shipped to production with tests and monitoring in place, and a voice in how the architecture evolves.</dd>
+          <dd>80 merged PRs across 11 repositories in 2026, with 96.5% of deliveries free of production defects.</dd>
         </dl>
       </article>
 

@@ -16,10 +16,12 @@ A Saipos é uma empresa do grupo iFood. Ela desenvolve um sistema de gestão par
 
 ## Principais entregas
 
-- **Multilojas no CRM:** implementou sozinho o recurso que deixa redes e franquias gerenciarem todas as lojas numa só conta. Hoje mais de 100 redes usam.
-- **Permissionamento e MFA no CRM:** implementou os perfis de acesso (dono, gerente e operador) e a autenticação multifator no login.
-- **Importação automática da base de clientes:** automatizou a importação da base de clientes do PDV para o CRM, que antes era feita à mão.
-- **Sustentação:** resolvia problemas em produção e ajudava a levar a correção até a causa raiz.
+- Recuperou a análise de receita de 94% das redes clientes do CRM ao diagnosticar uma falha silenciosa na atualização de dados agregados que passou semanas sem ser percebida.
+- Liderou a frente de segurança do CRM: 17 vulnerabilidades corrigidas, 2 delas críticas (sessão, ciclo de vida de tokens, isolamento entre clientes, rate limiting).
+- Automatizou a importação de 12 meses de histórico de clientes do PDV na ativação do CRM, eliminando trabalho manual de Produto e Engenharia por cliente.
+- Liderou de ponta a ponta as iniciativas de Multilojas e Leads em 7 repositórios (API GraphQL, React, microsserviços NestJS, sincronização de vendas orientada a eventos).
+- Eliminou um risco de exclusão em massa no fluxo de ingestão de vendas e limitou a concorrência dos jobs de segmentação de clientes (RFV) em um banco compartilhado com o monólito, removendo um risco P1 de indisponibilidade.
+- 80 PRs mergeados em 11 repositórios em 2026, com 96,5% das entregas sem defeitos em produção.
 
 ## Times e atuação
 
@@ -29,7 +31,7 @@ Passou pelos times de sustentação e de franquias. Hoje está no time de CRM, o
 
 - **Situação:** redes e franquias com várias lojas precisavam gerenciar todas as unidades no CRM sem trocar de conta.
 - **Tarefa:** implementar o suporte a multilojas no CRM.
-- **Ação:** fez a entrega inteira sozinho, da modelagem dos dados às APIs e às telas, com AWS Lambda em PHP e Node.js. Tirava dúvidas com o time de Produto quando precisava.
+- **Ação:** liderou e executou a entrega de ponta a ponta, da modelagem dos dados às APIs e às telas, com AWS Lambda em PHP e Node.js. Tirava dúvidas com o time de Produto quando precisava.
 - **Resultado:** hoje mais de 100 redes usam o CRM com multilojas, e o recurso é um dos motivos pelos quais franquias de restaurantes contratam o CRM.
 
 ## Caso: importação automática da base de clientes do PDV

@@ -97,7 +97,7 @@
       "name": "Why hire him",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Three strengths, each with evidence: **Backend at real scale.** He works on food-tech platforms that cannot stop. At Saipos, the platform has more than 25,000 restaurants and more than 30 million orders processed, and the multi-store feature he built on his own in the CRM is used by more than 100 chains. At Delivery Much, a Redis cache he added took the campaign flow from 2 to 3 minutes down to milliseconds.; **LLMs in production, with engineering.** At Dataside, he built, as part of a team, RAG chatbots for clients in healthcare, energy and legal. In J.A.R.V.I.S., he built hybrid RAG, guardrails and automated evaluations in CI, at zero cost.; **An operations and people mindset.** He was a sales manager and logistics supervisor for more than 8 years. He thinks about who depends on the system and goes after the root cause: on the Saipos support team, he helped push a fix to the root cause, and that kind of ticket stopped coming back."
+        "text": "Three strengths, each with evidence: **Backend at real scale.** He works on food-tech platforms that cannot stop. At Saipos, the platform has more than 25,000 restaurants and more than 30 million orders processed, and the multi-store feature he led and executed in the CRM is used by more than 100 chains. At Delivery Much, a Redis cache he added took the campaign flow from 2 to 3 minutes down to milliseconds.; **LLMs in production, with engineering.** At Dataside, he built, as part of a team, RAG chatbots for clients in healthcare, energy and legal. In J.A.R.V.I.S., he built hybrid RAG, guardrails and automated evaluations in CI, at zero cost.; **An operations and people mindset.** He was a sales manager and logistics supervisor for more than 8 years. He thinks about who depends on the system and goes after the root cause: on the Saipos support team, he helped push a fix to the root cause, and that kind of ticket stopped coming back."
       }
     },
     {
@@ -129,7 +129,7 @@
       "name": "Leadership and mentoring in software",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "In his previous career, he led teams for more than 8 years as a sales manager and logistics supervisor. In software, he takes part in architecture decisions, helps define the technical solution before coding starts and follows the deploys."
+        "text": "In his previous career, he led teams for more than 8 years as a sales manager and logistics supervisor. In software, he takes part in architecture decisions, helps define the technical solution before coding starts and follows the deploys. He has not held a technical leadership title such as tech lead, but he led initiatives at Saipos: the Multi-store and Leads initiatives, end to end, and the CRM security hardening track."
       }
     },
     {
@@ -166,7 +166,7 @@
   <main id="main" class="wrap about-page" tabindex="-1">
     <h1>Dakson Chaves Cruz: Backend Engineer, LLM-powered systems</h1>
     <p>Everything J.A.R.V.I.S., the assistant on this site, knows about Dakson, on one page you can read without JavaScript. Generated from the same reviewed knowledge base. <a href="../">Back to the main page</a>.</p>
-    <p class="dim">Last updated: <time datetime="2026-12-10">2026-12-10</time></p>
+    <p class="dim">Last updated: <time datetime="2026-12-20">2026-12-20</time></p>
 <nav class="menu" aria-label="On this page">
 <ul>
   <li><a href="#summary">[summary]</a></li>
@@ -211,10 +211,12 @@
 <p>Saipos is an iFood group company. It builds a management system for restaurants, running as a distributed platform with more than 25,000 restaurants, more than 30 million orders processed and more than 100 integrations. Stack: Node.js, Go and PHP on AWS.</p>
 <h4>Key contributions</h4>
 <ul class="list" role="list">
-  <li><strong>Multi-store in the CRM:</strong> he built, on his own, the feature that lets restaurant chains and franchises manage all their stores from a single account. More than 100 chains use it today.</li>
-  <li><strong>Permissions and MFA in the CRM:</strong> he implemented the access roles (owner, manager and operator) and multi-factor authentication at login.</li>
-  <li><strong>Automatic customer base import:</strong> he automated the import of the customer base from the POS into the CRM, which used to be done by hand.</li>
-  <li><strong>Support:</strong> he fixed production issues and helped push fixes to the root cause.</li>
+  <li>He restored revenue analytics for 94% of CRM customer networks by diagnosing a silent failure in aggregated-data refreshes that had gone unnoticed for weeks.</li>
+  <li>He led the CRM security hardening track: 17 vulnerabilities fixed, 2 of them critical (session handling, token lifecycle, cross-tenant scoping, rate limiting).</li>
+  <li>He automated the import of 12 months of POS customer history at CRM activation, removing manual per-customer work from Product and Engineering.</li>
+  <li>He led the Multi-store and Leads initiatives end to end across 7 repositories (GraphQL API, React, NestJS microservices, event-driven sales sync).</li>
+  <li>He removed a mass-deletion risk from the sales ingestion path and bounded concurrency in customer-segmentation (RFV) jobs on a database shared with the monolith, eliminating a P1 availability risk.</li>
+  <li>80 merged PRs across 11 repositories in 2026, with 96.5% of deliveries free of production defects.</li>
 </ul>
 <h4>Teams and role</h4>
 <p>He has worked on the support (sustaining) and franchise teams. He is now on the CRM team, where he builds features and fixes production issues, takes part in the technical design of deliveries and monitors service health after each deploy.</p>
@@ -222,7 +224,7 @@
 <ul class="list" role="list">
   <li><strong>Situation:</strong> restaurant chains and franchises with several stores needed to manage all their units in the CRM without switching accounts.</li>
   <li><strong>Task:</strong> build multi-store support in the CRM.</li>
-  <li><strong>Action:</strong> he delivered it end to end on his own, from the data model to the APIs and the screens, with AWS Lambda in PHP and Node.js, checking with the Product team when he had questions.</li>
+  <li><strong>Action:</strong> he led and executed it end to end, from the data model to the APIs and the screens, with AWS Lambda in PHP and Node.js, checking with the Product team when he had questions.</li>
   <li><strong>Result:</strong> more than 100 chains use the CRM with multi-store today, and the feature is one of the reasons restaurant franchises buy the CRM.</li>
 </ul>
 <h4>Case: automatic customer base import from the POS</h4>
@@ -444,7 +446,7 @@
 <h3>Why hire him</h3>
 <p>Three strengths, each with evidence:</p>
 <ul class="list" role="list">
-  <li><strong>Backend at real scale.</strong> He works on food-tech platforms that cannot stop. At Saipos, the platform has more than 25,000 restaurants and more than 30 million orders processed, and the multi-store feature he built on his own in the CRM is used by more than 100 chains. At Delivery Much, a Redis cache he added took the campaign flow from 2 to 3 minutes down to milliseconds.</li>
+  <li><strong>Backend at real scale.</strong> He works on food-tech platforms that cannot stop. At Saipos, the platform has more than 25,000 restaurants and more than 30 million orders processed, and the multi-store feature he led and executed in the CRM is used by more than 100 chains. At Delivery Much, a Redis cache he added took the campaign flow from 2 to 3 minutes down to milliseconds.</li>
   <li><strong>LLMs in production, with engineering.</strong> At Dataside, he built, as part of a team, RAG chatbots for clients in healthcare, energy and legal. In J.A.R.V.I.S., he built hybrid RAG, guardrails and automated evaluations in CI, at zero cost.</li>
   <li><strong>An operations and people mindset.</strong> He was a sales manager and logistics supervisor for more than 8 years. He thinks about who depends on the system and goes after the root cause: on the Saipos support team, he helped push a fix to the root cause, and that kind of ticket stopped coming back.</li>
 </ul>
@@ -470,6 +472,7 @@
 </ul>
 <h3>Leadership and mentoring in software</h3>
 <p>In his previous career, he led teams for more than 8 years as a sales manager and logistics supervisor. In software, he takes part in architecture decisions, helps define the technical solution before coding starts and follows the deploys.</p>
+<p>He has not held a technical leadership title such as tech lead, but he led initiatives at Saipos: the Multi-store and Leads initiatives, end to end, and the CRM security hardening track.</p>
 <h3>Certifications</h3>
 <p>He has no certifications. He uses AWS (Saipos and Delivery Much) and Azure (Dataside) at work, and took the AI Engineering and AI Solutions Architecture courses at Alura in 2026.</p>
 <h3>Seniority and target role</h3>

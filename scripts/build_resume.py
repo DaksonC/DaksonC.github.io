@@ -48,7 +48,8 @@ class MainExtractor(HTMLParser):
 
     Robust to HTML that is valid but loose: void and self-closing tags,
     omitted end tags (e.g. </li>, </p>) and blocks nested in blocks (the
-    inner block's text stays inside the outer one).
+    inner block's text stays inside the outer one). One exception: a list
+    inside a <dd> keeps its items as bullets ("dd-li" blocks).
     """
 
     def __init__(self):
@@ -59,6 +60,7 @@ class MainExtractor(HTMLParser):
         self.block = None
         self.buf = []
         self.blocks = []
+        self.outer = None  # the <dd> a "dd-li" block interrupted
 
     @property
     def skipping(self):
@@ -91,6 +93,11 @@ class MainExtractor(HTMLParser):
         )
         bold = not skipped and "key" in (a.get("class") or "").split()
         opens_block = not skipped and tag in BLOCKS and self.block is None
+        if not skipped and tag == "li" and self.block == "dd" and self.outer is None:
+            self._flush()  # text of the <dd> before the list, if any
+            self.outer, self.block, self.buf = "dd", "dd-li", []
+            self.stack.append((tag, skipped, bold, True))
+            return
         self.stack.append((tag, skipped, bold, opens_block))
         if opens_block:
             self.block, self.buf = tag, []
@@ -138,10 +145,14 @@ class MainExtractor(HTMLParser):
         if tag in BLOCKS and not opens_block:
             self.buf.append(" ")
         if opens_block:
-            text = " ".join("".join(self.buf).split())
-            if text:
-                self.blocks.append((self.block, text))
-            self.block = None
+            self._flush()
+            self.block, self.outer = self.outer, None  # back to the <dd>, if a "dd-li" just ended
+
+    def _flush(self):
+        text = " ".join("".join(self.buf).split())
+        if text:
+            self.blocks.append((self.block, text))
+        self.buf = []
 
     def handle_data(self, data):
         if self.active and self.block and not self.skipping:
@@ -160,6 +171,7 @@ STYLES = {
     "li": ParagraphStyle("li", fontName="Helvetica", fontSize=9.5, leading=13, textColor=INK, leftIndent=10, bulletIndent=0, spaceAfter=2),
     "dt": ParagraphStyle("dt", fontName="Helvetica-Bold", fontSize=9, leading=12, textColor=MUTED),
     "dd": ParagraphStyle("dd", fontName="Helvetica", fontSize=9.5, leading=13, textColor=INK, leftIndent=10, spaceAfter=3),
+    "dd-li": ParagraphStyle("dd-li", fontName="Helvetica", fontSize=9.5, leading=13, textColor=INK, leftIndent=20, bulletIndent=10, spaceAfter=2),
 }
 
 
@@ -173,8 +185,8 @@ def build(source: Path, output: Path, title: str) -> None:
 
     story = []
     for tag, text in parser.blocks:
-        if tag == "li":
-            story.append(Paragraph(text, STYLES["li"], bulletText="•"))
+        if tag in ("li", "dd-li"):
+            story.append(Paragraph(text, STYLES[tag], bulletText="•"))
         else:
             story.append(Paragraph(text, STYLES[tag]))
 

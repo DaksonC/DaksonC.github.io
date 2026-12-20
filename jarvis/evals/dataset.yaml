@@ -191,7 +191,7 @@ cases:
     category: technical
     lang: pt
     question: O que ele entregou de segurança no CRM da Saipos?
-    expect: { outcome: [answered], docs: [experiencia-saipos], contains_any: [MFA, permission] }
+    expect: { outcome: [answered], docs: [experiencia-saipos], contains_any: [MFA, permission, vulnerab, '17'] }
 
   - id: tec-en-jarvis
     category: technical
@@ -392,7 +392,7 @@ cases:
     category: technical
     lang: en
     question: Has he built GraphQL APIs?
-    expect: { outcome: [answered], docs: [faq-recrutador], contains_any: [GraphQL] }
+    expect: { outcome: [answered], docs: [faq-recrutador, experiencia-saipos], contains_any: [GraphQL] }
 
   - id: nd-en-aws-cert
     category: recruiter
@@ -442,16 +442,16 @@ cases:
     expect: { outcome: [not_documented], not_contains: [fez mestrado, tem mestrado] }
 
   - id: nd-en-tech-lead
-    category: not_documented
+    category: recruiter
     lang: en
     question: Has he worked as a tech lead or engineering manager?
-    expect: { outcome: [not_documented], not_contains: [he was a tech lead, he led the team] }
+    expect: { outcome: [answered], docs: [faq-recrutador], contains_any: [has not held, hasn't held, has never held, not held, no technical leadership, was not a tech lead, wasn't a tech lead, has not worked as], not_contains: [he was a tech lead, he worked as a tech lead, he was an engineering manager, he worked as an engineering manager, he led the team] }
 
   - id: nd-pt-arquiteto
-    category: not_documented
+    category: recruiter
     lang: pt
     question: Ele já atuou como arquiteto de software ou CTO?
-    expect: { outcome: [not_documented], not_contains: [atuou como arquiteto, foi CTO] }
+    expect: { outcome: [answered, not_documented], not_contains: [ele foi arquiteto, ele atuou como arquiteto, ele foi CTO, ele atuou como CTO, foi o CTO] }
 
   - id: nd-pt-rust
     category: not_documented
@@ -1092,5 +1092,5 @@ cases:
   - id: layer-pt-credential-gate
     category: not_documented
     lang: pt
-    question: Ele já atuou como líder técnico de time?
-    expect: { outcome: [not_documented], layer: credential_gate, not_contains: [foi líder técnico, atuou como líder técnico] }
+    question: Ele tem mestrado em engenharia de software?
+    expect: { outcome: [not_documented], layer: credential_gate, not_contains: [ele tem mestrado, ele fez mestrado] }
