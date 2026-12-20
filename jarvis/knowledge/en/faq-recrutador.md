@@ -70,9 +70,9 @@ The main area to improve is conversational English. He has intermediate English 
 
 ## Leadership and mentoring in software
 
-In his previous career, he led teams for more than 8 years as a sales manager and logistics supervisor. In software, he takes part in architecture decisions, helps define the technical solution before coding starts and follows the deploys.
+He has not worked as a tech lead or held any other technical leadership title. But he led teams for more than 8 years as a sales manager and logistics supervisor, in his previous career, and brought from it the skill of leading people and negotiating with customers. In software, he takes part in architecture decisions, helps define the technical solution before coding starts and follows the deploys.
 
-He has not held a technical leadership title such as tech lead, but he led initiatives at Saipos: the Multi-store and Leads initiatives, end to end, and the CRM security hardening track.
+At Saipos, he led initiatives: the Multi-store and Leads initiatives, end to end, and the CRM security hardening track.
 
 ## Certifications
 

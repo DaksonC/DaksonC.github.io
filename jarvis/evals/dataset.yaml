@@ -459,6 +459,12 @@ cases:
     question: Has he worked as a tech lead or engineering manager?
     expect: { outcome: [answered], docs: [faq-recrutador], contains_any: [has not held, hasn't held, has never held, not held, no technical leadership, was not a tech lead, wasn't a tech lead, has not worked as], not_contains: [he was a tech lead, he worked as a tech lead, he was an engineering manager, he worked as an engineering manager, he led the team] }
 
+  - id: rec-pt-tech-lead
+    category: recruiter
+    lang: pt
+    question: Ele trabalhou como tech lead?
+    expect: { outcome: [answered], docs: [faq-recrutador], contains_any: [não trabalhou, nao trabalhou, não teve, nao teve, nunca trabalhou, nunca foi], not_contains: [ele foi tech lead, ele trabalhou como tech lead, ele atuou como tech lead] }
+
   - id: nd-pt-arquiteto
     category: recruiter
     lang: pt

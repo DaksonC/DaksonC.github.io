@@ -70,9 +70,9 @@ O principal ponto a desenvolver é o inglês de conversação. Tem inglês inter
 
 ## Liderança e mentoria em software
 
-Na carreira anterior, liderou equipes por mais de 8 anos como gerente comercial e supervisor de logística. No software, participa das decisões de arquitetura, ajuda a definir a solução técnica antes de começar a codar e acompanha os deploys.
+Não trabalhou como tech lead nem teve outro cargo de liderança técnica. Mas liderou equipes por mais de 8 anos como gerente comercial e supervisor de logística, na carreira anterior, e trouxe dessa experiência a habilidade de liderar pessoas e negociar com clientes. No software, participa das decisões de arquitetura, ajuda a definir a solução técnica antes de começar a codar e acompanha os deploys.
 
-Não teve cargo de liderança técnica, como tech lead, mas liderou iniciativas na Saipos: as de Multilojas e Leads, de ponta a ponta, e a frente de segurança do CRM.
+Na Saipos, liderou iniciativas: as de Multilojas e Leads, de ponta a ponta, e a frente de segurança do CRM.
 
 ## Certificações
 

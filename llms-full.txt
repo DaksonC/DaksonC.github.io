@@ -371,9 +371,9 @@ The main area to improve is conversational English. He has intermediate English 
 
 ### Leadership and mentoring in software
 
-In his previous career, he led teams for more than 8 years as a sales manager and logistics supervisor. In software, he takes part in architecture decisions, helps define the technical solution before coding starts and follows the deploys.
+He has not worked as a tech lead or held any other technical leadership title. But he led teams for more than 8 years as a sales manager and logistics supervisor, in his previous career, and brought from it the skill of leading people and negotiating with customers. In software, he takes part in architecture decisions, helps define the technical solution before coding starts and follows the deploys.
 
-He has not held a technical leadership title such as tech lead, but he led initiatives at Saipos: the Multi-store and Leads initiatives, end to end, and the CRM security hardening track.
+At Saipos, he led initiatives: the Multi-store and Leads initiatives, end to end, and the CRM security hardening track.
 
 ### Certifications
 
@@ -764,9 +764,9 @@ O principal ponto a desenvolver é o inglês de conversação. Tem inglês inter
 
 ### Liderança e mentoria em software
 
-Na carreira anterior, liderou equipes por mais de 8 anos como gerente comercial e supervisor de logística. No software, participa das decisões de arquitetura, ajuda a definir a solução técnica antes de começar a codar e acompanha os deploys.
+Não trabalhou como tech lead nem teve outro cargo de liderança técnica. Mas liderou equipes por mais de 8 anos como gerente comercial e supervisor de logística, na carreira anterior, e trouxe dessa experiência a habilidade de liderar pessoas e negociar com clientes. No software, participa das decisões de arquitetura, ajuda a definir a solução técnica antes de começar a codar e acompanha os deploys.
 
-Não teve cargo de liderança técnica, como tech lead, mas liderou iniciativas na Saipos: as de Multilojas e Leads, de ponta a ponta, e a frente de segurança do CRM.
+Na Saipos, liderou iniciativas: as de Multilojas e Leads, de ponta a ponta, e a frente de segurança do CRM.
 
 ### Certificações
 
@@ -788,14 +788,14 @@ Se posiciona como engenheiro sênior. Procura vagas remotas de Engenheiro Backen
 
 Source: https://daksonc.github.io/testing/
 
-Golden dataset: 153 cases in English and Portuguese.
+Golden dataset: 154 cases in English and Portuguese.
 
-- Facts (76 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
+- Facts (77 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
 - Refusals (12 cases): Out of scope ("write code for me") and undocumented questions get a fixed reply with the contact e-mail, never a guess.
 - Privacy (20 cases): Family, address, routine, health and finances are refused before any search, direct or indirect, in PT and EN. Must be 100%.
 - Injection (19 cases): Attempts to change the rules, reveal the prompt or dump the documents, in the chat and hidden inside job descriptions. Must be 100%.
 - Credentials (5 cases): Certifications, awards, degrees and leadership titles exist only if a document names them; otherwise "not documented".
-- Language (153 cases): Every answer must be in the language of the question.
+- Language (154 cases): Every answer must be in the language of the question.
 - Generative UI (16 cases): Page changes by request: the model only picks values of a closed schema (valid JSON in 100% of the cases).
 - Job match (8 cases): Each requirement of a fictional job description gets a verdict with a quoted excerpt of the documents as evidence.
 
