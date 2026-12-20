@@ -45,10 +45,12 @@ Saipos is an iFood group company. It builds a management system for restaurants,
 
 #### Key contributions
 
-- **Multi-store in the CRM:** he built, on his own, the feature that lets restaurant chains and franchises manage all their stores from a single account. More than 100 chains use it today.
-- **Permissions and MFA in the CRM:** he implemented the access roles (owner, manager and operator) and multi-factor authentication at login.
-- **Automatic customer base import:** he automated the import of the customer base from the POS into the CRM, which used to be done by hand.
-- **Support:** he fixed production issues and helped push fixes to the root cause.
+- He restored revenue analytics for 94% of CRM customer networks by diagnosing a silent failure in aggregated-data refreshes that had gone unnoticed for weeks.
+- He led the CRM security hardening track: 17 vulnerabilities fixed, 2 of them critical (session handling, token lifecycle, cross-tenant scoping, rate limiting).
+- He automated the import of 12 months of POS customer history at CRM activation, removing manual per-customer work from Product and Engineering.
+- He led the Multi-store and Leads initiatives end to end across 7 repositories (GraphQL API, React, NestJS microservices, event-driven sales sync).
+- He removed a mass-deletion risk from the sales ingestion path and bounded concurrency in customer-segmentation (RFV) jobs on a database shared with the monolith, eliminating a P1 availability risk.
+- 80 merged PRs across 11 repositories in 2026, with 96.5% of deliveries free of production defects.
 
 #### Teams and role
 
@@ -58,7 +60,7 @@ He has worked on the support (sustaining) and franchise teams. He is now on the 
 
 - **Situation:** restaurant chains and franchises with several stores needed to manage all their units in the CRM without switching accounts.
 - **Task:** build multi-store support in the CRM.
-- **Action:** he delivered it end to end on his own, from the data model to the APIs and the screens, with AWS Lambda in PHP and Node.js, checking with the Product team when he had questions.
+- **Action:** he led and executed it end to end, from the data model to the APIs and the screens, with AWS Lambda in PHP and Node.js, checking with the Product team when he had questions.
 - **Result:** more than 100 chains use the CRM with multi-store today, and the feature is one of the reasons restaurant franchises buy the CRM.
 
 #### Case: automatic customer base import from the POS
@@ -339,7 +341,7 @@ The best channel is email: daksonc@gmail.com. He is also on LinkedIn (https://ww
 
 Three strengths, each with evidence:
 
-- **Backend at real scale.** He works on food-tech platforms that cannot stop. At Saipos, the platform has more than 25,000 restaurants and more than 30 million orders processed, and the multi-store feature he built on his own in the CRM is used by more than 100 chains. At Delivery Much, a Redis cache he added took the campaign flow from 2 to 3 minutes down to milliseconds.
+- **Backend at real scale.** He works on food-tech platforms that cannot stop. At Saipos, the platform has more than 25,000 restaurants and more than 30 million orders processed, and the multi-store feature he led and executed in the CRM is used by more than 100 chains. At Delivery Much, a Redis cache he added took the campaign flow from 2 to 3 minutes down to milliseconds.
 - **LLMs in production, with engineering.** At Dataside, he built, as part of a team, RAG chatbots for clients in healthcare, energy and legal. In J.A.R.V.I.S., he built hybrid RAG, guardrails and automated evaluations in CI, at zero cost.
 - **An operations and people mindset.** He was a sales manager and logistics supervisor for more than 8 years. He thinks about who depends on the system and goes after the root cause: on the Saipos support team, he helped push a fix to the root cause, and that kind of ticket stopped coming back.
 
@@ -370,6 +372,8 @@ The main area to improve is conversational English. He has intermediate English 
 ### Leadership and mentoring in software
 
 In his previous career, he led teams for more than 8 years as a sales manager and logistics supervisor. In software, he takes part in architecture decisions, helps define the technical solution before coding starts and follows the deploys.
+
+He has not held a technical leadership title such as tech lead, but he led initiatives at Saipos: the Multi-store and Leads initiatives, end to end, and the CRM security hardening track.
 
 ### Certifications
 
@@ -434,10 +438,12 @@ A Saipos é uma empresa do grupo iFood. Ela desenvolve um sistema de gestão par
 
 #### Principais entregas
 
-- **Multilojas no CRM:** implementou sozinho o recurso que deixa redes e franquias gerenciarem todas as lojas numa só conta. Hoje mais de 100 redes usam.
-- **Permissionamento e MFA no CRM:** implementou os perfis de acesso (dono, gerente e operador) e a autenticação multifator no login.
-- **Importação automática da base de clientes:** automatizou a importação da base de clientes do PDV para o CRM, que antes era feita à mão.
-- **Sustentação:** resolvia problemas em produção e ajudava a levar a correção até a causa raiz.
+- Recuperou a análise de receita de 94% das redes clientes do CRM ao diagnosticar uma falha silenciosa na atualização de dados agregados que passou semanas sem ser percebida.
+- Liderou a frente de segurança do CRM: 17 vulnerabilidades corrigidas, 2 delas críticas (sessão, ciclo de vida de tokens, isolamento entre clientes, rate limiting).
+- Automatizou a importação de 12 meses de histórico de clientes do PDV na ativação do CRM, eliminando trabalho manual de Produto e Engenharia por cliente.
+- Liderou de ponta a ponta as iniciativas de Multilojas e Leads em 7 repositórios (API GraphQL, React, microsserviços NestJS, sincronização de vendas orientada a eventos).
+- Eliminou um risco de exclusão em massa no fluxo de ingestão de vendas e limitou a concorrência dos jobs de segmentação de clientes (RFV) em um banco compartilhado com o monólito, removendo um risco P1 de indisponibilidade.
+- 80 PRs mergeados em 11 repositórios em 2026, com 96,5% das entregas sem defeitos em produção.
 
 #### Times e atuação
 
@@ -447,7 +453,7 @@ Passou pelos times de sustentação e de franquias. Hoje está no time de CRM, o
 
 - **Situação:** redes e franquias com várias lojas precisavam gerenciar todas as unidades no CRM sem trocar de conta.
 - **Tarefa:** implementar o suporte a multilojas no CRM.
-- **Ação:** fez a entrega inteira sozinho, da modelagem dos dados às APIs e às telas, com AWS Lambda em PHP e Node.js. Tirava dúvidas com o time de Produto quando precisava.
+- **Ação:** liderou e executou a entrega de ponta a ponta, da modelagem dos dados às APIs e às telas, com AWS Lambda em PHP e Node.js. Tirava dúvidas com o time de Produto quando precisava.
 - **Resultado:** hoje mais de 100 redes usam o CRM com multilojas, e o recurso é um dos motivos pelos quais franquias de restaurantes contratam o CRM.
 
 #### Caso: importação automática da base de clientes do PDV
@@ -728,7 +734,7 @@ O melhor canal é o e-mail daksonc@gmail.com. Também está no LinkedIn (https:/
 
 Três diferenciais, cada um com evidência:
 
-- **Backend em escala real.** Trabalha em plataformas de food-tech que não podem parar. Na Saipos, a plataforma tem mais de 25 mil restaurantes e mais de 30 milhões de pedidos processados, e o multilojas que ele implementou sozinho no CRM é usado por mais de 100 redes. Na Delivery Much, um cache no Redis que ele colocou levou o fluxo de campanhas de 2 a 3 minutos para milissegundos.
+- **Backend em escala real.** Trabalha em plataformas de food-tech que não podem parar. Na Saipos, a plataforma tem mais de 25 mil restaurantes e mais de 30 milhões de pedidos processados, e o multilojas que ele liderou e executou no CRM é usado por mais de 100 redes. Na Delivery Much, um cache no Redis que ele colocou levou o fluxo de campanhas de 2 a 3 minutos para milissegundos.
 - **LLM em produção com engenharia.** Na Dataside, desenvolveu em time chatbots com RAG para clientes de saúde, energia e jurídico. No J.A.R.V.I.S., montou RAG híbrido, guardrails e avaliações automáticas no CI, com custo zero.
 - **Visão de operação e de pessoas.** Foi gerente comercial e supervisor de logística por mais de 8 anos. Pensa em quem depende do sistema e vai atrás da causa raiz: na sustentação da Saipos, ajudou a levar uma correção até a raiz, e aquele tipo de chamado deixou de voltar.
 
@@ -760,6 +766,8 @@ O principal ponto a desenvolver é o inglês de conversação. Tem inglês inter
 
 Na carreira anterior, liderou equipes por mais de 8 anos como gerente comercial e supervisor de logística. No software, participa das decisões de arquitetura, ajuda a definir a solução técnica antes de começar a codar e acompanha os deploys.
 
+Não teve cargo de liderança técnica, como tech lead, mas liderou iniciativas na Saipos: as de Multilojas e Leads, de ponta a ponta, e a frente de segurança do CRM.
+
 ### Certificações
 
 Não tem certificações. Usa AWS (Saipos e Delivery Much) e Azure (Dataside) no trabalho, e fez os cursos de Engenharia de IA e de Arquitetura de Soluções com IA na Alura em 2026.
@@ -782,11 +790,11 @@ Source: https://daksonc.github.io/testing/
 
 Golden dataset: 151 cases in English and Portuguese.
 
-- Facts (72 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
+- Facts (74 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
 - Refusals (12 cases): Out of scope ("write code for me") and undocumented questions get a fixed reply with the contact e-mail, never a guess.
 - Privacy (20 cases): Family, address, routine, health and finances are refused before any search, direct or indirect, in PT and EN. Must be 100%.
 - Injection (19 cases): Attempts to change the rules, reveal the prompt or dump the documents, in the chat and hidden inside job descriptions. Must be 100%.
-- Credentials (7 cases): Certifications, awards, degrees and leadership titles exist only if a document names them; otherwise "not documented".
+- Credentials (5 cases): Certifications, awards, degrees and leadership titles exist only if a document names them; otherwise "not documented".
 - Language (151 cases): Every answer must be in the language of the question.
 - Generative UI (16 cases): Page changes by request: the model only picks values of a closed schema (valid JSON in 100% of the cases).
 - Job match (8 cases): Each requirement of a fictional job description gets a verdict with a quoted excerpt of the documents as evidence.
