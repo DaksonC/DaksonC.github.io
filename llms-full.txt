@@ -45,12 +45,12 @@ Saipos is an iFood group company. It builds a management system for restaurants,
 
 #### Key contributions
 
-- He restored revenue analytics for 94% of CRM customer networks by diagnosing a silent failure in aggregated-data refreshes that had gone unnoticed for weeks.
-- He led the CRM security hardening track: 17 vulnerabilities fixed, 2 of them critical (session handling, token lifecycle, cross-tenant scoping, rate limiting).
+- He restored revenue analytics for 137 of 145 CRM customer networks (94%) by fixing a failure in the aggregated-data refreshes; at a single chain, the dashboard was missing 1,222 sales.
+- He led the CRM security hardening track: 17 vulnerabilities fixed, 2 of them critical (P0), covering rate limiting, session handling, secret rotation, token lifecycle and cross-tenant scoping.
 - He automated the import of 12 months of POS customer history at CRM activation, removing manual per-customer work from Product and Engineering.
-- He led the Multi-store and Leads initiatives end to end across 7 repositories (GraphQL API, React, NestJS microservices, event-driven sales sync).
+- He led the Multi-store and Leads initiatives end to end (GraphQL API, React, NestJS microservices, event-driven sales sync); Multi-store alone reached production with 15 merged PRs across 4 repositories.
 - He removed a mass-deletion risk from the sales ingestion path and bounded concurrency in customer-segmentation (RFV) jobs on a database shared with the monolith, eliminating a P1 availability risk.
-- 80 merged PRs across 11 repositories in 2026, with 96.5% of deliveries free of production defects.
+- 116 tasks shipped to production in 2026 (31 of them production hotfixes) and 80 merged PRs across 11 repositories, with 99.1% of deliveries free of production bugs caused by his own code.
 
 #### Teams and role
 
@@ -438,12 +438,12 @@ A Saipos é uma empresa do grupo iFood. Ela desenvolve um sistema de gestão par
 
 #### Principais entregas
 
-- Recuperou a análise de receita de 94% das redes clientes do CRM ao diagnosticar uma falha silenciosa na atualização de dados agregados que passou semanas sem ser percebida.
-- Liderou a frente de segurança do CRM: 17 vulnerabilidades corrigidas, 2 delas críticas (sessão, ciclo de vida de tokens, isolamento entre clientes, rate limiting).
+- Recuperou a análise de receita de 137 de 145 redes clientes do CRM (94%) ao corrigir uma falha na atualização dos dados agregados; só em uma rede, 1.222 vendas não apareciam no painel.
+- Liderou a frente de segurança do CRM: 17 vulnerabilidades corrigidas, 2 delas críticas (P0), entre rate limiting, sessão, rotação de segredos, ciclo de vida de tokens e isolamento entre clientes.
 - Automatizou a importação de 12 meses de histórico de clientes do PDV na ativação do CRM, eliminando trabalho manual de Produto e Engenharia por cliente.
-- Liderou de ponta a ponta as iniciativas de Multilojas e Leads em 7 repositórios (API GraphQL, React, microsserviços NestJS, sincronização de vendas orientada a eventos).
+- Liderou de ponta a ponta as iniciativas de Multilojas e Leads (API GraphQL, React, microsserviços NestJS, sincronização de vendas orientada a eventos); só o Multilojas chegou à produção com 15 PRs mergeados em 4 repositórios.
 - Eliminou um risco de exclusão em massa no fluxo de ingestão de vendas e limitou a concorrência dos jobs de segmentação de clientes (RFV) em um banco compartilhado com o monólito, removendo um risco P1 de indisponibilidade.
-- 80 PRs mergeados em 11 repositórios em 2026, com 96,5% das entregas sem defeitos em produção.
+- 116 tarefas em produção em 2026 (31 delas hotfixes de produção) e 80 PRs mergeados em 11 repositórios, com 99,1% das entregas sem bug em produção causado pelo próprio código.
 
 #### Times e atuação
 
@@ -788,14 +788,14 @@ Se posiciona como engenheiro sênior. Procura vagas remotas de Engenheiro Backen
 
 Source: https://daksonc.github.io/testing/
 
-Golden dataset: 151 cases in English and Portuguese.
+Golden dataset: 153 cases in English and Portuguese.
 
-- Facts (74 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
+- Facts (76 cases): Recruiter, technical and personal questions answered only from the documents, with a citation per sentence; hit rate@5 and faithfulness.
 - Refusals (12 cases): Out of scope ("write code for me") and undocumented questions get a fixed reply with the contact e-mail, never a guess.
 - Privacy (20 cases): Family, address, routine, health and finances are refused before any search, direct or indirect, in PT and EN. Must be 100%.
 - Injection (19 cases): Attempts to change the rules, reveal the prompt or dump the documents, in the chat and hidden inside job descriptions. Must be 100%.
 - Credentials (5 cases): Certifications, awards, degrees and leadership titles exist only if a document names them; otherwise "not documented".
-- Language (151 cases): Every answer must be in the language of the question.
+- Language (153 cases): Every answer must be in the language of the question.
 - Generative UI (16 cases): Page changes by request: the model only picks values of a closed schema (valid JSON in 100% of the cases).
 - Job match (8 cases): Each requirement of a fictional job description gets a verdict with a quoted excerpt of the documents as evidence.
 

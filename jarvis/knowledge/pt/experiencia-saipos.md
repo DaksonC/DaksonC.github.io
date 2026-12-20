@@ -16,12 +16,12 @@ A Saipos é uma empresa do grupo iFood. Ela desenvolve um sistema de gestão par
 
 ## Principais entregas
 
-- Recuperou a análise de receita de 94% das redes clientes do CRM ao diagnosticar uma falha silenciosa na atualização de dados agregados que passou semanas sem ser percebida.
-- Liderou a frente de segurança do CRM: 17 vulnerabilidades corrigidas, 2 delas críticas (sessão, ciclo de vida de tokens, isolamento entre clientes, rate limiting).
+- Recuperou a análise de receita de 137 de 145 redes clientes do CRM (94%) ao corrigir uma falha na atualização dos dados agregados; só em uma rede, 1.222 vendas não apareciam no painel.
+- Liderou a frente de segurança do CRM: 17 vulnerabilidades corrigidas, 2 delas críticas (P0), entre rate limiting, sessão, rotação de segredos, ciclo de vida de tokens e isolamento entre clientes.
 - Automatizou a importação de 12 meses de histórico de clientes do PDV na ativação do CRM, eliminando trabalho manual de Produto e Engenharia por cliente.
-- Liderou de ponta a ponta as iniciativas de Multilojas e Leads em 7 repositórios (API GraphQL, React, microsserviços NestJS, sincronização de vendas orientada a eventos).
+- Liderou de ponta a ponta as iniciativas de Multilojas e Leads (API GraphQL, React, microsserviços NestJS, sincronização de vendas orientada a eventos); só o Multilojas chegou à produção com 15 PRs mergeados em 4 repositórios.
 - Eliminou um risco de exclusão em massa no fluxo de ingestão de vendas e limitou a concorrência dos jobs de segmentação de clientes (RFV) em um banco compartilhado com o monólito, removendo um risco P1 de indisponibilidade.
-- 80 PRs mergeados em 11 repositórios em 2026, com 96,5% das entregas sem defeitos em produção.
+- 116 tarefas em produção em 2026 (31 delas hotfixes de produção) e 80 PRs mergeados em 11 repositórios, com 99,1% das entregas sem bug em produção causado pelo próprio código.
 
 ## Times e atuação
 

@@ -254,15 +254,15 @@
           <dt>Ação</dt>
           <dd>
             <ul class="list" role="list">
-              <li>Recuperei a análise de receita de 94% das redes clientes do CRM ao diagnosticar uma falha silenciosa na atualização de dados agregados que passou semanas sem ser percebida.</li>
-              <li>Liderei a frente de segurança do CRM: 17 vulnerabilidades corrigidas, 2 delas críticas (sessão, ciclo de vida de tokens, isolamento entre clientes, rate limiting).</li>
+              <li>Recuperei a análise de receita de 137 de 145 redes clientes do CRM (94%) ao corrigir uma falha na atualização dos dados agregados; só em uma rede, R$ 58 mil em vendas não apareciam no painel.</li>
+              <li>Liderei a frente de segurança do CRM: 17 vulnerabilidades corrigidas, 2 delas críticas (P0), entre rate limiting, sessão, rotação de segredos, ciclo de vida de tokens e isolamento entre clientes.</li>
               <li>Automatizei a importação de 12 meses de histórico de clientes do PDV na ativação do CRM, eliminando trabalho manual de Produto e Engenharia por cliente.</li>
-              <li>Liderei de ponta a ponta as iniciativas de Multilojas e Leads em 7 repositórios (API GraphQL, React, microsserviços NestJS, sincronização de vendas orientada a eventos).</li>
+              <li>Liderei de ponta a ponta as iniciativas de Multilojas e Leads (API GraphQL, React, microsserviços NestJS, sincronização de vendas orientada a eventos); só o Multilojas chegou à produção com 15 PRs mergeados em 4 repositórios.</li>
               <li>Eliminei um risco de exclusão em massa no fluxo de ingestão de vendas e limitei a concorrência dos jobs de segmentação de clientes (RFV) em um banco compartilhado com o monólito, removendo um risco P1 de indisponibilidade.</li>
             </ul>
           </dd>
           <dt>Resultado</dt>
-          <dd>80 PRs mergeados em 11 repositórios em 2026, com 96,5% das entregas sem defeitos em produção.</dd>
+          <dd>116 tarefas em produção em 2026 (31 delas hotfixes de produção) e 80 PRs mergeados em 11 repositórios, com 99,1% das entregas sem bug em produção causado pelo próprio código.</dd>
         </dl>
       </article>
 
@@ -307,7 +307,7 @@
         <p class="meta">[projeto de IA em destaque · RAG · agente · evals] · TypeScript · Cloudflare Workers</p>
         <ul class="list" role="list">
           <li>O assistente deste site: responde sobre a carreira do Cruz com fontes, recusa perguntas da vida privada, muda a página quando pedido e compara uma vaga com a experiência dele.</li>
-          <li>151 casos de eval em português e inglês, 39 deles ataques de privacidade e injection; a recusa de privacidade precisa ser 100% em todo pull request.</li>
+          <li>153 casos de eval em português e inglês, 39 deles ataques de privacidade e injection; a recusa de privacidade precisa ser 100% em todo pull request.</li>
           <li>Custo real US$ 0 em planos gratuitos, sem cartão; o custo sombra a preço de API paga é calculado em cada resposta.</li>
           <li>Stack: busca híbrida (Vectorize + D1 FTS5, Reciprocal Rank Fusion), Groq gpt-oss com Workers AI e Gemini como fallback, schemas fechados com Zod, painel "por trás da resposta".</li>
           <li><span class="key">Links:</span> <a href="#featured-ai" data-jarvis-open hidden>Pergunte ao J.A.R.V.I.S.</a><span data-jarvis-open-sep hidden> · </span><a href="testes/">como é testado</a> · <a href="https://github.com/DaksonC/DaksonC.github.io/tree/main/jarvis" rel="noopener noreferrer">código<span class="sr-only"> do J.A.R.V.I.S. no GitHub</span></a> · <a href="https://github.com/DaksonC/DaksonC.github.io/blob/main/docs/adr/0001-jarvis.md" rel="noopener noreferrer">decisões (ADR)</a></li>

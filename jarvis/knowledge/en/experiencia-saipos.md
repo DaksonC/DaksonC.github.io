@@ -16,12 +16,12 @@ Saipos is an iFood group company. It builds a management system for restaurants,
 
 ## Key contributions
 
-- He restored revenue analytics for 94% of CRM customer networks by diagnosing a silent failure in aggregated-data refreshes that had gone unnoticed for weeks.
-- He led the CRM security hardening track: 17 vulnerabilities fixed, 2 of them critical (session handling, token lifecycle, cross-tenant scoping, rate limiting).
+- He restored revenue analytics for 137 of 145 CRM customer networks (94%) by fixing a failure in the aggregated-data refreshes; at a single chain, the dashboard was missing 1,222 sales.
+- He led the CRM security hardening track: 17 vulnerabilities fixed, 2 of them critical (P0), covering rate limiting, session handling, secret rotation, token lifecycle and cross-tenant scoping.
 - He automated the import of 12 months of POS customer history at CRM activation, removing manual per-customer work from Product and Engineering.
-- He led the Multi-store and Leads initiatives end to end across 7 repositories (GraphQL API, React, NestJS microservices, event-driven sales sync).
+- He led the Multi-store and Leads initiatives end to end (GraphQL API, React, NestJS microservices, event-driven sales sync); Multi-store alone reached production with 15 merged PRs across 4 repositories.
 - He removed a mass-deletion risk from the sales ingestion path and bounded concurrency in customer-segmentation (RFV) jobs on a database shared with the monolith, eliminating a P1 availability risk.
-- 80 merged PRs across 11 repositories in 2026, with 96.5% of deliveries free of production defects.
+- 116 tasks shipped to production in 2026 (31 of them production hotfixes) and 80 merged PRs across 11 repositories, with 99.1% of deliveries free of production bugs caused by his own code.
 
 ## Teams and role
 
