@@ -74,7 +74,7 @@ export function unsupportedCredentialClaims(
     const kinds = credentialKinds(sentence);
     if (kinds.length === 0) continue;
     const norm = normalize(sentence);
-    if (/\b(nao (tem|possui|ha|consta|esta documentad)|sem (nenhuma |qualquer )?certifica|no (certification|award|degree)|not documented|isn'?t documented|does not have|doesn'?t have|has no|nenhum[a]?)\b/.test(norm)) continue;
+    if (/\b(nao (tem|possui|ha|consta|esta documentad|trabalhou|atuou|teve|foi)|nunca (trabalhou|atuou|teve|foi)|sem (nenhuma |qualquer )?certifica|no (certification|award|degree)|not documented|isn'?t documented|does not have|doesn'?t have|has no|has not (worked|held|been)|hasn'?t (worked|held|been)|has never (worked|held|been)|nenhum[a]?)\b/.test(norm)) continue;
     const cited = [...sentence.matchAll(/\[(\d{1,2})\]/g)].map((m) => Number(m[1]));
     const ok = kinds.every((k) =>
       cited.some((n) => {

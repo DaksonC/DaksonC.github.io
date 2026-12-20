@@ -57,6 +57,9 @@ describe('unsupportedCredentialClaims', () => {
 
   it('accepts negative sentences and claims cited to a chunk that names the credential', () => {
     expect(unsupportedCredentialClaims('Ele não tem certificação documentada.', [cloud])).toEqual([]);
+    expect(unsupportedCredentialClaims('Não trabalhou como tech lead.', [cloud])).toEqual([]);
+    expect(unsupportedCredentialClaims('He has not worked as a tech lead.', [cloud])).toEqual([]);
+    expect(unsupportedCredentialClaims('Ele foi tech lead na Saipos.', [cloud])).toHaveLength(1);
     const cert = { n: 4, heading: 'Certificações', text: 'AWS Certified Developer, 2025.' };
     expect(unsupportedCredentialClaims('He is AWS Certified Developer [4].', [cloud, cert])).toEqual([]);
   });
