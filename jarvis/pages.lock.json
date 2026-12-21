@@ -1,18 +1,18 @@
 {
   "index.html": {
-    "sha256": "cb639d1ef693197eca16af23b636ddfd3188c1dec042f8384ce6f36bd5c50ed7",
+    "sha256": "dc4a0656b2f64271b7efc4fe57a5e800d05b1ea2ac7717464e6ae2bb6aa9a237",
     "lastmod": "2026-12-21"
   },
   "pt/index.html": {
-    "sha256": "6d9713c46abb08163ae13fde2ca60b4455cef08ed7b29e096a236a26289d6cfa",
+    "sha256": "8cb0e4b24838c906b5002587a873847b9e1c295e839a470cc480b90f06ea6e26",
     "lastmod": "2026-12-21"
   },
   "about/index.html": {
-    "sha256": "f5957baffe9eab60f9e4eda0a28f30c5954e5a9c5d3a1a86b22e95ff57254bbe",
+    "sha256": "5362dfd39c25cdfe79472734e234ba4cf0694d4028d847e2c0bd703ca37af24e",
     "lastmod": "2026-12-21"
   },
   "pt/sobre/index.html": {
-    "sha256": "13d7d612e918d9a7330af440ad8c313d7b15d925ff6b744d1a1ab2f5b17cc2ba",
+    "sha256": "226a8278a95ee2bee8e67e5aa1f3e48d7fe692dcb34b22d9f1d918f11caa8af3",
     "lastmod": "2026-12-21"
   },
   "testing/index.html": {

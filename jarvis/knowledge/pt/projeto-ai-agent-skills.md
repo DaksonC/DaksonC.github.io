@@ -25,4 +25,4 @@ Skills para achar a causa raiz de bugs, levar uma funcionalidade do pedido ao pu
 ## Links
 
 - Plugin do Claude Code (código aberto): https://github.com/DaksonC/claude-skills
-- Marketplace: https://www.agensi.io
+- Skills no marketplace Agensi: https://www.agensi.io/creators/dakson-cruz
