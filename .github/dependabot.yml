@@ -10,6 +10,11 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # @types/node follows the Node.js runtime used in CI (NODE_VERSION in jarvis.yml). Bump the major by hand
+      # together with NODE_VERSION; a newer major would let code type-check against APIs the runtime lacks.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
