@@ -25,4 +25,4 @@ Skills for bug root cause analysis, taking a feature from request to pull reques
 ## Links
 
 - Claude Code plugin (open source): https://github.com/DaksonC/claude-skills
-- Marketplace: https://www.agensi.io
+- Skills on the Agensi marketplace: https://www.agensi.io/creators/dakson-cruz
