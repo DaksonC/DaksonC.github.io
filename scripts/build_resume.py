@@ -165,13 +165,13 @@ GREEN = HexColor("#0a6b2a")
 
 STYLES = {
     "h1": ParagraphStyle("h1", fontName="Helvetica-Bold", fontSize=20, leading=24, textColor=INK, spaceAfter=2),
-    "h2": ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=12, leading=15, textColor=GREEN, spaceBefore=12, spaceAfter=4),
+    "h2": ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=12, leading=15, textColor=GREEN, spaceBefore=10, spaceAfter=4),
     "h3": ParagraphStyle("h3", fontName="Helvetica-Bold", fontSize=10.5, leading=13, textColor=INK, spaceBefore=8, spaceAfter=1),
-    "p": ParagraphStyle("p", fontName="Helvetica", fontSize=9.5, leading=13, textColor=INK, spaceAfter=4),
-    "li": ParagraphStyle("li", fontName="Helvetica", fontSize=9.5, leading=13, textColor=INK, leftIndent=10, bulletIndent=0, spaceAfter=2),
+    "p": ParagraphStyle("p", fontName="Helvetica", fontSize=9.5, leading=12, textColor=INK, spaceAfter=4),
+    "li": ParagraphStyle("li", fontName="Helvetica", fontSize=9.5, leading=12, textColor=INK, leftIndent=10, bulletIndent=0, spaceAfter=1.2),
     "dt": ParagraphStyle("dt", fontName="Helvetica-Bold", fontSize=9, leading=12, textColor=MUTED),
-    "dd": ParagraphStyle("dd", fontName="Helvetica", fontSize=9.5, leading=13, textColor=INK, leftIndent=10, spaceAfter=3),
-    "dd-li": ParagraphStyle("dd-li", fontName="Helvetica", fontSize=9.5, leading=13, textColor=INK, leftIndent=20, bulletIndent=10, spaceAfter=2),
+    "dd": ParagraphStyle("dd", fontName="Helvetica", fontSize=9.5, leading=12, textColor=INK, leftIndent=10, spaceAfter=3),
+    "dd-li": ParagraphStyle("dd-li", fontName="Helvetica", fontSize=9.5, leading=12, textColor=INK, leftIndent=20, bulletIndent=10, spaceAfter=1.2),
 }
 
 
@@ -196,8 +196,8 @@ def build(source: Path, output: Path, title: str) -> None:
         pagesize=A4,
         leftMargin=18 * mm,
         rightMargin=18 * mm,
-        topMargin=16 * mm,
-        bottomMargin=16 * mm,
+        topMargin=13 * mm,
+        bottomMargin=12 * mm,
         title=title,
         author="",
         subject="",

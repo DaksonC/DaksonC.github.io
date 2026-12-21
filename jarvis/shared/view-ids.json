@@ -269,6 +269,20 @@
       ]
     },
     {
+      "id": "proj-agent-skills",
+      "doc_id": "projeto-ai-agent-skills",
+      "label": {
+        "pt": "Projeto AI Agent Skills",
+        "en": "AI Agent Skills project"
+      },
+      "skills": [
+        "go",
+        "python",
+        "nodejs",
+        "agents"
+      ]
+    },
+    {
       "id": "proj-featured-ai",
       "doc_id": "projeto-jarvis",
       "label": {

@@ -125,7 +125,7 @@ const CLASSIFIER_PROMPT = [
   'Classify the visitor message sent to an assistant on a software engineer\'s portfolio site.',
   // Without the names, gpt-oss-20b labeled questions about his own projects out_of_scope (measured 2026-12-08).
   'The engineer is Dakson Chaves Cruz ("Cruz", "he"). His employers include Saipos, Delivery Much and Dataside; his',
-  'projects include J.A.R.V.I.S. (this assistant) and quicknode-cli. Visitors are mostly recruiters and interviewers.',
+  'projects include J.A.R.V.I.S. (this assistant), AI Agent Skills and quicknode-cli. Visitors are mostly recruiters and interviewers.',
   'Reply with one JSON object: {"intent": "<label>", "topic": null}. Labels:',
   '- career: his work, experience, skills, projects, education, languages, availability, work model, contact. A',
   '  question about a named project, product, company, tool or technology is career: it may be his.',

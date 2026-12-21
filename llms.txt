@@ -26,6 +26,7 @@ Everything below comes from the same reviewed knowledge base that J.A.R.V.I.S., 
 - [J.A.R.V.I.S. source code](https://github.com/DaksonC/DaksonC.github.io/tree/main/jarvis)
 - [How J.A.R.V.I.S. is tested (English)](https://daksonc.github.io/testing/): what the evals check, the metrics of the last published run against the limits, history, defense layers and known limitations
 - [Como o J.A.R.V.I.S. é testado (Português)](https://daksonc.github.io/pt/testes/): the same page in Portuguese
+- [AI Agent Skills Claude Code plugin](https://github.com/DaksonC/claude-skills): open-source skills for AI coding agents; the security scanner and domain skills are sold on Agensi
 - [quicknode-cli documentation](https://daksonc.github.io/QuickNode/): open-source CLI that scaffolds Node.js APIs with Clean Architecture
 
 ## Optional
