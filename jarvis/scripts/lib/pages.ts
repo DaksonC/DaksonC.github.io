@@ -148,7 +148,7 @@ const T = {
     title: 'About Dakson Chaves Cruz | Backend Engineer: experience, projects and FAQ',
     h1: 'Dakson Chaves Cruz: Backend Engineer, LLM-powered systems',
     description:
-      'Dakson Chaves Cruz, backend engineer in Brazil: experience with results at Saipos, Delivery Much and Dataside, projects (J.A.R.V.I.S., quicknode-cli), skills and answers to common recruiter questions.',
+      'Dakson Chaves Cruz, backend engineer in Brazil: experience with results at Saipos, Delivery Much and Dataside, projects (J.A.R.V.I.S., AI Agent Skills, quicknode-cli), skills and answers to common recruiter questions.',
     lead: 'Everything J.A.R.V.I.S., the assistant on this site, knows about Dakson, on one page you can read without JavaScript. Generated from the same reviewed knowledge base.',
     updated: 'Last updated',
     skip: 'Skip to content',
@@ -176,7 +176,7 @@ const T = {
     title: 'Sobre Dakson Chaves Cruz | Engenheiro Backend: experiência, projetos e FAQ',
     h1: 'Dakson Chaves Cruz: engenheiro backend, sistemas com LLM',
     description:
-      'Dakson Chaves Cruz, engenheiro backend no Brasil: experiência com resultados na Saipos, Delivery Much e Dataside, projetos (J.A.R.V.I.S., quicknode-cli), competências e respostas às perguntas comuns de recrutadores.',
+      'Dakson Chaves Cruz, engenheiro backend no Brasil: experiência com resultados na Saipos, Delivery Much e Dataside, projetos (J.A.R.V.I.S., AI Agent Skills, quicknode-cli), competências e respostas às perguntas comuns de recrutadores.',
     lead: 'Tudo o que o J.A.R.V.I.S., o assistente deste site, sabe sobre o Dakson, numa página que dá para ler sem JavaScript. Gerada da mesma base de conhecimento revisada.',
     updated: 'Atualizado em',
     skip: 'Pular para o conteúdo',
@@ -201,7 +201,7 @@ const T = {
 const LAYOUT: Array<[keyof (typeof T)['en']['sections'], string[]]> = [
   ['summary', ['perfil']],
   ['experience', ['experiencia-saipos', 'experiencia-delivery-much', 'experiencia-dataside']],
-  ['projects', ['projeto-jarvis', 'projeto-quicknode-cli']],
+  ['projects', ['projeto-jarvis', 'projeto-ai-agent-skills', 'projeto-quicknode-cli']],
   ['skills', ['skills']],
   ['education', ['formacao']],
   ['teamwork', ['trabalho-em-equipe']],
@@ -467,7 +467,8 @@ Everything below comes from the same reviewed knowledge base that J.A.R.V.I.S., 
 
 - [J.A.R.V.I.S. architecture decision record](https://github.com/DaksonC/DaksonC.github.io/blob/main/docs/adr/0001-jarvis.md): the site's assistant (hybrid RAG, guardrails, evals, zero cost), in Portuguese
 - [J.A.R.V.I.S. source code](https://github.com/DaksonC/DaksonC.github.io/tree/main/jarvis)
-${testingLines ? `${testingLines}\n` : ''}- [quicknode-cli documentation](${SITE}/QuickNode/): open-source CLI that scaffolds Node.js APIs with Clean Architecture
+${testingLines ? `${testingLines}\n` : ''}- [AI Agent Skills Claude Code plugin](https://github.com/DaksonC/claude-skills): open-source skills for AI coding agents; the security scanner and domain skills are sold on Agensi
+- [quicknode-cli documentation](${SITE}/QuickNode/): open-source CLI that scaffolds Node.js APIs with Clean Architecture
 
 ## Optional
 

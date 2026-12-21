@@ -22,6 +22,11 @@
         "Quais decisões técnicas ele tomou no J.A.R.V.I.S.?",
         "O que é o quicknode-cli?"
       ],
+      "projeto-ai-agent-skills": [
+        "O que o scanner de segurança dele detecta?",
+        "Que skills fiscais ele criou?",
+        "Fale sobre o projeto J.A.R.V.I.S."
+      ],
       "projeto-quicknode-cli": [
         "Por que ele criou o quicknode-cli?",
         "Fale sobre o projeto J.A.R.V.I.S.",
@@ -90,6 +95,11 @@
         "How is J.A.R.V.I.S. tested?",
         "What technical decisions did he make in J.A.R.V.I.S.?",
         "What is quicknode-cli?"
+      ],
+      "projeto-ai-agent-skills": [
+        "What does his security scanner detect?",
+        "Which Brazilian tax skills did he build?",
+        "Tell me about the J.A.R.V.I.S. project"
       ],
       "projeto-quicknode-cli": [
         "Why did he build quicknode-cli?",
